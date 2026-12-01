@@ -15,7 +15,7 @@ function accountEmail(identifier) {
 function Brand() {
   return <div className="auth-brand">
     <span className="auth-brand-mark">E</span>
-    <span><strong>E-WORKS</strong><small>FINANCIAL WORKSPACE</small></span>
+    <span><strong>E-WORKS</strong></span>
   </div>
 }
 
@@ -45,7 +45,7 @@ export default function AuthGate({ children }) {
   const [mode, setMode] = useState('login')
   const [username, setUsername] = useState(LOGIN_USERNAME)
   const [password, setPassword] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(LOGIN_USERNAME)
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -114,7 +114,7 @@ export default function AuthGate({ children }) {
     setNotice('')
     const loginEmail = accountEmail(username)
     if (!loginEmail) {
-      setError('The Finance account email is not configured. Register the Finance Auth account and set VITE_FINANCE_LOGIN_EMAIL to its mailbox.')
+      setError('The Finance sign-in account is not configured. Contact the system administrator.')
       return
     }
     setBusy(true)
@@ -226,9 +226,7 @@ export default function AuthGate({ children }) {
     <section className="auth-card" aria-labelledby="auth-title">
       <Brand />
       {mode === 'login' && <>
-        <div className="auth-eyebrow">SECURE WORKSPACE ACCESS</div>
-        <h1 id="auth-title">Welcome back</h1>
-        <p className="auth-subtitle">Sign in to continue to E-WORKS Financial Monitoring.</p>
+        <h1 id="auth-title">Sign in</h1>
         <form onSubmit={submitLogin} className="auth-form">
           <label>Username<input autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} placeholder="Enter your username" required /></label>
           <label>Password<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" required /></label>
@@ -237,7 +235,6 @@ export default function AuthGate({ children }) {
           <button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
         <button type="button" className="auth-link-button" onClick={() => { setMode('forgot'); setError(''); setNotice('') }}>Forgot password?</button>
-        <div className="auth-footnote">Authorized Finance users only</div>
       </>}
       {mode === 'forgot' && <>
         <div className="auth-eyebrow">ACCOUNT RECOVERY</div>
