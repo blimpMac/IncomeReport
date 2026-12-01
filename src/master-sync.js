@@ -144,19 +144,22 @@ function parseReferenceData(rows) {
 export async function parseMasterWorkbook(file) {
   if (!file) throw new Error('Choose an Excel workbook first.')
   const extension = file.name.split('.').pop()?.toLowerCase()
-  if (!['xlsx', 'xls'].includes(extension)) throw new Error('Master Workbook Sync requires an Excel .xlsx or .xls file.')
+  if (!['csv', 'xlsx', 'xls'].includes(extension)) throw new Error('Use a QuickBooks CSV or Excel (.xlsx/.xls) export.')
   if (file.size > 30 * 1024 * 1024) throw new Error('File is over the 30 MB browser upload limit.')
 
-  const data = await file.arrayBuffer()
-  const book = XLSX.read(data, { type: 'array', raw: true, cellDates: false })
-  const referenceSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'REFERENCE DATA')
-  const qbSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'QB FILE')
-  if (!qbSheet && !book.SheetNames.length) throw new Error('The workbook does not contain a QuickBooks worksheet.')
-
+  let book = { SheetNames: [] }
+  let referenceSheet = null
   let reference = { headerRow: null, projects: [] }
-  if (referenceSheet) {
-    const referenceRows = XLSX.utils.sheet_to_json(book.Sheets[referenceSheet], { header: 1, raw: true, defval: null })
-    reference = parseReferenceData(referenceRows)
+  if (extension !== 'csv') {
+    const data = await file.arrayBuffer()
+    book = XLSX.read(data, { type: 'array', raw: true, cellDates: false })
+    referenceSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'REFERENCE DATA')
+    const qbSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'QB FILE')
+    if (!qbSheet && !book.SheetNames.length) throw new Error('The workbook does not contain a QuickBooks worksheet.')
+    if (referenceSheet) {
+      const referenceRows = XLSX.utils.sheet_to_json(book.Sheets[referenceSheet], { header: 1, raw: true, defval: null })
+      reference = parseReferenceData(referenceRows)
+    }
   }
   const qb = await parseQuickBooksFile(file)
   const modifiedAt = file.lastModified ? new Date(file.lastModified).toISOString() : new Date().toISOString()
