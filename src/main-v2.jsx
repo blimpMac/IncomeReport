@@ -9,6 +9,7 @@ import ReferenceDataPage from './ReferenceDataPage.jsx'
 import AppNavigation from './AppNavigation.jsx'
 import AuthGate from './AuthGate.jsx'
 import ProfilePage from './ProfilePage.jsx'
+import UserAdministration from './UserAdministration.jsx'
 import './index.css'
 import './hide-source-status.css'
 import './sof-print.css'
@@ -121,7 +122,7 @@ function ResponsiveTableLabels() {
   return null
 }
 
-function WorkspaceRouter({ user, signOut, updateUser }) {
+function WorkspaceRouter({ user, signOut, updateUser, role }) {
   const [hash, setHash] = useState(location.hash || '#/dashboard')
   useEffect(() => {
     const onHash = () => setHash(location.hash || '#/dashboard')
@@ -131,7 +132,8 @@ function WorkspaceRouter({ user, signOut, updateUser }) {
 
   const page = hash.replace(/^#\/?/, '')
   let content
-  if (page === 'profile') content = <RouteShell active="profile"><ProfilePage user={user} onUpdated={updateUser} /></RouteShell>
+  if (page === 'users' && role === 'superuser') content = <RouteShell active="users"><UserAdministration user={user} /></RouteShell>
+  else if (page === 'profile') content = <RouteShell active="profile"><ProfilePage user={user} onUpdated={updateUser} /></RouteShell>
   else if (['dashboard', 'projects', 'transactions', 'budget'].includes(page)) content = <FinanceWorkspace />
   else if (page === 'sof') content = <><SofActions /><SofReport /></>
   else if (page === 'costcompare') content = <CostComparisonPage />
@@ -139,18 +141,18 @@ function WorkspaceRouter({ user, signOut, updateUser }) {
   else if (page === 'reference') content = <RouteShell active="reference"><div className="reference-route"><ReferenceDataPage /></div></RouteShell>
   else content = <App />
 
-  return <><AppNavigation active={page} user={user} onProfile={() => { location.hash = '#/profile' }} onSignOut={signOut} /><ResponsiveTableLabels /><div id="eworks-main-content" className="eworks-route-enter" key={page} tabIndex={-1}>{content}</div></>
+  return <><AppNavigation active={page} user={user} role={role} onProfile={() => { location.hash = '#/profile' }} onSignOut={signOut} /><ResponsiveTableLabels /><div id="eworks-main-content" className="eworks-route-enter" key={page} tabIndex={-1}>{content}</div></>
 }
 
-function AuthenticatedWorkspace({ user, signOut }) {
+function AuthenticatedWorkspace({ user, signOut, role }) {
   const [profileUser, setProfileUser] = useState(user)
   useEffect(() => setProfileUser(user), [user])
-  return <WorkspaceRouter user={profileUser} signOut={signOut} updateUser={setProfileUser} />
+  return <WorkspaceRouter user={profileUser} signOut={signOut} updateUser={setProfileUser} role={role} />
 }
 
 function RootRouter() {
   return <AuthGate>
-    {({ user, signOut }) => <AuthenticatedWorkspace key={user.id} user={user} signOut={signOut} />}
+    {({ user, signOut, role }) => <AuthenticatedWorkspace key={user.id} user={user} signOut={signOut} role={role} />}
   </AuthGate>
 }
 
