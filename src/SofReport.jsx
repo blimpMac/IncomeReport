@@ -224,20 +224,31 @@ function buildRegister(summaries, references) {
 }
 
 function SofReportBody() {
+  const [company, setCompany] = useState('Greenlight Power Inc.')
+  const [loading, setLoading] = useState(true)
   const [summaries, setSummaries] = useState([])
   const [references, setReferences] = useState([])
   const [selected, setSelected] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError('')
+    setSelected('')
+    setSummaries([])
     Promise.all([
-      supabase.from('income_sof_summary').select('*').limit(1000),
+      supabase.rpc('income_sof_summary_by_company', { p_company: company }),
       supabase.from('income_reference_projects').select('*').limit(1000),
     ]).then(([a, b]) => {
+      if (!active) return
       if (a.error || b.error) setError(a.error?.message || b.error?.message)
       else { setSummaries(a.data || []); setReferences(b.data || []); setError('') }
-    })
-  }, [])
+    }).catch(loadError => {
+      if (active) setError(loadError?.message || 'Unable to load the company SOF report.')
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [company])
 
   const rows = useMemo(() => buildRegister(summaries, references), [summaries, references])
   useEffect(() => {
@@ -254,7 +265,8 @@ function SofReportBody() {
   }, [row])
 
   if (error) return <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>
-  if (!row) return <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">Loading SOF report…</div>
+  if (loading) return <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">Loading SOF report…</div>
+  if (!row) return <div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">No SOF records are available for {company}. Import QuickBooks data to populate this report.</div>
 
   const contract = num(row.contract_value)
   const budgetCost = num(row.total_cost_budget)
@@ -294,12 +306,18 @@ function SofReportBody() {
   return <>
     <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div><h1 className="text-2xl font-semibold text-slate-950">SOF Financial & Progress Report</h1><p className="mt-1 text-sm text-slate-500">Select one SOF to review only that project’s estimates, progress-based position, QuickBooks actuals, and variance.</p></div>
-      <label className="block min-w-[280px] max-w-full">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+        <label className="block min-w-[220px] max-w-full">
+          <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span>
+          <select value={company} onChange={e => setCompany(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
+        </label>
+        <label className="block min-w-[280px] max-w-full">
         <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Select SOF</span>
         <select value={selected} onChange={e => setSelected(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm">
           {rows.map(x => <option key={x.base} value={x.base}>SOF {x.base}{x.project_name ? ` — ${x.project_name}` : ''}</option>)}
         </select>
-      </label>
+        </label>
+      </div>
     </div>
 
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
