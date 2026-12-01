@@ -137,7 +137,7 @@ function WorkspaceRouter({ user, signOut, updateUser, role }) {
   else if (['dashboard', 'projects', 'transactions', 'budget'].includes(page)) content = <FinanceWorkspace />
   else if (page === 'sof') content = <><SofActions /><SofReport /></>
   else if (page === 'costcompare') content = <CostComparisonPage />
-  else if (page === 'upload') content = <RouteShell active="upload"><DataUpload /></RouteShell>
+  else if (page === 'upload') content = <RouteShell active="upload"><DataUpload role={role} /></RouteShell>
   else if (page === 'reference') content = <RouteShell active="reference"><div className="reference-route"><ReferenceDataPage /></div></RouteShell>
   else content = <App />
 
