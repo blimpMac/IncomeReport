@@ -155,6 +155,7 @@ export async function parseMasterWorkbook(file) {
     book = XLSX.read(data, { type: 'array', raw: true, cellDates: false })
     referenceSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'REFERENCE DATA')
     const qbSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'QB FILE')
+    if (referenceSheet && !qbSheet) throw new Error('A workbook containing REFERENCE DATA must also include the QB FILE sheet.')
     if (!qbSheet && !book.SheetNames.length) throw new Error('The workbook does not contain a QuickBooks worksheet.')
     if (referenceSheet) {
       const referenceRows = XLSX.utils.sheet_to_json(book.Sheets[referenceSheet], { header: 1, raw: true, defval: null })
