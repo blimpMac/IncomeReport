@@ -7,6 +7,8 @@ import CostComparisonPage from './CostComparisonPage.jsx'
 import DataUpload from './DataUpload.jsx'
 import ReferenceDataPage from './ReferenceDataPage.jsx'
 import AppNavigation from './AppNavigation.jsx'
+import AuthGate from './AuthGate.jsx'
+import ProfilePage from './ProfilePage.jsx'
 import './index.css'
 import './hide-source-status.css'
 import './sof-print.css'
@@ -119,7 +121,7 @@ function ResponsiveTableLabels() {
   return null
 }
 
-function RootRouter() {
+function WorkspaceRouter({ user, signOut, updateUser }) {
   const [hash, setHash] = useState(location.hash || '#/dashboard')
   useEffect(() => {
     const onHash = () => setHash(location.hash || '#/dashboard')
@@ -129,14 +131,27 @@ function RootRouter() {
 
   const page = hash.replace(/^#\/?/, '')
   let content
-  if (['dashboard', 'projects', 'transactions', 'budget'].includes(page)) content = <FinanceWorkspace />
+  if (page === 'profile') content = <RouteShell active="profile"><ProfilePage user={user} onUpdated={updateUser} /></RouteShell>
+  else if (['dashboard', 'projects', 'transactions', 'budget'].includes(page)) content = <FinanceWorkspace />
   else if (page === 'sof') content = <><SofActions /><SofReport /></>
   else if (page === 'costcompare') content = <CostComparisonPage />
   else if (page === 'upload') content = <RouteShell active="upload"><DataUpload /></RouteShell>
   else if (page === 'reference') content = <RouteShell active="reference"><div className="reference-route"><ReferenceDataPage /></div></RouteShell>
   else content = <App />
 
-  return <><AppNavigation active={page} /><ResponsiveTableLabels /><div id="eworks-main-content" className="eworks-route-enter" key={page} tabIndex={-1}>{content}</div></>
+  return <><AppNavigation active={page} user={user} onProfile={() => { location.hash = '#/profile' }} onSignOut={signOut} /><ResponsiveTableLabels /><div id="eworks-main-content" className="eworks-route-enter" key={page} tabIndex={-1}>{content}</div></>
+}
+
+function AuthenticatedWorkspace({ user, signOut }) {
+  const [profileUser, setProfileUser] = useState(user)
+  useEffect(() => setProfileUser(user), [user])
+  return <WorkspaceRouter user={profileUser} signOut={signOut} updateUser={setProfileUser} />
+}
+
+function RootRouter() {
+  return <AuthGate>
+    {({ user, signOut }) => <AuthenticatedWorkspace key={user.id} user={user} signOut={signOut} />}
+  </AuthGate>
 }
 
 createRoot(document.getElementById('root')).render(<React.StrictMode><RootRouter /></React.StrictMode>)

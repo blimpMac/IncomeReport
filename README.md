@@ -76,14 +76,18 @@ The raw migration archive is internal and is not exposed to the browser client.
 
 ## Access and security model
 
-- The application currently has no application login screen.
+- The entire website is protected by Supabase Auth email/password sign-in; protected database reads and writes additionally require an active row in `income_app_access`.
+- The Finance username defaults to `finance` (`VITE_FINANCE_LOGIN_USERNAME`) and maps to the registered Auth mailbox through `VITE_FINANCE_LOGIN_EMAIL`. The password is stored only by Supabase Auth and is never placed in the frontend bundle.
+- Password recovery uses an email reset link and a new-password form; it does not use OTP entry.
+- The signed-in Profile page supports editing the user's full name and department.
+- New Auth signups do not automatically gain E-WORKS data access; the user must be explicitly enabled in `income_app_access`.
 - Supabase Row Level Security (RLS) is enabled for the database objects used by the app.
 - Browser-side reference/reporting access is governed by the configured RLS policies and database grants.
 - QuickBooks upload metadata operations use validated database RPCs; transaction rows are inserted in controlled chunks.
 - Never put a Supabase service-role key or other server secret in frontend code, a committed environment file, or the public repository.
 - Company filters in the interface are intended to scope reporting queries; they do not replace database authorization policies.
 
-Because the app is login-free, anyone who can reach the public site may be able to access the data and operations allowed by the active Supabase policies. Review the RLS policies and upload permissions before exposing the site or changing its access model.
+The E-WORKS website is not intended to be publicly accessible. The frontend login gate is backed by database RLS, revoked anonymous table/view access, and an explicit active-user allowlist. The Finance Auth user and its `income_app_access` row must be provisioned before entry.
 
 ## Technology stack
 

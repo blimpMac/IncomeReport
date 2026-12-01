@@ -226,3 +226,31 @@ html.dark .eworks-topbar-section { color: #aac0c8; }
     font-size: .72rem;
   }
 }
+
+
+/* Account actions in the authenticated workspace header. */
+.eworks-account-actions { display:inline-flex; min-width:0; align-items:center; gap:.4rem; }
+.eworks-profile-button {
+  display:inline-flex; min-height:2.55rem; min-width:0; max-width:13rem;
+  align-items:center; gap:.5rem; padding:.28rem .6rem .28rem .32rem;
+  border:1px solid #d6e1e5; border-radius:.78rem; background:#fff; color:#345465;
+  font-size:.72rem; font-weight:750;
+}
+.eworks-profile-avatar {
+  display:grid; width:1.85rem; height:1.85rem; flex:0 0 1.85rem;
+  place-items:center; border-radius:.62rem; background:#e4f5ef; color:#08795f;
+  font-size:.78rem; font-weight:850;
+}
+.eworks-profile-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.eworks-signout-button {
+  min-height:2.55rem; padding:.4rem .65rem; border:1px solid #d6e1e5;
+  border-radius:.78rem; background:transparent; color:#627985; font-size:.7rem; font-weight:700;
+}
+.eworks-profile-button:hover,.eworks-signout-button:hover { border-color:#9fc8ba; background:#f4fbf7; }
+html.dark .eworks-profile-button,html.dark .eworks-signout-button { border-color:#344e5a; background:#132a38; color:#e0edf1; }
+html.dark .eworks-profile-avatar { background:#12332d; color:#a8e5cd; }
+@media(max-width:680px) {
+  .eworks-profile-label,.eworks-signout-button { display:none; }
+  .eworks-account-actions { gap:.25rem; }
+  .eworks-profile-button { padding-inline:.25rem; }
+}

@@ -62,7 +62,7 @@ function Icon({ name, size = 19 }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" {...common}>{shapes[name] || shapes.dashboard}</svg>
 }
 
-export default function AppNavigation({ active }) {
+export default function AppNavigation({ active, user, onProfile, onSignOut }) {
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia?.('(min-width: 1024px)').matches || false)
   const [pinned, setPinned] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -213,7 +213,7 @@ export default function AppNavigation({ active }) {
           onMouseEnter={openMenuOnHover}
           onMouseLeave={scheduleMenuClose}
           onFocus={openMenuOnHover}
-          onClick={() => setMobileOpen(value => !value)}
+          onClick={() => { if (menuVisible) { setMobileOpen(false); setHoverMenuOpen(false) } else setMobileOpen(true) }}
           aria-label={menuVisible ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={menuVisible}
           aria-controls="eworks-main-navigation"
@@ -227,6 +227,13 @@ export default function AppNavigation({ active }) {
       </div>
       <div className="eworks-topbar-actions">
         <span className="eworks-workspace-note"><span className="eworks-workspace-dot" /> Financial monitoring</span>
+        <div className="eworks-account-actions">
+          <button type="button" className="eworks-profile-button" onClick={onProfile} title="Edit profile">
+            <span className="eworks-profile-avatar">{String(user?.user_metadata?.full_name || user?.user_metadata?.username || user?.email || 'F').trim().charAt(0).toUpperCase()}</span>
+            <span className="eworks-profile-label">{user?.user_metadata?.full_name || user?.user_metadata?.username || 'Profile'}</span>
+          </button>
+          <button type="button" className="eworks-signout-button" onClick={onSignOut} title="Sign out">Sign out</button>
+        </div>
         <button
           type="button"
           className="eworks-theme-toggle"
