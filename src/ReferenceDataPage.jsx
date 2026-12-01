@@ -183,6 +183,7 @@ function Pager({ page, total, onChange }) {
 
 export default function ReferenceDataPage() {
   const [tab, setTab] = useState('master')
+  const [company, setCompany] = useState('Greenlight Power Inc.')
   const [references, setReferences] = useState([])
   const [summaries, setSummaries] = useState([])
   const [search, setSearch] = useState('')
@@ -218,10 +219,13 @@ export default function ReferenceDataPage() {
   }, [])
 
   useEffect(() => {
-    if (tab !== 'summary' || summariesLoaded || !supabase) return
+    if (tab !== 'summary' || !supabase) return
 
     let active = true
-    supabase.from('income_sof_summary').select('*').limit(2000)
+    setSummaries([])
+    setSummariesLoaded(false)
+    setSummaryError('')
+    supabase.rpc('income_sof_summary_by_company', { p_company: company })
       .then(({ data, error: queryError }) => {
         if (!active) return
         if (queryError) setSummaryError(queryError.message)
@@ -230,9 +234,9 @@ export default function ReferenceDataPage() {
           setSummariesLoaded(true)
           setSummaryError('')
         }
-      })
+      }).catch(loadError => { if (active) setSummaryError(loadError?.message || 'Unable to load the selected company register.') })
     return () => { active = false }
-  }, [tab, summariesLoaded])
+  }, [tab, company])
 
   const masterRows = useMemo(() => buildMasterRows(references), [references])
 
@@ -308,8 +312,12 @@ export default function ReferenceDataPage() {
       <Pager page={page} total={filtered.length} onChange={setPage} />
     </section> : <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex min-w-0 flex-col gap-3 border-b border-slate-100 px-4 py-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0"><h2 className="text-sm font-semibold text-slate-900">SOF Financial Register</h2><p className="mt-1 text-xs text-slate-500">Total Contract Price includes the parent and its VOs/extensions. GP % is based on contract price (estimated) or actual sales (actual).</p></div>
+        <div className="min-w-0"><h2 className="text-sm font-semibold text-slate-900">SOF Financial Register</h2><p className="mt-1 text-xs text-slate-500">{company} · Total Contract Price includes the parent and its VOs/extensions. GP % is based on contract price (estimated) or actual sales (actual).</p></div>
         <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-end lg:w-auto">
+          <label className="block w-full min-w-0 sm:w-[220px]">
+            <span className="mb-1 block text-xs font-semibold text-slate-600">Company</span>
+            <select value={company} onChange={event => setCompany(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
+          </label>
           <label className="block w-full min-w-0 sm:w-[310px]">
             <span className="mb-1 block text-xs font-semibold text-slate-600">Filter by SOF</span>
             <select aria-label="Filter SOF Financial Register" value={sofFilter} onChange={event => setSofFilter(event.target.value)}
