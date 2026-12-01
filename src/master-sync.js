@@ -151,10 +151,13 @@ export async function parseMasterWorkbook(file) {
   const book = XLSX.read(data, { type: 'array', raw: true, cellDates: false })
   const referenceSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'REFERENCE DATA')
   const qbSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'QB FILE')
-  if (!referenceSheet || !qbSheet) throw new Error('This workbook must contain both REFERENCE DATA and QB FILE sheets.')
+  if (!qbSheet && !book.SheetNames.length) throw new Error('The workbook does not contain a QuickBooks worksheet.')
 
-  const referenceRows = XLSX.utils.sheet_to_json(book.Sheets[referenceSheet], { header: 1, raw: true, defval: null })
-  const reference = parseReferenceData(referenceRows)
+  let reference = { headerRow: null, projects: [] }
+  if (referenceSheet) {
+    const referenceRows = XLSX.utils.sheet_to_json(book.Sheets[referenceSheet], { header: 1, raw: true, defval: null })
+    reference = parseReferenceData(referenceRows)
+  }
   const qb = await parseQuickBooksFile(file)
   const modifiedAt = file.lastModified ? new Date(file.lastModified).toISOString() : new Date().toISOString()
 
@@ -174,20 +177,24 @@ export async function parseMasterWorkbook(file) {
 
 export async function syncMasterWorkbook(parsed, onProgress = () => {}) {
   if (!supabase) throw new Error('Supabase environment variables are missing.')
-  if (!parsed?.references?.length || !parsed?.qb?.transactions?.length) throw new Error('The workbook preview is incomplete. Choose the workbook again.')
+  if (!parsed?.qb?.transactions?.length) throw new Error('The QuickBooks preview is incomplete. Choose the file again.')
 
   onProgress(2, 'Uploading QuickBooks transactions')
   await uploadQuickBooks(parsed.qb, (value) => onProgress(Math.max(2, Math.round(value * 0.82)), 'Uploading QuickBooks transactions'))
 
-  onProgress(88, 'Replacing Reference Data')
-  const { data, error } = await supabase.rpc('income_replace_reference_projects', {
-    p_rows: parsed.references,
-    p_file_name: parsed.fileName,
-    p_source_file_id: parsed.sourceFileId,
-    p_source_modified_at: parsed.sourceModifiedAt,
-    p_confirmation: 'REPLACE_REFERENCE_DATA',
-  })
-  if (error) throw error
-  onProgress(100, 'Sync complete')
-  return { referenceRows: Number(data || parsed.references.length), qbTransactions: parsed.qb.transactions.length }
+  let referenceRows = 0
+  if (parsed.references?.length) {
+    onProgress(88, 'Replacing Reference Data')
+    const { data, error } = await supabase.rpc('income_replace_reference_projects', {
+      p_rows: parsed.references,
+      p_file_name: parsed.fileName,
+      p_source_file_id: parsed.sourceFileId,
+      p_source_modified_at: parsed.sourceModifiedAt,
+      p_confirmation: 'REPLACE_REFERENCE_DATA',
+    })
+    if (error) throw error
+    referenceRows = Number(data || parsed.references.length)
+  }
+  onProgress(100, 'Import complete')
+  return { referenceRows, qbTransactions: parsed.qb.transactions.length }
 }
