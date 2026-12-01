@@ -24,6 +24,7 @@ const NAV_GROUPS = [
       { id: 'upload', label: 'QuickBooks upload', description: 'Import QuickBooks workbooks', icon: 'upload' },
       { id: 'reference', label: 'Reference data', description: 'Project and budget references', icon: 'reference' },
       { id: 'worksheets', label: 'QB worksheets', description: 'Imported worksheet batches', icon: 'worksheets' },
+      { id: 'users', label: 'User administration', description: 'Manage account access', icon: 'reference' },
     ],
   },
 ]
@@ -62,7 +63,7 @@ function Icon({ name, size = 19 }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" {...common}>{shapes[name] || shapes.dashboard}</svg>
 }
 
-export default function AppNavigation({ active, user, onProfile, onSignOut }) {
+export default function AppNavigation({ active, user, role, onProfile, onSignOut }) {
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia?.('(min-width: 1024px)').matches || false)
   const [pinned, setPinned] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -178,7 +179,7 @@ export default function AppNavigation({ active, user, onProfile, onSignOut }) {
         {NAV_GROUPS.map(group => <section className="eworks-nav-group" key={group.label}>
           <p className="eworks-nav-group-label">{group.label}</p>
           <div className="eworks-nav-items">
-            {group.items.map(item => <a
+            {group.items.filter(item => item.id !== 'users' || role === 'superuser').map(item => <a
               key={item.id}
               href={`#/${item.id}`}
               className={`eworks-nav-link${active === item.id ? ' is-active' : ''}`}
