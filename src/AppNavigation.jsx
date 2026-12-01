@@ -201,7 +201,7 @@ export default function AppNavigation({ active }) {
         </button>
         <div className="eworks-topbar-titles">
           <p>E-WORKS FINANCIAL WORKSPACE</p>
-          <h1>{activeItem.label}</h1>
+          <span className="eworks-topbar-section">{activeItem.label}</span>
         </div>
       </div>
       <div className="eworks-topbar-actions">

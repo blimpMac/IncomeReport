@@ -170,3 +170,59 @@ html.dark #root .eworks-route-enter .monitor-chart {
     background: #fff !important;
   }
 }
+
+
+/* Desktop compact rail: center the brand and navigation icons cleanly.
+   The expand/pin control becomes visible as soon as the rail expands on hover. */
+@media (min-width: 1024px) {
+  .eworks-sidebar:not([data-expanded="true"]) .eworks-sidebar-brand {
+    justify-content: center;
+    padding-inline: .4rem;
+  }
+  .eworks-sidebar:not([data-expanded="true"]) .eworks-sidebar-toggle {
+    width: 0;
+    flex-basis: 0;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    border-width: 0;
+  }
+  .eworks-sidebar:not([data-expanded="true"]) .eworks-nav-link {
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+  }
+  .eworks-sidebar:not([data-expanded="true"]) .eworks-nav-icon {
+    width: 2.55rem;
+    height: 2.55rem;
+    flex-basis: 2.55rem;
+  }
+  .eworks-sidebar:not([data-expanded="true"]) .eworks-sidebar-footer {
+    justify-content: center;
+    padding-inline: .4rem;
+  }
+}
+
+/* Keep the current section in the top bar as context, not a second page title. */
+.eworks-topbar-section {
+  display: block;
+  max-width: min(48vw, 32rem);
+  overflow: hidden;
+  color: #627985;
+  font-size: .76rem;
+  font-weight: 760;
+  letter-spacing: .035em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.dark .eworks-topbar-section { color: #aac0c8; }
+
+@media (max-width: 540px) {
+  .eworks-topbar-section {
+    max-width: 54vw;
+    font-size: .72rem;
+  }
+}
