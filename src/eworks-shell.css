@@ -405,3 +405,46 @@ html.dark .eworks-route-enter h3 { color: #e8f0f3; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Narrow viewport / browser zoom: compact navigation dropdown below the top bar. */
+@media (max-width: 1023px) {
+  .eworks-sidebar {
+    position: fixed;
+    inset: 4.95rem auto auto .75rem;
+    width: min(22rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 5.7rem);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 1rem;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-.45rem) scale(.985);
+    transform-origin: top left;
+    box-shadow: 0 20px 55px rgba(4, 21, 31, .28);
+    transition: opacity .16s ease, visibility .16s ease, transform .16s ease;
+  }
+  .eworks-sidebar[data-mobile-open="true"] {
+    width: min(22rem, calc(100vw - 1.5rem));
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+  .eworks-sidebar-toggle { display: none; }
+  .eworks-sidebar-brand { justify-content: flex-start; }
+  .eworks-sidebar .eworks-brand-copy,
+  .eworks-sidebar .eworks-nav-copy,
+  .eworks-sidebar .eworks-footer-copy { width: auto; opacity: 1; visibility: visible; }
+  .eworks-sidebar .eworks-nav-group-label { max-height: 1.4rem; margin-bottom: .55rem; padding-top: .25rem; padding-bottom: .15rem; opacity: 1; }
+  .eworks-sidebar-navigation { overflow-y: auto; }
+  .eworks-sidebar-backdrop { display: none !important; }
+  .eworks-topbar { width: 100%; min-height: 4.55rem; margin-left: 0; padding-inline: .85rem; }
+  .eworks-sidebar[data-expanded="true"] ~ .eworks-topbar { width: 100%; margin-left: 0; }
+  .eworks-mobile-menu { display: grid; }
+  .eworks-topbar-titles p { font-size: .55rem; }
+  .eworks-workspace-note { display: none; }
+  .eworks-route-enter, .eworks-sidebar[data-expanded="true"] ~ .eworks-route-enter { width: 100%; margin-left: 0; }
+  .eworks-route-enter .app-page-main { padding: 1rem .9rem 1.6rem; }
+}

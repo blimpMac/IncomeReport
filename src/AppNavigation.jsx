@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 const NAV_GROUPS = [
   {
@@ -67,7 +67,10 @@ export default function AppNavigation({ active }) {
   const [pinned, setPinned] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [hoverMenuOpen, setHoverMenuOpen] = useState(false)
+  const hoverCloseTimer = useRef(null)
   const [theme, setTheme] = useState(initialTheme)
+  const menuVisible = mobileOpen || hoverMenuOpen
   const expanded = isDesktop && (pinned || hovered)
   const activeItem = useMemo(() => NAV_ITEMS.find(item => item.id === active) || NAV_ITEMS[0], [active])
 
@@ -85,6 +88,7 @@ export default function AppNavigation({ active }) {
   useEffect(() => {
     const close = () => {
       setMobileOpen(false)
+      setHoverMenuOpen(false)
       setHovered(false)
       setPinned(false)
     }
@@ -124,16 +128,30 @@ export default function AppNavigation({ active }) {
       setMobileOpen(value => !value)
     }
   }
-  const closeMobile = () => setMobileOpen(false)
+  const canHoverMenu = () => !isDesktop && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
+  const openMenuOnHover = () => {
+    if (!canHoverMenu()) return
+    window.clearTimeout(hoverCloseTimer.current)
+    setHoverMenuOpen(true)
+  }
+  const scheduleMenuClose = () => {
+    if (!canHoverMenu()) return
+    window.clearTimeout(hoverCloseTimer.current)
+    hoverCloseTimer.current = window.setTimeout(() => setHoverMenuOpen(false), 450)
+  }
+  const closeMobile = () => {
+    setMobileOpen(false)
+    setHoverMenuOpen(false)
+  }
 
   return <>
     <a className="eworks-skip-link" href="#eworks-main-content">Skip to main content</a>
     <aside
       className="eworks-sidebar"
       data-expanded={expanded ? 'true' : 'false'}
-      data-mobile-open={mobileOpen ? 'true' : 'false'}
-      onMouseEnter={() => { if (isDesktop) setHovered(true) }}
-      onMouseLeave={() => { if (isDesktop) setHovered(false) }}
+      data-mobile-open={menuVisible ? 'true' : 'false'}
+      onMouseEnter={() => { if (isDesktop) setHovered(true); else { window.clearTimeout(hoverCloseTimer.current); setHoverMenuOpen(true) } }}
+      onMouseLeave={() => { if (isDesktop) setHovered(false); else scheduleMenuClose() }}
       aria-label="E-WORKS navigation"
     >
       <div className="eworks-sidebar-brand">
@@ -165,7 +183,7 @@ export default function AppNavigation({ active }) {
               href={`#/${item.id}`}
               className={`eworks-nav-link${active === item.id ? ' is-active' : ''}`}
               aria-current={active === item.id ? 'page' : undefined}
-              title={expanded || mobileOpen ? item.label : item.description}
+              title={expanded || menuVisible ? item.label : item.description}
               onClick={closeMobile}
             >
               <span className="eworks-nav-icon"><Icon name={item.icon} /></span>
@@ -192,9 +210,12 @@ export default function AppNavigation({ active }) {
         <button
           type="button"
           className="eworks-mobile-menu"
+          onMouseEnter={openMenuOnHover}
+          onMouseLeave={scheduleMenuClose}
+          onFocus={openMenuOnHover}
           onClick={() => setMobileOpen(value => !value)}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={mobileOpen}
+          aria-label={menuVisible ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={menuVisible}
           aria-controls="eworks-main-navigation"
         >
           <Icon name="menu" size={21} />
