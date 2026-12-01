@@ -175,6 +175,7 @@ Database migrations are stored in `supabase/migrations/`. The migrations are des
 | `20261123_income_monthly_project_summary.sql` | Monthly project summary reporting |
 | `20261126_company_scoped_qb_uploads.sql` | Company-scoped QuickBooks uploads and reporting |
 | `20261126_dedupe_overlapping_qb_uploads.sql` | Deduplication support for overlapping QuickBooks imports |
+| `20261201092502_stage_qb_uploads_and_replace_same_report_period.sql` | Stage QB uploads safely and replace the previous ready import for the same company/report date only after successful completion |
 | `20261126_financial_monitor_budget_project_enhancements.sql` | Financial monitor, budget, and project analysis enhancements |
 
 Apply migrations only to the intended Supabase project and review the SQL before execution. Do not run these migrations against the RFP database or another unrelated project.
@@ -197,3 +198,12 @@ The Vercel project is connected to the repository. Commits pushed to `main` are 
 - Do not use production data as test fixtures or upload dummy transactions to the live database.
 - For UI changes, check desktop and narrow/mobile widths and confirm that tables and filters remain usable.
 - A successful local build does not by itself prove that the production deployment completed successfully.
+
+
+### QuickBooks imports and duplicate review
+
+- Reference Data is optional. A QB-only CSV/Excel file imports without requiring a reference workbook; when a workbook includes a valid `REFERENCE DATA` sheet, it is updated after the QB import succeeds.
+- A QB re-import for the same company and report date is staged as a new upload. The previous ready batch is retained until the new batch finishes successfully, then replaced. Failed imports do not delete the last successful batch.
+- The reporting view deduplicates identical transaction lines across overlapping ready QB batches while preserving repeated occurrences within a single import.
+- Superusers receive an in-app duplicate review before import. Exact repeated transaction rows are preselected once, but can be individually retained if they are legitimate repeated postings. Rows sharing an SOF but having different QuickBooks Name/client values are shown separately and are not automatically discarded.
+- Other authorized users have exact repeated lines skipped automatically; different client/name values under the same SOF remain separate.
