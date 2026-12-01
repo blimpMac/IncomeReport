@@ -22,6 +22,7 @@ function Card({ title, note, children, className = '' }) {
 }
 
 const monitorMoney = value => `₱${Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const COMPANY_OPTIONS = ['Greenlight Power Inc.', 'Gemcor (Greenmetal Electric)']
 
 function useMonths(company = 'Greenlight Power Inc.') {
   const [months, setMonths] = useState([])
@@ -32,6 +33,7 @@ function useMonths(company = 'Greenlight Power Inc.') {
     // transaction view. This avoids loading thousands of transaction rows
     // just to populate the Year/Month selectors.
     const loadMonths = async () => {
+      setMonths([])
       try {
         const uploads = []
         const pageSize = 1000
@@ -72,7 +74,8 @@ function useMonths(company = 'Greenlight Power Inc.') {
 }
 
 function MainDashboard() {
-  const { months, error: monthsError } = useMonths()
+  const [company, setCompany] = useState('Greenlight Power Inc.')
+  const { months, error: monthsError } = useMonths(company)
   const years = useMemo(() => [...new Set(months.map(value => value.slice(0, 4)))], [months])
   const [year, setYear] = useState('')
   const [month, setMonth] = useState('')
@@ -118,7 +121,7 @@ function MainDashboard() {
         for (const reportMonth of selectedMonths) {
           const { data, error: reportError } = await supabase.rpc('income_financial_monitor_month', {
             p_month: reportMonth + '-01',
-            p_company: 'Greenlight Power Inc.',
+            p_company: company,
             p_category: monitorCategory,
           })
           if (!active) return
@@ -141,7 +144,7 @@ function MainDashboard() {
 
     loadReports()
     return () => { active = false }
-  }, [selectedMonths, monitorCategory])
+  }, [selectedMonths, monitorCategory, company])
 
   const visibleReports = year === 'all' ? reports : reports.filter(row => row.month.startsWith(year))
   const annualTotal = month === '__year_total__'
@@ -226,6 +229,11 @@ function MainDashboard() {
         <p>Revenue, costs, and profitability by SOF.</p>
       </div>
       <div className="monitor-period">
+        <label>Company
+          <select value={company} onChange={event => { setCompany(event.target.value); setYear(''); setMonth('') }}>
+            {COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
         <label>Year
           <select value={year} onChange={event => setYear(event.target.value)}>
             <option value="all">All years</option>
@@ -389,7 +397,7 @@ function ProjectBars({ budget, actual }) {
 }
 
 
-function ProjectTransactions({ projectKey, startDate, endDate, transactionCount }) {
+function ProjectTransactions({ projectKey, startDate, endDate, transactionCount, company }) {
   const [rows, setRows] = useState([])
   const [offset, setOffset] = useState(0)
   const [loaded, setLoaded] = useState(false)
@@ -407,7 +415,7 @@ function ProjectTransactions({ projectKey, startDate, endDate, transactionCount 
         p_start_date: startDate,
         p_end_date: endDate,
         p_project_key: projectKey,
-        p_company: 'Greenlight Power Inc.',
+        p_company: company,
         p_category: 'all',
         p_limit: pageSize,
         p_offset: pageOffset,
@@ -461,18 +469,15 @@ function ProjectTransactions({ projectKey, startDate, endDate, transactionCount 
 }
 
 function ProjectAnalysis() {
+  const [company, setCompany] = useState('Greenlight Power Inc.')
   const [coverage, setCoverage] = useState('all')
-  const [selectedMonth, setSelectedMonth] = useState(() => dateInputValue().slice(0, 7))
+  const [selectedDate, setSelectedDate] = useState(() => dateInputValue())
   const [projects, setProjects] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const startDate = useMemo(() => coverage === 'month' ? `${selectedMonth}-01` : null, [coverage, selectedMonth])
-  const endDate = useMemo(() => {
-    if (coverage !== 'month' || !selectedMonth) return null
-    const [y,m] = selectedMonth.split('-').map(Number)
-    return new Date(Date.UTC(y, m, 0)).toISOString().slice(0,10)
-  }, [coverage, selectedMonth])
-  const rangeLabel = coverage === 'all' ? 'All available dates' : `${monthName(selectedMonth)} (${dateLabel(startDate)} – ${dateLabel(endDate)})`
+  const startDate = useMemo(() => coverage === 'window' ? dateMinusDays(selectedDate, 14) : null, [coverage, selectedDate])
+  const endDate = useMemo(() => coverage === 'window' ? selectedDate : null, [coverage, selectedDate])
+  const rangeLabel = coverage === 'all' ? 'All available dates' : `${dateLabel(startDate)} – ${dateLabel(endDate)} (14 days before selected date)`
 
   useEffect(() => {
     if (coverage === 'month' && (!startDate || !endDate)) return
@@ -492,7 +497,7 @@ function ProjectAnalysis() {
           supabase.rpc('income_project_analysis_summary_v2', {
             p_start_date: startDate,
             p_end_date: endDate,
-            p_company: 'Greenlight Power Inc.',
+            p_company: company,
             p_category: 'all',
           }),
         ])
@@ -539,7 +544,7 @@ function ProjectAnalysis() {
     }
     load()
     return () => { active = false }
-  }, [coverage, startDate, endDate])
+  }, [coverage, startDate, endDate, company])
 
   const categories = useMemo(() => {
     const map = new Map()
@@ -570,7 +575,7 @@ function ProjectAnalysis() {
   return <Shell page="projects">
     <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review project budgets, actual costs, and income across all available dates or a selected month.</p></div>
-      <div className="flex flex-wrap items-end gap-3"><label className="block text-xs font-semibold text-slate-500">Date coverage<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="all">All Dates</option><option value="month">Per Month</option></select></label>{coverage === 'month' && <label className="block text-xs font-semibold text-slate-500">Month and year<input type="month" value={selectedMonth} onChange={event => setSelectedMonth(event.target.value)} className="mt-1 block min-w-[170px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800" /></label>}<span className="pb-2 text-xs text-slate-400">Coverage: {rangeLabel}</span></div>
+      <div className="flex flex-wrap items-end gap-3"><label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label><label className="block text-xs font-semibold text-slate-500">Date coverage<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="all">All Dates</option><option value="window">14-day window</option></select></label>{coverage === 'window' && <label className="block text-xs font-semibold text-slate-500">Selected date<input type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} className="mt-1 block min-w-[170px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800" /></label>}<span className="pb-2 text-xs text-slate-400">Coverage: {rangeLabel}</span></div>
     </div>
     {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -605,7 +610,7 @@ function ProjectAnalysis() {
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-sm font-semibold text-slate-800">Cost by QuickBooks account</h3>{project.accounts.length ? <div className="space-y-3">{project.accounts.slice(0, 8).map(account => <div key={account.account}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="min-w-0 truncate text-slate-600">{account.account}</span><b className="shrink-0 text-slate-800">{money(account.value)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-indigo-500" style={{ width: `${project.actual > 0 ? Math.max(0, account.value / project.actual * 100) : 0}%` }} /></div></div>)}</div> : <p className="text-sm text-slate-500">No cost transactions in this date range.</p>}
               <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2"><div><p className="text-xs text-slate-500">Gross profit / (loss)</p><b className={`mt-1 block text-base ${project.grossProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(project.grossProfit)}</b></div><div><p className="text-xs text-slate-500">Gross margin</p><b className="mt-1 block text-base text-slate-900">{project.margin == null ? '—' : `${project.margin.toFixed(1)}%`}</b></div></div>
-              <ProjectTransactions key={`${project.key}-${startDate || 'all'}-${endDate || 'all'}`} projectKey={project.key} startDate={startDate} endDate={endDate} transactionCount={project.transactionCount} />
+              <ProjectTransactions key={`${company}-${project.key}-${startDate || 'all'}-${endDate || 'all'}`} projectKey={project.key} startDate={startDate} endDate={endDate} transactionCount={project.transactionCount} company={company} />
             </div>
           </div>
         </details>)}</div> : <div className="px-4 py-4 text-xs text-slate-500">No project transactions recorded for this coverage.</div>}
@@ -617,9 +622,9 @@ function ProjectAnalysis() {
 
 
 function BudgetDashboard() {
-  const { months } = useMonths()
+  const [company, setCompany] = useState('Greenlight Power Inc.')
+  const { months } = useMonths(company)
   const years = useMemo(() => [...new Set(months.map(value => value.slice(0,4)))].sort(), [months])
-  const company = 'Greenlight Power Inc.'
   const [projects, setProjects] = useState([])
   const [rows, setRows] = useState([])
   const [offset, setOffset] = useState(0)
@@ -768,7 +773,8 @@ function BudgetDashboard() {
 
   return <Shell>
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div><h1 className="text-2xl font-semibold text-slate-950">Budget Dashboard</h1><p className="mt-1 text-sm text-slate-500">Monitor allocated project budgets against actual QuickBooks costs.</p><p className="mt-1 text-xs text-slate-400">Budget source: Greenlight Power Inc. project reference data.</p></div>
+      <div><h1 className="text-2xl font-semibold text-slate-950">Budget Dashboard</h1><p className="mt-1 text-sm text-slate-500">Monitor allocated project budgets against actual QuickBooks costs.</p><p className="mt-1 text-xs text-slate-400">Budget reference register · actual QuickBooks costs filtered by company.</p></div>
+      <label className="block min-w-[220px] text-xs font-semibold text-slate-600">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
     </div>
     {error&&<div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     {exportSuccess&&<div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{exportSuccess}</div>}
