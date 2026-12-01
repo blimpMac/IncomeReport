@@ -229,7 +229,10 @@ export async function uploadQuickBooks(parsed, onProgress = () => {}, company = 
   try {
     for (let i = 0; i < parsed.transactions.length; i += chunkSize) {
       const chunk = parsed.transactions.slice(i, i + chunkSize).map((t) => ({ ...t, upload_id: uploadId }))
-      const { error } = await supabase.from('income_qb_transactions').insert(chunk)
+      const { error } = await supabase.rpc('income_insert_qb_transaction_batch', {
+        p_upload_id: uploadId,
+        p_rows: chunk,
+      })
       if (error) throw error
       onProgress(Math.min(100, Math.round(((i + chunk.length) / parsed.transactions.length) * 100)))
     }

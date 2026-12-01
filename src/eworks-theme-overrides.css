@@ -1,0 +1,172 @@
+/* Final E-WORKS theme layer.
+   Loaded after legacy page styles so the shared shell owns the visual system. */
+#root .eworks-route-enter,
+#root .eworks-route-enter .app-page-main {
+  min-width: 0;
+}
+#root .eworks-route-enter .app-page-main {
+  width: min(100%, 1800px);
+  max-width: 1800px;
+  margin-inline: auto;
+}
+#root .eworks-route-enter .shadow-sm {
+  border-radius: .85rem;
+  box-shadow: 0 2px 8px rgba(18, 43, 59, .045);
+}
+#root .eworks-route-enter button,
+#root .eworks-route-enter a,
+#root .eworks-route-enter input,
+#root .eworks-route-enter select,
+#root .eworks-route-enter textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+#root .eworks-route-enter :is(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+#root .eworks-route-enter :is(input, select, textarea):focus-visible {
+  outline: 3px solid rgba(13, 152, 123, .22);
+  outline-offset: 1px;
+}
+html:not(.dark) #root .eworks-route-enter :is(input, select, textarea) {
+  color: #233c49;
+  background-color: #fff;
+  border-color: #d6e1e5;
+}
+html:not(.dark) #root .eworks-route-enter :is(.bg-white, .rounded-xl.border.bg-white, .rounded-2xl.border.bg-white) {
+  background-color: #fff !important;
+}
+html:not(.dark) #root .eworks-route-enter :is(h1, h2, h3, h4) {
+  color: #173243;
+}
+html:not(.dark) #root .eworks-route-enter table thead th {
+  background: #f5f8f9;
+  color: #627985;
+}
+html:not(.dark) #root .eworks-route-enter table tbody tr:hover {
+  background-color: #f4faf8;
+}
+
+/* Dark theme covers both Tailwind utility surfaces and the legacy report pages. */
+html.dark body,
+html.dark #root,
+html.dark #root .eworks-route-enter,
+html.dark #root .eworks-route-enter .app-page,
+html.dark #root .eworks-route-enter .app-page-main {
+  color: #e6eff2 !important;
+  background-color: #0b1722 !important;
+}
+html.dark #root .eworks-route-enter :is(.bg-white, .rounded-xl.border.bg-white, .rounded-2xl.border.bg-white, .shadow-sm) {
+  color: #e6eff2 !important;
+  background-color: #122330 !important;
+  border-color: #2b414c !important;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, .18) !important;
+}
+html.dark #root .eworks-route-enter :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) {
+  background-color: #172d39 !important;
+}
+html.dark #root .eworks-route-enter :is(.bg-emerald-50, .bg-green-50) {
+  background-color: #12332d !important;
+}
+html.dark #root .eworks-route-enter :is(.bg-blue-50, .bg-indigo-50) {
+  background-color: #142f42 !important;
+}
+html.dark #root .eworks-route-enter :is(.bg-rose-50, .bg-red-50) {
+  background-color: #3a2028 !important;
+}
+html.dark #root .eworks-route-enter :is(.bg-amber-50, .bg-yellow-50) {
+  background-color: #392e1b !important;
+}
+html.dark #root .eworks-route-enter :is(.text-slate-950, .text-slate-900, .text-slate-800, .text-slate-700, .text-gray-900, .text-gray-800) {
+  color: #e5eef2 !important;
+}
+html.dark #root .eworks-route-enter :is(.text-slate-600, .text-slate-500, .text-slate-400, .text-gray-600, .text-gray-500) {
+  color: #a4b8c0 !important;
+}
+html.dark #root .eworks-route-enter :is(.border-slate-100, .border-slate-200, .border-slate-300, .border-gray-100, .border-gray-200) {
+  border-color: #2b414c !important;
+}
+html.dark #root .eworks-route-enter .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #2b414c !important;
+}
+html.dark #root .eworks-route-enter :is(h1, h2, h3, h4) {
+  color: #e8f0f3 !important;
+}
+html.dark #root .eworks-route-enter :is(p, label, small) {
+  color: inherit;
+}
+html.dark #root .eworks-route-enter :is(input, select, textarea) {
+  color: #e8f0f3 !important;
+  background-color: #0d1d29 !important;
+  border-color: #3a5360 !important;
+}
+html.dark #root .eworks-route-enter :is(input, textarea)::placeholder {
+  color: #829ba5 !important;
+}
+html.dark #root .eworks-route-enter select option {
+  color: #e8f0f3;
+  background: #122330;
+}
+html.dark #root .eworks-route-enter table thead,
+html.dark #root .eworks-route-enter table thead th {
+  color: #d3e0e5 !important;
+  background: #172d39 !important;
+  border-color: #2b414c !important;
+}
+html.dark #root .eworks-route-enter table tbody tr:hover {
+  background-color: #19343d !important;
+}
+html.dark #root .eworks-route-enter table td {
+  color: #c8d8de;
+  border-color: #2b414c;
+}
+html.dark #root .eworks-route-enter table.responsive-record-table > tbody {
+  background: #0b1722 !important;
+}
+html.dark #root .eworks-route-enter table.responsive-record-table > tbody > tr:not(:has(td[colspan])) {
+  background: #122330 !important;
+  border-color: #2b414c !important;
+  box-shadow: none !important;
+}
+html.dark #root .eworks-route-enter table.responsive-record-table > tbody > tr:not(:has(td[colspan])) > td::before {
+  color: #a4b8c0 !important;
+}
+html.dark #root .eworks-route-enter table.responsive-record-table > tbody > tr:not(:has(td[colspan])) > td:first-child {
+  color: #dce9ed !important;
+  border-color: #2b414c !important;
+}
+html.dark #root .eworks-route-enter [role="menu"],
+html.dark #root .eworks-route-enter [data-dropdown-panel],
+html.dark #root .eworks-route-enter .dropdown-panel {
+  color: #e6eff2 !important;
+  background: #122330 !important;
+  border-color: #2b414c !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .32) !important;
+}
+html.dark #root .eworks-route-enter .monitor-donut-hole {
+  background: #122330 !important;
+}
+html.dark #root .eworks-route-enter .monitor-mini-trend,
+html.dark #root .eworks-route-enter .monitor-chart {
+  border-color: #2b414c !important;
+  background: #122330 !important;
+}
+@media (max-width: 900px) {
+  #root .eworks-route-enter .app-page-main {
+    width: 100%;
+    padding-inline: 1rem;
+  }
+}
+@media (max-width: 540px) {
+  #root .eworks-route-enter .app-page-main {
+    padding-inline: .7rem;
+  }
+}
+@media print {
+  html.dark #root .eworks-route-enter,
+  html.dark #root .eworks-route-enter .app-page,
+  html.dark #root .eworks-route-enter .app-page-main {
+    color: #111 !important;
+    background: #fff !important;
+  }
+}

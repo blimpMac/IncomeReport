@@ -86,6 +86,7 @@ export default function AppNavigation({ active }) {
     const close = () => {
       setMobileOpen(false)
       setHovered(false)
+      setPinned(false)
     }
     const onKeyDown = event => {
       if (event.key === 'Escape') close()
@@ -110,8 +111,18 @@ export default function AppNavigation({ active }) {
   }, [theme])
 
   const handleSidebarToggle = () => {
-    if (isDesktop) setPinned(value => !value)
-    else setMobileOpen(value => !value)
+    if (isDesktop) {
+      if (pinned) {
+        // Clear hover as well; otherwise the pointer keeps the drawer open
+        // immediately after the user explicitly collapses it.
+        setPinned(false)
+        setHovered(false)
+      } else {
+        setPinned(true)
+      }
+    } else {
+      setMobileOpen(value => !value)
+    }
   }
   const closeMobile = () => setMobileOpen(false)
 

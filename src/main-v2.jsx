@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import FinanceWorkspace from './FinanceWorkspace.jsx'
@@ -20,6 +20,7 @@ import './typography-responsive.css'
 import './no-scroll-tables.css'
 import './workspace-theme.css'
 import './eworks-shell.css'
+import './eworks-theme-overrides.css'
 
 function openSofPrintDialog() {
   const selectedSof = document.querySelector('main select')?.value || 'Report'
@@ -32,14 +33,42 @@ function openSofPrintDialog() {
 }
 
 function SofActions() {
-  return <div className="sof-print-actions" aria-label="SOF report export actions">
-    <div className="sof-action-items">
-      <button type="button" className="sof-print-button" onClick={openSofPrintDialog}>Print</button>
-      <button type="button" className="sof-pdf-button" onClick={openSofPrintDialog}>Save as PDF</button>
-      <button type="button" className="sof-xlsx-button" onClick={() => window.dispatchEvent(new Event('sof-export-xlsx'))}>Export as XLSX</button>
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef(null)
+
+  useEffect(() => {
+    const closeOutside = event => {
+      if (!containerRef.current?.contains(event.target)) setOpen(false)
+    }
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
+
+  const print = () => {
+    setOpen(false)
+    openSofPrintDialog()
+  }
+  const exportXlsx = () => {
+    setOpen(false)
+    window.dispatchEvent(new Event('sof-export-xlsx'))
+  }
+
+  return <div ref={containerRef} className={`sof-print-actions${open ? ' is-open' : ''}`} aria-label="SOF report export actions">
+    <div id="sof-report-action-items" className="sof-action-items" aria-hidden={!open}>
+      <button type="button" className="sof-print-button" tabIndex={open ? 0 : -1} onClick={print}>Print</button>
+      <button type="button" className="sof-pdf-button" tabIndex={open ? 0 : -1} onClick={print}>Save as PDF</button>
+      <button type="button" className="sof-xlsx-button" tabIndex={open ? 0 : -1} onClick={exportXlsx}>Export as XLSX</button>
     </div>
-    <button type="button" className="sof-actions-trigger" aria-label="Show report actions">
-      <span>Report Actions</span><span className="sof-actions-chevron">⌃</span>
+    <button type="button" className="sof-actions-trigger" aria-label="Show report actions"
+      aria-expanded={open} aria-controls="sof-report-action-items" onClick={() => setOpen(value => !value)}>
+      <span>Report Actions</span><span className="sof-actions-chevron" aria-hidden="true">⌃</span>
     </button>
   </div>
 }
