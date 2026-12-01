@@ -141,6 +141,7 @@ function Stat({ label, note, value, danger=false, tone='green', missingText='—
 }
 
 export default function CostComparisonPage() {
+  const [company,setCompany] = useState('Greenlight Power Inc.')
   const [summaries,setSummaries] = useState([])
   const [references,setReferences] = useState([])
   const [selection,setSelection] = useState('all')
@@ -151,14 +152,20 @@ export default function CostComparisonPage() {
   const [breakdownError,setBreakdownError] = useState('')
 
   useEffect(() => {
+    let active = true
+    setSelection('all')
+    setSummaries([])
+    setError('')
     Promise.all([
-      supabase.from('income_sof_summary').select('*').limit(2000),
+      supabase.rpc('income_sof_summary_by_company', { p_company: company }),
       supabase.from('income_reference_projects').select('*').limit(2000),
     ]).then(([a,b]) => {
+      if (!active) return
       if (a.error || b.error) setError(a.error?.message || b.error?.message)
       else { setSummaries(a.data || []); setReferences(b.data || []); setError('') }
-    })
-  }, [])
+    }).catch(loadError => { if (active) setError(loadError?.message || 'Unable to load company profitability data.') })
+    return () => { active = false }
+  }, [company])
 
   // Source of truth: server-side sum of ready QB entries. Never fetch an
   // arbitrary 1,000-row subset or double-count repeated dated uploads.
@@ -167,7 +174,8 @@ export default function CostComparisonPage() {
     setBreakdownLoading(true)
     setBreakdownError('')
     setBreakdownRows([])
-    supabase.rpc('income_cost_account_breakdown', {
+    supabase.rpc('income_cost_account_breakdown_by_company', {
+      p_company: company,
       p_sof_base: selection === 'all' ? null : String(selection),
     }).then(({ data, error: loadError }) => {
       if (cancelled) return
@@ -180,7 +188,7 @@ export default function CostComparisonPage() {
       setBreakdownLoading(false)
     })
     return () => { cancelled = true }
-  }, [selection])
+  }, [selection, company])
 
   const options = useMemo(() => {
     const bases = [...new Set([...summaries.map(baseOf), ...references.flatMap(refBases)].filter(x => x != null))].sort((a,b) => a-b)
@@ -214,13 +222,19 @@ export default function CostComparisonPage() {
     <div className="costcompare-page min-w-0">
       <div className="mb-5 flex min-w-0 flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="min-w-0"><h1 className="text-2xl font-semibold text-slate-950">Project Profitability Analysis</h1><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">Project budgets, recorded costs, and gross profit from QuickBooks.</p></div>
-        <label className="block w-full min-w-0 xl:w-[500px]">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:w-[760px]">
+        <label className="block w-full min-w-0">
+          <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span>
+          <select value={company} onChange={e => setCompany(e.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
+        </label>
+        <label className="block w-full min-w-0">
           <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">SOF scope</span>
           <select value={selection} onChange={e => setSelection(e.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm">
             <option value="all">All SOFs — Portfolio Summary</option>
             {options.map(item => <option key={item.base} value={item.base}>SOF {item.base} — {item.project}{item.hasBom ? '' : ' — No BOM budget'}</option>)}
           </select>
         </label>
+        </div>
       </div>
 
       {error && <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
