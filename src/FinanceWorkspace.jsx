@@ -106,6 +106,7 @@ function MainDashboard() {
     let active = true
     if (!selectedMonths.length) {
       setReports([])
+      setError('')
       setLoading(false)
       return () => { active = false }
     }
@@ -574,7 +575,7 @@ function ProjectAnalysis() {
 
   return <Shell page="projects">
     <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review project budgets, actual costs, and income across all available dates or a selected month.</p></div>
+      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review project budgets, actual costs, and income across all dates or a 14-day window ending on your selected date.</p></div>
       <div className="flex flex-wrap items-end gap-3"><label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label><label className="block text-xs font-semibold text-slate-500">Date coverage<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="all">All Dates</option><option value="window">14-day window</option></select></label>{coverage === 'window' && <label className="block text-xs font-semibold text-slate-500">Selected date<input type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} className="mt-1 block min-w-[170px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800" /></label>}<span className="pb-2 text-xs text-slate-400">Coverage: {rangeLabel}</span></div>
     </div>
     {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
