@@ -53,7 +53,7 @@ The navigation menu supports desktop hover/click and touch-friendly toggling on 
 
 ## Company-scoped data
 
-QuickBooks uploads and transaction reporting are scoped by company. Financial Monitor, Project Analysis, Budget Dashboard, project transaction drill-downs, and All Transactions pass the selected company into their reporting queries. The reference budget register remains a shared reference source; actual QuickBooks transaction activity is filtered to the selected company.
+QuickBooks uploads and reporting are scoped by company. Financial Monitor, Project Analysis, Budget Dashboard, project transaction drill-downs, Monthly Report, SOF Financial & Progress Report, Project Profitability, SOF Financial Register, and All Transactions pass the selected company into their reporting queries. The Reference Master and budget register remain shared reference sources; QuickBooks actuals are filtered to the selected company.
 
 The current database has company-specific upload handling for Greenlight Power Inc. and Gemcor. Availability of records depends on the uploads that have actually been imported for each company; an empty company ledger is not populated with sample data.
 
