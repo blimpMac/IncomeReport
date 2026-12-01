@@ -6,18 +6,20 @@ A React 19 + Vite application for financial monitoring, QuickBooks transaction r
 
 ### Financial monitor
 - Revenue, delivery cost, gross profit/loss, margin, and transaction-count KPIs.
+- Company selector for Greenlight and Gemcor.
 - Year and month selectors, including all-years and year-total views.
 - Category filtering and monthly revenue-versus-cost trends.
 - Revenue breakdown by SOF and COGS/operating-cost breakdown by category and account.
 - A review list for projects with negative gross profit.
 
 ### Project analysis
-- Analyze projects over all available dates or a selected date range.
+- Analyze a selected company over all available dates or a 14-day window ending on a selected date.
 - Review project revenue, actual project cost, budget utilization, variance, and profitability.
 - Expand project rows to inspect their underlying transaction breakdowns.
 - Compare two projects side by side, including revenue, actual cost, allocated budget, budget remaining, gross profit, and profit margin.
 
 ### Budget dashboard
+- Switch between Greenlight and Gemcor budget-linked transaction views.
 - Review budget-linked transactions and project spending.
 - Filter by reporting period and available project/category dimensions.
 - Identify budget overruns and compare actual costs against allocated amounts.
@@ -51,7 +53,7 @@ The navigation menu supports desktop hover/click and touch-friendly toggling on 
 
 ## Company-scoped data
 
-QuickBooks uploads and transaction reporting are scoped by company. The database stores the company against each upload and its transactions, and the reporting queries apply the company filter so one company's imported records are not mixed into another company's results.
+QuickBooks uploads and transaction reporting are scoped by company. Financial Monitor, Project Analysis, Budget Dashboard, project transaction drill-downs, and All Transactions pass the selected company into their reporting queries. The reference budget register remains a shared reference source; actual QuickBooks transaction activity is filtered to the selected company.
 
 The current database has company-specific upload handling for Greenlight Power Inc. and Gemcor. Availability of records depends on the uploads that have actually been imported for each company; an empty company ledger is not populated with sample data.
 
