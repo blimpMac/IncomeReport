@@ -42,6 +42,11 @@ export default function AuthGate({ children }) {
   const [loading, setLoading] = useState(true)
   const [accessState, setAccessState] = useState('none')
   const [accessMessage, setAccessMessage] = useState('')
+  const [accessRole, setAccessRole] = useState('finance')
+  const [registerName, setRegisterName] = useState('')
+  const [registerEmail, setRegisterEmail] = useState('')
+  const [registerPassword, setRegisterPassword] = useState('')
+  const [registerConfirm, setRegisterConfirm] = useState('')
   const [mode, setMode] = useState('login')
   const [username, setUsername] = useState(LOGIN_USERNAME)
   const [password, setPassword] = useState('')
@@ -93,7 +98,7 @@ export default function AuthGate({ children }) {
     setAccessState('checking')
     setAccessMessage('')
     supabase.from('income_app_access')
-      .select('user_id')
+      .select('user_id, role, is_active')
       .eq('user_id', session.user.id)
       .maybeSingle()
       .then(({ data, error: lookupError }) => {
@@ -103,7 +108,8 @@ export default function AuthGate({ children }) {
           setAccessMessage(lookupError.message)
           return
         }
-        setAccessState(data ? 'allowed' : 'denied')
+        if (data?.is_active) { setAccessRole(data.role || 'finance'); setAccessState('allowed') }
+        else setAccessState('denied')
       })
     return () => { alive = false }
   }, [session?.user?.id, mode])
@@ -127,6 +133,24 @@ export default function AuthGate({ children }) {
     } finally {
       setBusy(false)
     }
+  }
+
+  const submitRegistration = async event => {
+    event.preventDefault()
+    setError(''); setNotice('')
+    const fullName = registerName.trim()
+    const newEmail = registerEmail.trim().toLowerCase()
+    if (!fullName || !newEmail.includes('@')) { setError('Enter your full name and a valid email address.'); return }
+    if (registerPassword.length < 8) { setError('Use at least 8 characters for the password.'); return }
+    if (registerPassword !== registerConfirm) { setError('The passwords do not match.'); return }
+    setBusy(true)
+    try {
+      const { error: signupError } = await supabase.auth.signUp({ email: newEmail, password: registerPassword, options: { data: { full_name: fullName } } })
+      if (signupError) throw signupError
+      setNotice('Registration submitted. Verify your email if prompted. Your account will remain pending until the E-WORKS superuser approves access.')
+      setMode('login'); setRegisterPassword(''); setRegisterConfirm('')
+    } catch (err) { setError(err?.message || 'Registration could not be completed.') }
+    finally { setBusy(false) }
   }
 
   const submitResetRequest = async event => {
@@ -208,7 +232,7 @@ export default function AuthGate({ children }) {
   }
 
   if (session && accessState === 'checking') return <div className="auth-loading"><span className="auth-spinner" />Verifying Finance access…</div>
-  if (session && accessState === 'allowed') return children({ user: session.user, signOut })
+  if (session && accessState === 'allowed') return children({ user: session.user, signOut, role: accessRole })
   if (session && (accessState === 'denied' || accessState === 'error')) {
     return <AuthMessage
       title="Access not enabled"
@@ -225,6 +249,20 @@ export default function AuthGate({ children }) {
     <div className="auth-backdrop-orb auth-backdrop-orb-two" />
     <section className="auth-card" aria-labelledby="auth-title">
       <Brand />
+      {mode === 'register' && <>
+        <div className="auth-eyebrow">NEW ACCOUNT</div><h1 id="auth-title">Create account</h1>
+        <p className="auth-subtitle">Register for E-WORKS. Access requires approval by the superuser.</p>
+        <form onSubmit={submitRegistration} className="auth-form">
+          <label>Full name<input autoComplete="name" value={registerName} onChange={e => setRegisterName(e.target.value)} required /></label>
+          <label>Email address<input type="email" autoComplete="email" value={registerEmail} onChange={e => setRegisterEmail(e.target.value)} required /></label>
+          <label>Password<input type="password" autoComplete="new-password" value={registerPassword} onChange={e => setRegisterPassword(e.target.value)} minLength={8} required /></label>
+          <label>Confirm password<input type="password" autoComplete="new-password" value={registerConfirm} onChange={e => setRegisterConfirm(e.target.value)} minLength={8} required /></label>
+          {error && <div className="auth-message is-error" role="alert">{error}</div>}
+          {notice && <div className="auth-message is-notice" role="status">{notice}</div>}
+          <button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Register'}</button>
+        </form>
+        <button type="button" className="auth-link-button" onClick={() => { setMode('login'); setError(''); setNotice('') }}>Back to sign in</button>
+      </>}
       {mode === 'login' && <>
         <h1 id="auth-title">Sign in</h1>
         <form onSubmit={submitLogin} className="auth-form">
@@ -235,6 +273,7 @@ export default function AuthGate({ children }) {
           <button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
         <button type="button" className="auth-link-button" onClick={() => { setMode('forgot'); setError(''); setNotice('') }}>Forgot password?</button>
+        <button type="button" className="auth-link-button" onClick={() => { setMode('register'); setError(''); setNotice('') }}>Create an account</button>
       </>}
       {mode === 'forgot' && <>
         <div className="auth-eyebrow">ACCOUNT RECOVERY</div>
