@@ -570,6 +570,7 @@ function ProjectAnalysis() {
   const [company, setCompany] = useState('Greenlight Power Inc.')
   const { months: availableMonths, error: periodError, loading: periodsLoading } = useMonths(company)
   const [coverage, setCoverage] = useState('month')
+  const [selectedYear, setSelectedYear] = useState('')
   const [selectedMonth, setSelectedMonth] = useState('')
   const [selectedDate, setSelectedDate] = useState(() => dateInputValue())
   const [projects, setProjects] = useState([])
@@ -579,17 +580,23 @@ function ProjectAnalysis() {
   const [loadingMonth, setLoadingMonth] = useState('')
   const [lastLoadedMonth, setLastLoadedMonth] = useState('')
   const [page, setPage] = useState(0)
+  const availableYears = [...new Set(availableMonths.map(value => value.slice(0, 4)))]
+  const monthsInYear = availableMonths.filter(value => value.startsWith(selectedYear))
   useEffect(() => {
-    if (availableMonths.length && !availableMonths.includes(selectedMonth)) setSelectedMonth(availableMonths[0])
-    else if (!availableMonths.length && !periodsLoading) setSelectedMonth('')
-  }, [availableMonths, selectedMonth, periodsLoading])
-  const monthsToLoad = coverage === 'all' ? availableMonths : NO_MONTHS
-  const monthsAreLoading = coverage === 'all' && periodsLoading
+    if (availableYears.length && !availableYears.includes(selectedYear)) setSelectedYear(availableYears[0])
+    else if (!availableYears.length && !periodsLoading) setSelectedYear('')
+  }, [availableYears.join(','), selectedYear, periodsLoading])
+  useEffect(() => {
+    if (monthsInYear.length && !monthsInYear.includes(selectedMonth)) setSelectedMonth(monthsInYear[0])
+    else if (!monthsInYear.length && !periodsLoading) setSelectedMonth('')
+  }, [monthsInYear.join(','), selectedMonth, periodsLoading])
+  const monthsToLoad = coverage === 'all' ? availableMonths : coverage === 'year' ? monthsInYear : NO_MONTHS
+  const monthsAreLoading = (coverage === 'all' || coverage === 'year') && periodsLoading
   const monthsError = coverage !== 'window' ? periodError : ''
   const startDate = useMemo(() => coverage === 'window' ? dateMinusDays(selectedDate, 14) : null, [coverage, selectedDate])
   const endDate = useMemo(() => coverage === 'window' ? selectedDate : null, [coverage, selectedDate])
-  const rangeLabel = coverage === 'all' ? 'All available dates' : coverage === 'month' ? monthName(selectedMonth) : `${dateLabel(startDate)} – ${dateLabel(endDate)} (14 days before selected date)`
-  const projectPageHeading = coverage === 'month' ? (selectedMonth ? `${monthName(selectedMonth)} Projects` : 'No monthly project data') : coverage === 'all' ? 'All Available Dates Projects' : `${rangeLabel} Projects`
+  const rangeLabel = coverage === 'all' ? 'All available dates' : coverage === 'year' ? selectedYear : coverage === 'month' ? monthName(selectedMonth) : `${dateLabel(startDate)} – ${dateLabel(endDate)} (14 days before selected date)`
+  const projectPageHeading = coverage === 'month' ? (selectedMonth ? `${monthName(selectedMonth)} Projects` : 'No monthly project data') : coverage === 'year' ? `${selectedYear} Projects` : coverage === 'all' ? 'All Available Dates Projects' : `${rangeLabel} Projects`
 
   useEffect(() => {
     if (coverage === 'window' && (!startDate || !endDate)) return
@@ -597,7 +604,7 @@ function ProjectAnalysis() {
     if (coverage === 'month' && periodsLoading) { setLoading(true); return }
     if (monthsAreLoading) { setLoading(true); return }
     if (coverage === 'month' && !selectedMonth) { setProjects([]); setLoading(false); return }
-    if (coverage === 'all' && !monthsToLoad.length) { setProjects([]); setLoading(false); return }
+    if ((coverage === 'all' || coverage === 'year') && !monthsToLoad.length) { setProjects([]); setLoading(false); return }
     let active = true
     const load = async () => {
       setLoading(true)
@@ -717,7 +724,7 @@ function ProjectAnalysis() {
         })
     load()
     return () => { active = false }
-  }, [coverage, startDate, endDate, company, selectedMonth, monthsToLoad, monthsError, monthsAreLoading, periodsLoading])
+  }, [coverage, startDate, endDate, company, selectedYear, selectedMonth, monthsToLoad, monthsError, monthsAreLoading, periodsLoading])
 
   const pageCount = Math.max(1, Math.ceil(projects.length / 50))
   const pageProjects = [...projects].sort((a, b) => a.label.localeCompare(b.label)).slice(page * 50, page * 50 + 50)
@@ -749,7 +756,14 @@ function ProjectAnalysis() {
   return <Shell page="projects">
     <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review project budgets, actual costs, and income by month, across all dates, or in a 14-day window.</p></div>
-      <div className="flex flex-wrap items-end gap-3"><label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label><label className="block text-xs font-semibold text-slate-500">Date coverage<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="month">Monthly</option><option value="all">All Dates</option><option value="window">14-day window</option></select></label>{coverage === 'month' && <label className="block text-xs font-semibold text-slate-500">Project month<select value={selectedMonth} onChange={event => setSelectedMonth(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{availableMonths.map(value => <option key={value} value={value}>{monthName(value)}</option>)}</select></label>}{coverage === 'window' && <label className="block text-xs font-semibold text-slate-500">Selected date<input type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} className="mt-1 block min-w-[170px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800" /></label>}<span className="pb-2 text-xs text-slate-400">Coverage: {rangeLabel}</span></div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+        <label className="block text-xs font-semibold text-slate-500">Report period<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="month">Monthly</option><option value="year">Yearly</option><option value="all">All Dates</option><option value="window">14-day window</option></select></label>
+        {(coverage === 'month' || coverage === 'year') && <label className="block text-xs font-semibold text-slate-500">Year<select value={selectedYear} onChange={event => setSelectedYear(event.target.value)} className="mt-1 block min-w-[120px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{availableYears.map(value => <option key={value} value={value}>{value}</option>)}</select></label>}
+        {coverage === 'month' && <label className="block text-xs font-semibold text-slate-500">Month<select value={selectedMonth} onChange={event => setSelectedMonth(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{monthsInYear.map(value => <option key={value} value={value}>{monthName(value)}</option>)}</select></label>}
+        {coverage === 'window' && <label className="block text-xs font-semibold text-slate-500">Selected date<input type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} className="mt-1 block min-w-[170px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800" /></label>}
+        <span className="pb-2 text-xs text-slate-400">Coverage: {rangeLabel}</span>
+      </div>
     </div>
     {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
