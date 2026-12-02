@@ -107,7 +107,9 @@ begin
       md5(jsonb_build_array(
         x.division, x.project_group, x.sof_label, x.sof_key, x.sof_base,
         x.type, x.transaction_date, x.num, x.name, x.memo, x.account,
-        coalesce(x.debit, 0), coalesce(x.credit, 0), x.balance
+        coalesce(x.debit, 0)::numeric(18,2),
+        coalesce(x.credit, 0)::numeric(18,2),
+        x.balance::numeric(18,2)
       )::text) as row_signature
     from jsonb_to_recordset(p_rows) as x(
       source_row integer, division text, project_group text, sof_label text,
