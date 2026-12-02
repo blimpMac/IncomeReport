@@ -3,6 +3,7 @@ import { normalizeSof, parseQuickBooksFile, uploadQuickBooks, supabase } from '.
 
 const cleanText = (value) => value == null ? '' : String(value).replace(/\s+/g, ' ').trim()
 const headerText = (value) => cleanText(value).toLowerCase()
+const headerKey = (value) => headerText(value).replace(/[^a-z0-9]/g, '')
 
 const num = (value) => {
   if (value == null || value === '') return 0
@@ -37,19 +38,23 @@ const toIsoDate = (value) => {
 function parseReferenceData(rows) {
   let headerRow = -1
   for (let r = 0; r < Math.min(rows.length, 40); r += 1) {
-    const cells = (rows[r] || []).map(headerText)
-    if (cells.some(x => x === 'project name') && cells.some(x => x.includes('sof number'))) {
+    const cells = (rows[r] || []).map(headerKey)
+    const hasProject = cells.includes('projectname')
+    const hasSof = cells.some(x => x.includes('sofnumber') || x === 'sonumber' || x === 'so')
+    if (hasProject && hasSof) {
       headerRow = r
       break
     }
   }
   if (headerRow < 0) throw new Error('REFERENCE DATA is present, but the PROJECT NAME / SOF NUMBER header row could not be found.')
 
-  const headers = (rows[headerRow] || []).map(headerText)
+  const headers = (rows[headerRow] || []).map(headerKey)
   const subheaders = (rows[headerRow + 1] || []).map(headerText)
+  const budgetSampleFormat = headers.includes('so') && headers.includes('totalamount') && headers.includes('projectcost')
   const find = (tests, fallback) => {
-    const idx = headers.findIndex(h => tests.some(test => h.includes(test)))
-    return idx >= 0 ? idx : fallback
+    const needles = tests.map(headerKey)
+    const idx = headers.findIndex(h => needles.some(test => h.includes(test)))
+    return idx >= 0 ? idx : budgetSampleFormat ? -1 : fallback
   }
   const findSub = (tests, fallback) => {
     const idx = subheaders.findIndex(h => tests.some(test => h === test || h.includes(test)))
@@ -57,11 +62,11 @@ function parseReferenceData(rows) {
   }
 
   const c = {
-    project: find(['project name'], 0),
-    sof: find(['sof number'], 1),
+    project: find(['projectname'], 0),
+    sof: find(['sofnumber', 'sonumber'], headers.indexOf('so') >= 0 ? headers.indexOf('so') : 1),
     po: find(['p.o/ contract', 'p.o / contract', 'po/ contract'], 2),
     location: find(['project location'], 3),
-    client: find(['client name'], 4),
+    client: find(['clientname', 'client'], 4),
     owner: find(['project owner'], 5),
     classification: find(['construction classification'], 6),
     scope: find(['scope of works'], 7),
@@ -70,13 +75,13 @@ function parseReferenceData(rows) {
     award: find(['date of award'], 10),
     start: find(['start date'], 11),
     target: find(['target date'], 12),
-    contract: find(['contract value'], 13),
+    contract: find(['contractvalue', 'totalamount'], 13),
     planned: findSub(['planned'], 14),
     actual: findSub(['actual'], 15),
     remarks: find(['remarks'], 16),
     status: find(['project status'], 17),
     completion: find(['actual date of completion'], 18),
-    finalContract: find(['final contract value'], 19),
+    finalContract: find(['finalcontractvalue', 'totalamount'], 19),
     coc: find(['certificate of completion'], 20),
     projectCode: find(['project code'], 21),
     cancelled: find(['cancelled date'], 23),
@@ -84,7 +89,7 @@ function parseReferenceData(rows) {
     labor: find(['labor'], 25),
     overhead: find(['overhead'], 26),
     tpc: find(['tpc'], 27),
-    totalCost: find(['total cost'], 28),
+    totalCost: find(['totalcost', 'projectcost'], 28),
   }
 
   const hasSubheader = subheaders.some(x => x === 'planned') || subheaders.some(x => x === 'actual')
