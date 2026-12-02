@@ -575,6 +575,8 @@ function ProjectAnalysis() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadingProgress, setLoadingProgress] = useState('')
+  const [loadingMonth, setLoadingMonth] = useState('')
+  const [lastLoadedMonth, setLastLoadedMonth] = useState('')
   const [page, setPage] = useState(0)
   const monthsToLoad = coverage === 'all' ? availableMonths : NO_MONTHS
   const monthsAreLoading = coverage === 'all' && periodsLoading
@@ -594,6 +596,8 @@ function ProjectAnalysis() {
       setError('')
       setProjects([])
       setPage(0)
+      setLoadingMonth('')
+      setLastLoadedMonth('')
       try {
         const summaryByProject = new Map()
         const mergeRows = rows => {
@@ -621,8 +625,10 @@ function ProjectAnalysis() {
         }
 
         if (coverage === 'window') {
+          setLoadingMonth(monthName(endDate.slice(0, 7)))
           setLoadingProgress('Loading project activity for the selected 14-day window…')
           await requestSummary(startDate, endDate)
+          setLastLoadedMonth(monthName(endDate.slice(0, 7)))
         } else {
           for (let index = 0; index < monthsToLoad.length; index++) {
             if (!active) return
@@ -631,14 +637,18 @@ function ProjectAnalysis() {
             const lastDay = new Date(yearPart, monthPart, 0).getDate()
             const from = `${month}-01`
             const through = `${month}-${String(lastDay).padStart(2, '0')}`
+            setLoadingMonth(monthName(month))
             setLoadingProgress(`Loading ${monthName(month)} (${index + 1} of ${monthsToLoad.length} months)…`)
             await requestSummary(from, through)
+            setLastLoadedMonth(monthName(month))
             const partialRows = [...summaryByProject.values()].map(row => ({ ...row, accounts: [...row.accountsByName].map(([account, value]) => ({ account, value })) }))
             setProjects(makeProjects(partialRows, []))
           }
         }
         if (!active) return
         const summaryRows = [...summaryByProject.values()].map(row => ({ ...row, accounts: [...row.accountsByName].map(([account, value]) => ({ account, value })) }))
+        setLoadingMonth('')
+        setLoadingProgress('Loading project names for the loaded SOFs…')
         const bases = [...new Set(summaryRows.map(row => String(row.sof_base || '').trim()).filter(Boolean))]
         const keys = [...new Set(summaryRows.map(row => String(row.sof_key || '').trim()).filter(Boolean))]
         const referenceRequests = []
@@ -657,7 +667,7 @@ function ProjectAnalysis() {
       } catch (loadError) {
         if (active) setError(loadError?.message || 'Unable to load project activity for the selected date range.')
       } finally {
-        if (active) { setLoading(false); setLoadingProgress('') }
+        if (active) { setLoading(false); setLoadingProgress(''); setLoadingMonth('') }
       }
     }
     const makeProjects = (summaryRows, refs) => summaryRows.map(row => {
@@ -734,7 +744,11 @@ function ProjectAnalysis() {
       <Metric label="Net income" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
     </div>
     {loading && !projects.length ? <div className="rounded-xl border border-emerald-100 bg-white p-8 text-center text-sm text-slate-500">{loadingProgress || 'Loading project activity…'}</div> : <div className="space-y-4">
-      {loading && <div role="status" className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">{loadingProgress || 'Loading project activity…'} Results update as each period finishes.</div>}
+      {(loading || lastLoadedMonth) && <section role={loading ? 'status' : undefined} aria-live={loading ? 'polite' : undefined} className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-blue-900">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">{loading ? loadingMonth ? 'Currently loading month' : 'Finalizing project names' : 'Latest completed month'}</p>
+        <h2 className="mt-1 text-lg font-semibold">{loading ? loadingMonth || 'Resolving project names…' : lastLoadedMonth}</h2>
+        <p className="mt-1 text-xs text-blue-800">{loading ? `${loadingProgress} Results update as each month finishes.` : `Project Analysis includes data through ${lastLoadedMonth}.`}</p>
+      </section>}
       {projects.length > 0 && <Card title="Budget utilization" note={`Actual costs against mapped project budgets · ${rangeLabel}`}>
         <ProjectBars budget={totals.budget} actual={totals.actual} />
         <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${variance != null && variance < 0 ? 'bg-rose-500' : totals.budget > 0 && totals.actual / totals.budget >= .8 ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{width:`${totals.budget > 0 ? Math.min(100, Math.max(0, totals.actual / totals.budget * 100)) : 0}%`}} /></div>
