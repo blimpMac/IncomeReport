@@ -171,6 +171,81 @@ html.dark #root .eworks-route-enter .monitor-chart {
   }
 }
 
+/* Dark palette for pages whose legacy and dashboard styles use fixed colours. */
+html.dark {
+  --finance-ink: #e6eff2;
+  --finance-muted: #a4b8c0;
+  --finance-border: #2b414c;
+  --finance-bg: #0b1722;
+  --finance-green: #75d3b5;
+}
+html.dark body,
+html.dark #root,
+html.dark .app-page,
+html.dark .eworks-route-enter {
+  color: #e6eff2;
+  background-color: #0b1722;
+}
+html.dark .app-topbar,
+html.dark .finance-visual-card,
+html.dark .monitor-metric,
+html.dark .monitor-grid > section,
+html.dark .monitor-risk-list > div {
+  color: #e6eff2;
+  background-color: #122330;
+  border-color: #2b414c;
+}
+html.dark .app-menu-trigger,
+html.dark .app-navigation-menu,
+html.dark .app-navigation-link,
+html.dark .monitor-period select,
+html.dark .monitor-donut-hole {
+  color: #e6eff2;
+  background-color: #122330;
+  border-color: #344e5a;
+}
+html.dark .app-brand-fallback,
+html.dark .app-navigation-link { color: #c3d2d8; }
+html.dark .app-navigation-heading,
+html.dark .monitor-metric-label,
+html.dark .monitor-metric-note,
+html.dark .monitor-chart-month,
+html.dark .monitor-legend,
+html.dark .monitor-mini-trend-heading p,
+html.dark .monitor-mini-trend-heading h3,
+html.dark .monitor-donut-legend,
+html.dark .monitor-cost-list > div,
+html.dark .finance-rank-label,
+html.dark .finance-chart-legend { color: #a4b8c0; }
+html.dark .monitor-mini-trend,
+html.dark .monitor-chart,
+html.dark .finance-trend-chart,
+html.dark .monitor-trend-details {
+  border-color: #2b414c;
+}
+html.dark .monitor-notes .attention { border-color: #57432b; background: #302619; color: #f0c58c; }
+html.dark .monitor-notes .positive { border-color: #285348; background: #17352f; color: #a8e5cd; }
+html.dark .monitor-risk-list > div { border-color: #51343a; background: #2e2026; }
+html.dark .monitor-risk-list b,
+html.dark .monitor-cost-list b,
+html.dark .monitor-donut-legend b,
+html.dark .finance-rank-row b { color: #dce9ed; }
+html.dark .monitor-donut-hole span,
+html.dark .monitor-donut-legend small { color: #a4b8c0; }
+html.dark .monitor-heading h1,
+html.dark .monitor-metric-value,
+html.dark .monitor-cost-total,
+html.dark .monitor-mini-trend-heading strong,
+html.dark .finance-visual-heading h2,
+html.dark .finance-rank-row b { color: #e6eff2; }
+html.dark .monitor-period label { color: #a4b8c0; }
+html.dark .monitor-period select option { color: #e6eff2; background: #122330; }
+html.dark .finance-rank-track { background: #263943; }
+html.dark #root .eworks-route-enter :is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) {
+  color: #e6eff2;
+  border-color: #2b414c;
+}
+
 
 /* Desktop compact rail: center the brand and navigation icons cleanly.
    The expand/pin control becomes visible as soon as the rail expands on hover. */
