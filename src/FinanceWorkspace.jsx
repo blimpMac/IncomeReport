@@ -23,10 +23,19 @@ function Card({ title, note, children, className = '' }) {
 
 const monitorMoney = value => `₱${Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const COMPANY_OPTIONS = ['Greenlight Power Inc.', 'Gemcor (Greenmetal Electric)']
+const NO_MONTHS = []
+const projectNameForSof = (row, references) => {
+  const sofKey = String(row?.sof_key || '').trim()
+  const sofBase = String(row?.sof_base || '').trim()
+  const ref = references.find(item => sofKey && String(item.sof_key || '').trim() === sofKey)
+    || references.find(item => sofBase && String(item.sof_base || '').trim() === sofBase)
+  return String(ref?.project_name || '').replace(/\s+/g, ' ').trim()
+}
 
 function useMonths(company = 'Greenlight Power Inc.') {
   const [months, setMonths] = useState([])
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
   useEffect(() => {
     let active = true
     // Reporting periods come from upload metadata, not a full scan of the
@@ -34,6 +43,8 @@ function useMonths(company = 'Greenlight Power Inc.') {
     // just to populate the Year/Month selectors.
     const loadMonths = async () => {
       setMonths([])
+      setLoading(true)
+      setError('')
       try {
         const uploads = []
         const pageSize = 1000
@@ -65,17 +76,20 @@ function useMonths(company = 'Greenlight Power Inc.') {
         setError('')
       } catch (queryError) {
         if (active) setError(queryError?.message || 'Unable to load reporting periods.')
+      } finally {
+        if (active) setLoading(false)
       }
     }
     loadMonths()
     return () => { active = false }
   }, [company])
-  return { months, error }
+  return { months, error, loading }
 }
 
 function MainDashboard() {
   const [company, setCompany] = useState('Greenlight Power Inc.')
   const { months, error: monthsError } = useMonths(company)
+  const [projectReferences, setProjectReferences] = useState([])
   const years = useMemo(() => [...new Set(months.map(value => value.slice(0, 4)))], [months])
   const [year, setYear] = useState('')
   const [month, setMonth] = useState('')
@@ -207,10 +221,41 @@ function MainDashboard() {
       .sort((a, b) => b.revenue - a.revenue)
   }, [month, reports, year])
 
+  useEffect(() => {
+    let active = true
+    const bases = [...new Set(selectedSofRows.map(row => String(row.sof_base || '').trim()).filter(Boolean))]
+    const keys = [...new Set(selectedSofRows.map(row => String(row.sof_key || '').trim()).filter(Boolean))]
+    if (!bases.length && !keys.length) { setProjectReferences([]); return () => { active = false } }
+    const loadReferences = async () => {
+      try {
+        const rows = []
+        const batches = []
+        for (let i = 0; i < Math.max(bases.length, keys.length); i += 50) {
+          const baseBatch = bases.slice(i, i + 50)
+          const keyBatch = keys.slice(i, i + 50)
+          const clauses = []
+          if (baseBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name').in('sof_base', baseBatch))
+          if (keyBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name').in('sof_key', keyBatch))
+          batches.push(...clauses)
+        }
+        const results = await Promise.all(batches)
+        const failed = results.find(result => result.error)
+        if (failed) throw failed.error
+        for (const result of results) rows.push(...(result.data || []))
+        if (active) setProjectReferences([...new Map(rows.map(row => [row.id, row])).values()])
+      } catch (error) {
+        if (active) setProjectReferences([])
+        console.error('Unable to load project names:', error)
+      }
+    }
+    loadReferences()
+    return () => { active = false }
+  }, [selectedSofRows])
+
   const normalizedSearch = sofSearch.trim().toLowerCase()
   const filteredSofRows = normalizedSearch
     ? selectedSofRows.filter(row =>
-        (row.sof_label + ' ' + row.sof_key + ' ' + row.sof_base).toLowerCase().includes(normalizedSearch)
+        `${row.sof_label} ${row.sof_key} ${row.sof_base} ${projectNameForSof(row, projectReferences)}`.toLowerCase().includes(normalizedSearch)
       )
     : selectedSofRows
   const displayedSofRows = showAllSofs || normalizedSearch
@@ -302,7 +347,9 @@ function MainDashboard() {
         <div className="finance-visual-heading"><h2>Revenue by SOF</h2><p>{selectedPeriodLabel} · Top 6 SOFs</p></div>
         {loading ? <p className="monitor-empty">Loading SOF totals…</p> : topRevenueSofs.length ? <div className="finance-rank-chart">
           {topRevenueSofs.map(row => <div className="finance-rank-row" key={row.sof_key}>
-            <span className="finance-rank-label" title={row.sof_label}>{row.sof_label}</span>
+            <span className="finance-rank-label" title={`${row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}${projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}`}>
+              {row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}{projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}
+            </span>
             <span className="finance-rank-track"><i title={`${row.sof_label}: ${monitorMoney(row.revenue)} revenue`} style={{ width: `${Math.max(1, Number(row.revenue) / Math.max(1, ...topRevenueSofs.map(item => Number(item.revenue))) * 100)}%` }} /></span>
             <b>{monitorMoney(row.revenue)}</b>
           </div>)}
@@ -358,7 +405,9 @@ function MainDashboard() {
                 return <React.Fragment key={row.sof_key}>
                   <tr>
                     <td>
-                      <span className="block max-w-[250px] truncate font-semibold text-slate-700" title={row.sof_label}>{row.sof_label}</span>
+                        <span className="block max-w-[250px] truncate font-semibold text-slate-700" title={`${row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}${projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}`}>
+                        {row.sof_base ? `SOF ${row.sof_base}` : row.sof_label || 'Unassigned'}{projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}
+                      </span>
                     </td>
                     <td className="tabular-nums">{monitorMoney(row.revenue)}</td>
                     <td className="tabular-nums font-semibold">{monitorMoney(row.total_cost)}</td>
@@ -519,50 +568,107 @@ function ProjectTransactions({ projectKey, startDate, endDate, transactionCount,
 
 function ProjectAnalysis() {
   const [company, setCompany] = useState('Greenlight Power Inc.')
+  const { months: availableMonths, error: periodError, loading: periodsLoading } = useMonths(company)
   const [coverage, setCoverage] = useState('all')
   const [selectedDate, setSelectedDate] = useState(() => dateInputValue())
   const [projects, setProjects] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [loadingProgress, setLoadingProgress] = useState('')
+  const [page, setPage] = useState(0)
+  const monthsToLoad = coverage === 'all' ? availableMonths : NO_MONTHS
+  const monthsAreLoading = coverage === 'all' && periodsLoading
+  const monthsError = coverage === 'all' ? periodError : ''
   const startDate = useMemo(() => coverage === 'window' ? dateMinusDays(selectedDate, 14) : null, [coverage, selectedDate])
   const endDate = useMemo(() => coverage === 'window' ? selectedDate : null, [coverage, selectedDate])
   const rangeLabel = coverage === 'all' ? 'All available dates' : `${dateLabel(startDate)} – ${dateLabel(endDate)} (14 days before selected date)`
 
   useEffect(() => {
-    if (coverage === 'month' && (!startDate || !endDate)) return
+    if (coverage === 'window' && (!startDate || !endDate)) return
+    if (monthsError) { setError(monthsError); setLoading(false); return }
+    if (monthsAreLoading) { setLoading(true); return }
+    if (coverage === 'all' && !monthsToLoad.length) { setProjects([]); setLoading(false); return }
     let active = true
     const load = async () => {
       setLoading(true)
       setError('')
+      setProjects([])
+      setPage(0)
       try {
-        const [refResult] = await Promise.all([
-          supabase.from('income_reference_projects')
-            .select('sof_base,sof_key,sof_number,project_name,construction_classification,contract_value,final_contract_value,materials_budget,labor_budget,overhead_budget,total_cost_budget')
-            .limit(2000),
-        ])
-        if (refResult.error) throw refResult.error
-
-        const [summaryResult] = await Promise.all([
-          supabase.rpc('income_project_analysis_summary_v2', {
-            p_start_date: startDate,
-            p_end_date: endDate,
+        const summaryByProject = new Map()
+        const mergeRows = rows => {
+          for (const row of rows || []) {
+            const key = String(row.project_key || 'Unassigned')
+            const current = summaryByProject.get(key) || { ...row, transaction_count: 0, revenue: 0, materials: 0, labor: 0, overhead: 0, other: 0, accountsByName: new Map() }
+            for (const field of ['transaction_count', 'revenue', 'materials', 'labor', 'overhead', 'other']) current[field] += Number(row[field] || 0)
+            for (const account of Array.isArray(row.accounts) ? row.accounts : []) {
+              const accountName = account.account || 'Unspecified'
+              current.accountsByName.set(accountName, Number(current.accountsByName.get(accountName) || 0) + Number(account.value || 0))
+            }
+            for (const field of ['division', 'project_group', 'sof_label', 'sof_key', 'sof_base']) if (row[field]) current[field] = row[field]
+            summaryByProject.set(key, current)
+          }
+        }
+        const requestSummary = async (from, through) => {
+          const { data, error: summaryError } = await supabase.rpc('income_project_analysis_summary_v2', {
+            p_start_date: from,
+            p_end_date: through,
             p_company: company,
             p_category: 'all',
-          }),
-        ])
-        if (summaryResult.error) throw summaryResult.error
-        if (!active) return
+          })
+          if (summaryError) throw summaryError
+          mergeRows(data)
+        }
 
-        const refs = refResult.data || []
-        const rows = (summaryResult.data || []).map(row => {
+        if (coverage === 'window') {
+          setLoadingProgress('Loading project activity for the selected 14-day window…')
+          await requestSummary(startDate, endDate)
+        } else {
+          for (let index = 0; index < monthsToLoad.length; index++) {
+            if (!active) return
+            const month = monthsToLoad[index]
+            const [yearPart, monthPart] = month.split('-').map(Number)
+            const lastDay = new Date(yearPart, monthPart, 0).getDate()
+            const from = `${month}-01`
+            const through = `${month}-${String(lastDay).padStart(2, '0')}`
+            setLoadingProgress(`Loading ${monthName(month)} (${index + 1} of ${monthsToLoad.length} months)…`)
+            await requestSummary(from, through)
+            const partialRows = [...summaryByProject.values()].map(row => ({ ...row, accounts: [...row.accountsByName].map(([account, value]) => ({ account, value })) }))
+            setProjects(makeProjects(partialRows, []))
+          }
+        }
+        if (!active) return
+        const summaryRows = [...summaryByProject.values()].map(row => ({ ...row, accounts: [...row.accountsByName].map(([account, value]) => ({ account, value })) }))
+        const bases = [...new Set(summaryRows.map(row => String(row.sof_base || '').trim()).filter(Boolean))]
+        const keys = [...new Set(summaryRows.map(row => String(row.sof_key || '').trim()).filter(Boolean))]
+        const referenceRequests = []
+        for (let offset = 0; offset < Math.max(bases.length, keys.length); offset += 50) {
+          const baseBatch = bases.slice(offset, offset + 50)
+          const keyBatch = keys.slice(offset, offset + 50)
+          if (baseBatch.length) referenceRequests.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,construction_classification,contract_value,final_contract_value,total_cost_budget').in('sof_base', baseBatch))
+          if (keyBatch.length) referenceRequests.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,construction_classification,contract_value,final_contract_value,total_cost_budget').in('sof_key', keyBatch))
+        }
+        const referenceResults = await Promise.all(referenceRequests)
+        const referenceFailure = referenceResults.find(result => result.error)
+        if (referenceFailure) throw referenceFailure.error
+        const refs = [...new Map(referenceResults.flatMap(result => result.data || []).map(ref => [ref.id, ref])).values()]
+        const rows = makeProjects(summaryRows, refs)
+        setProjects(rows)
+      } catch (loadError) {
+        if (active) setError(loadError?.message || 'Unable to load project activity for the selected date range.')
+      } finally {
+        if (active) { setLoading(false); setLoadingProgress('') }
+      }
+    }
+    const makeProjects = (summaryRows, refs) => summaryRows.map(row => {
           const ref = refs.find(item =>
-            (row.sof_base && String(item.sof_base || '') === String(row.sof_base)) ||
             (row.sof_key && item.sof_key === row.sof_key) ||
+            (row.sof_base && String(item.sof_base || '') === String(row.sof_base)) ||
             (!row.sof_base && !row.sof_key && row.project_group && item.project_name === row.project_group)
           )
           const project = {
             key: String(row.project_key || 'Unassigned'),
-            label: ref?.project_name || row.project_group || row.sof_label || 'Unassigned project',
+            label: [row.sof_base ? `SOF ${row.sof_base}` : '', ref?.project_name || row.project_group || row.sof_label || 'Unassigned project'].filter(Boolean).join(' - '),
             categoryLabel: categoryName(row.division || ref?.division || ref?.construction_classification),
             budget: Number(ref?.total_cost_budget || 0),
             contractValue: Number(ref?.final_contract_value || ref?.contract_value || 0),
@@ -584,20 +690,16 @@ function ProjectAnalysis() {
             margin: project.revenue > 0 ? (project.revenue - actual) / project.revenue * 100 : null,
           }
         })
-        setProjects(rows)
-      } catch (loadError) {
-        if (active) setError(loadError?.message || 'Unable to load project activity for the selected date range.')
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
     load()
     return () => { active = false }
-  }, [coverage, startDate, endDate, company])
+  }, [coverage, startDate, endDate, company, monthsToLoad, monthsError, monthsAreLoading])
+
+  const pageCount = Math.max(1, Math.ceil(projects.length / 50))
+  const pageProjects = [...projects].sort((a, b) => a.label.localeCompare(b.label)).slice(page * 50, page * 50 + 50)
 
   const categories = useMemo(() => {
     const map = new Map()
-    for (const project of projects) {
+    for (const project of pageProjects) {
       if (!map.has(project.categoryLabel)) map.set(project.categoryLabel, { name: project.categoryLabel, projects: [], revenue: 0, actual: 0, budget: 0, cogs: 0 })
       const group = map.get(project.categoryLabel)
       group.projects.push(project)
@@ -607,11 +709,9 @@ function ProjectAnalysis() {
       group.cogs += project.cogs
     }
     const order = ['Eworks', 'Supply', 'Service', 'Civil', 'Uncategorized']
-    // Render only categories that actually have projects; empty placeholder
-    // panels add height without giving the user any useful information.
-    return [...order.filter(name => map.has(name)), ...[...map.keys()].filter(name => !order.includes(name))]
-      .map(name => map.get(name))
-  }, [projects])
+    return [...order.filter(name => map.has(name)), ...[...map.keys()].filter(name => !order.includes(name))].map(name => map.get(name))
+  }, [pageProjects])
+
 
   const totals = useMemo(() => projects.reduce((acc, project) => ({
     revenue: acc.revenue + project.revenue,
@@ -633,15 +733,17 @@ function ProjectAnalysis() {
       <Metric label="Income" value={money(totals.revenue)} note={rangeLabel} tone="green" />
       <Metric label="Net income" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
     </div>
-    {loading ? <div className="rounded-xl border border-emerald-100 bg-white p-8 text-center text-sm text-slate-500">Loading project activity…</div> : <div className="space-y-4">
+    {loading && !projects.length ? <div className="rounded-xl border border-emerald-100 bg-white p-8 text-center text-sm text-slate-500">{loadingProgress || 'Loading project activity…'}</div> : <div className="space-y-4">
+      {loading && <div role="status" className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">{loadingProgress || 'Loading project activity…'} Results update as each period finishes.</div>}
       {projects.length > 0 && <Card title="Budget utilization" note={`Actual costs against mapped project budgets · ${rangeLabel}`}>
         <ProjectBars budget={totals.budget} actual={totals.actual} />
         <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${variance != null && variance < 0 ? 'bg-rose-500' : totals.budget > 0 && totals.actual / totals.budget >= .8 ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{width:`${totals.budget > 0 ? Math.min(100, Math.max(0, totals.actual / totals.budget * 100)) : 0}%`}} /></div>
         <div className="mt-3 grid gap-3 text-xs text-slate-500 sm:grid-cols-4"><span>Remaining budget <b className="text-slate-800">{variance == null ? '—' : money(variance)}</b></span><span>Utilization <b className="text-slate-800">{totals.budget > 0 ? `${(totals.actual / totals.budget * 100).toFixed(1)}%` : '—'}</b></span><span>COGS <b className="text-slate-800">{money(totals.cogs)}</b></span><span>Projects <b className="text-slate-800">{number(projects.length)}</b></span></div>
       </Card>}
+      {projects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, projects.length)} of {number(projects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
       {categories.map(category => <section key={category.name} className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 px-4 py-4">
-          <div><h2 className="font-semibold text-emerald-950">{category.name}</h2><p className="mt-1 text-xs text-slate-500">{number(category.projects.length)} projects · {rangeLabel}</p></div>
+          <div><h2 className="font-semibold text-emerald-950">{category.name}</h2><p className="mt-1 text-xs text-slate-500">{number(category.projects.length)} projects on this page · {rangeLabel}</p></div>
           <div className="flex flex-wrap gap-4 text-right text-xs"><span><b className="block text-emerald-800">{money(category.revenue)}</b>Revenue</span><span><b className="block text-blue-800">{money(category.actual)}</b>Actual cost</span><span><b className="block text-slate-700">{money(category.cogs)}</b>COGS</span></div>
         </div>
         {category.projects.length ? <div className="divide-y divide-slate-100">{[...category.projects].sort((a, b) => a.label.localeCompare(b.label)).map(project => <details key={project.key} className="group">
@@ -665,6 +767,7 @@ function ProjectAnalysis() {
         </details>)}</div> : <div className="px-4 py-4 text-xs text-slate-500">No project transactions recorded for this coverage.</div>}
       </section>)}
       {!projects.length && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No project transactions found from {rangeLabel}.</div>}
+      {projects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, projects.length)} of {number(projects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
     </div>}
   </Shell>
 }
