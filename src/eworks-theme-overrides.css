@@ -654,3 +654,325 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
     border-color: #2b414c !important;
   }
 }
+
+
+/* E-WORKS sidebar now follows the tested Greenlight RFP navigation behavior:
+   desktop = compact icon rail with transient hover/focus peek;
+   <=1279px = anchored chevron dropdown, with the sidebar removed from layout. */
+@media screen {
+  .eworks-sidebar,
+  .eworks-sidebar.eworks-sidebar-is-collapsed {
+    width: 4.85rem !important;
+    transform: none !important;
+    transition: width .22s ease, transform .22s ease, box-shadow .22s ease !important;
+  }
+  .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked,
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) {
+    width: 15.5rem !important;
+    box-shadow: 16px 0 38px rgba(4,21,31,.18) !important;
+  }
+  .eworks-sidebar-brand {
+    position: relative !important;
+    min-height: 4.9rem;
+    height: 4.9rem;
+    flex: 0 0 4.9rem;
+    justify-content: flex-start !important;
+    padding: 0 1rem 0 4.35rem !important;
+    border-bottom: 1px solid #edf0f4;
+  }
+  .eworks-navigation-trigger {
+    display: inline-grid !important;
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    flex: 0 0 2.5rem;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: .65rem;
+    background: transparent;
+    color: #e7f5f3;
+    box-shadow: none;
+    transition: background-color .16s ease, color .16s ease;
+  }
+  .eworks-navigation-trigger:hover,
+  .eworks-navigation-trigger:focus-visible {
+    border-color: transparent;
+    background: rgba(13,152,123,.16);
+    color: #087f68;
+  }
+  .eworks-navigation-desktop {
+    position: absolute !important;
+    top: 1.18rem !important;
+    left: 1.1rem !important;
+    z-index: 4 !important;
+  }
+  .eworks-brand-link { min-width: 0; margin-left: 0; }
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-brand-link,
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-nav-group-label,
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-nav-copy,
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-footer-copy {
+    display: none !important;
+  }
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-sidebar-brand {
+    justify-content: center !important;
+    padding-inline: .35rem !important;
+  }
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-sidebar-navigation,
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-sidebar-footer {
+    display: block !important;
+    padding-left: .55rem !important;
+    padding-right: .55rem !important;
+  }
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-nav-link {
+    justify-content: center !important;
+    gap: 0 !important;
+    padding-left: .15rem !important;
+    padding-right: .15rem !important;
+  }
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-nav-icon {
+    width: 2.6rem;
+    height: 2.6rem;
+    flex-basis: 2.6rem;
+  }
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-sidebar-footer {
+    justify-content: center !important;
+    padding-inline: .35rem !important;
+  }
+  .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-link,
+  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-link {
+    display: flex !important;
+    width: auto;
+    opacity: 1;
+    visibility: visible;
+  }
+  .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-copy,
+  .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-nav-copy,
+  .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-footer-copy,
+  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-copy,
+  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-nav-copy,
+  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-footer-copy {
+    display: grid !important;
+    width: auto;
+    opacity: 1;
+    visibility: visible;
+  }
+  .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-nav-group-label,
+  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-nav-group-label {
+    display: block !important;
+    max-height: 1.5rem;
+    margin: 0 0 .55rem;
+    padding: .25rem .7rem .15rem;
+    opacity: 1;
+  }
+  .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-nav-link,
+  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-nav-link {
+    justify-content: flex-start;
+    gap: .7rem;
+    padding: .45rem .65rem;
+  }
+  .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-sidebar-brand,
+  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-sidebar-brand {
+    justify-content: flex-start !important;
+    padding: 0 1rem 0 4.35rem !important;
+  }
+  .eworks-sidebar-navigation {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+  .eworks-topbar,
+  .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-topbar,
+  .eworks-sidebar:has(:focus-visible) ~ .eworks-topbar {
+    width: calc(100% - 4.85rem) !important;
+    margin-left: 4.85rem !important;
+    position: relative !important;
+    top: auto !important;
+    min-width: 0;
+  }
+  .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-topbar,
+  .eworks-sidebar:has(:focus-visible) ~ .eworks-topbar {
+    width: calc(100% - 15.5rem) !important;
+    margin-left: 15.5rem !important;
+  }
+  .eworks-route-enter,
+  .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-route-enter,
+  .eworks-sidebar:has(:focus-visible) ~ .eworks-route-enter {
+    width: calc(100% - 4.85rem) !important;
+    margin-left: 4.85rem !important;
+    padding: clamp(.9rem, 1.8vw, 1.45rem);
+    transition: width .22s ease, margin-left .22s ease;
+  }
+  .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-route-enter,
+  .eworks-sidebar:has(:focus-visible) ~ .eworks-route-enter {
+    width: calc(100% - 15.5rem) !important;
+    margin-left: 15.5rem !important;
+  }
+  .eworks-navigation-dropdown { display: none; }
+}
+
+/* The RFP switches to an anchored top-bar dropdown below 1280 CSS pixels.
+   The sidebar itself stays inert and completely off-canvas; it does not
+   overlay the content or rely on hover to open. */
+@media screen and (max-width: 1279px) {
+  .eworks-sidebar,
+  .eworks-sidebar.eworks-sidebar-is-collapsed,
+  .eworks-sidebar.eworks-sidebar-is-peeked {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: min(18rem, calc(100vw - .75rem)) !important;
+    max-width: calc(100vw - .75rem) !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    transform: translateX(calc(-100% - 1rem)) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    opacity: 1 !important;
+    box-shadow: none !important;
+  }
+  .eworks-navigation-desktop { display: none !important; }
+  .eworks-navigation-dropdown {
+    display: block !important;
+    position: relative;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  .eworks-topbar,
+  .eworks-sidebar ~ .eworks-topbar,
+  .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-topbar {
+    width: 100% !important;
+    margin-left: 0 !important;
+    padding-inline: .9rem !important;
+  }
+  .eworks-topbar-heading {
+    min-width: 0;
+    flex: 1 1 0%;
+    gap: .75rem;
+  }
+  .eworks-topbar-titles {
+    min-width: 0;
+    flex: 1 1 0%;
+  }
+  .eworks-topbar-actions {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  .eworks-route-enter,
+  .eworks-sidebar ~ .eworks-route-enter {
+    width: 100% !important;
+    margin-left: 0 !important;
+    padding: .9rem !important;
+  }
+  #root .eworks-route-enter .app-page-main { padding: 0; }
+  .eworks-dropdown-trigger {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d6e1e5;
+    border-radius: .7rem;
+    background: #fff;
+    padding: 0;
+    color: #345465;
+    transition: border-color .16s ease, background .16s ease, color .16s ease;
+  }
+  .eworks-dropdown-trigger svg {
+    transition: transform .22s ease;
+  }
+  .eworks-dropdown-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .eworks-dropdown-trigger:hover,
+  .eworks-dropdown-trigger[aria-expanded="true"] {
+    border-color: #9fcbbd;
+    background: #f0f8f4;
+    color: #087f68;
+  }
+  .eworks-dropdown-panel {
+    position: absolute;
+    top: calc(100% + .55rem);
+    left: 0;
+    z-index: 80;
+    box-sizing: border-box;
+    width: min(19rem, calc(100vw - 1.5rem));
+    max-height: min(34rem, calc(100dvh - 7rem));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #d6e1e5;
+    border-radius: .85rem;
+    background: #fff;
+    padding: .45rem;
+    color: #304957;
+    box-shadow: 0 16px 36px rgba(8,38,56,.16);
+    transform-origin: top left;
+    animation: eworks-dropdown-enter .18s ease-out both;
+  }
+  .eworks-dropdown-group { padding: .35rem 0; }
+  .eworks-dropdown-group + .eworks-dropdown-group { border-top: 1px solid #edf1f3; }
+  .eworks-dropdown-heading {
+    padding: .4rem .7rem;
+    color: #81909a;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+  }
+  .eworks-dropdown-link {
+    display: flex;
+    min-height: 2.6rem;
+    align-items: center;
+    gap: .65rem;
+    border-radius: .55rem;
+    padding: .55rem .7rem;
+    color: #304957;
+    font-size: .82rem;
+    font-weight: 650;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .eworks-dropdown-link:hover,
+  .eworks-dropdown-link:focus-visible,
+  .eworks-dropdown-link.is-active {
+    background: #eaf6f2;
+    color: #08735e;
+  }
+  .eworks-dropdown-icon {
+    display: inline-grid;
+    width: 1.4rem;
+    height: 1.4rem;
+    flex: 0 0 1.4rem;
+    place-items: center;
+    color: inherit;
+  }
+  html.dark .eworks-sidebar { background: #11232f !important; border-color: #2b414c !important; }
+  html.dark .eworks-dropdown-trigger,
+  html.dark .eworks-dropdown-panel {
+    border-color: #395361;
+    background: #142d3b;
+    color: #e7eff2;
+  }
+  html.dark .eworks-dropdown-link { color: #dbe8ec; }
+  html.dark .eworks-dropdown-link:hover,
+  html.dark .eworks-dropdown-link:focus-visible,
+  html.dark .eworks-dropdown-link.is-active,
+  html.dark .eworks-dropdown-trigger:hover,
+  html.dark .eworks-dropdown-trigger[aria-expanded="true"] {
+    background: #1c3a47;
+    color: #8af1d8;
+  }
+  html.dark .eworks-dropdown-heading { color: #a7bbc4; }
+}
+
+@keyframes eworks-dropdown-enter {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eworks-sidebar,
+  .eworks-topbar,
+  .eworks-route-enter,
+  .eworks-navigation-trigger,
+  .eworks-dropdown-trigger { transition: none !important; }
+  .eworks-dropdown-panel { animation: none !important; }
+}

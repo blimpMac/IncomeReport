@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 const NAV_GROUPS = [
   {
@@ -59,41 +59,60 @@ function Icon({ name, size = 19 }) {
     sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></>,
     moon: <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.8 8.8 0 1 0 20.5 14.2Z" />,
     chevron: <path d="m9 18 6-6-6-6" />,
+    'chevron-down': <path d="m6 9 6 6 6-6" />,
   }
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" {...common}>{shapes[name] || shapes.dashboard}</svg>
 }
 
 export default function AppNavigation({ active, user, role, onProfile, onSignOut }) {
-  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia?.('(min-width: 1280px)').matches || false)
-  const [desktopExpanded, setDesktopExpanded] = useState(true)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [desktopNavigation, setDesktopNavigation] = useState(
+    () => window.matchMedia('(min-width: 1280px)').matches,
+  )
+  const [open, setOpen] = useState(false)
+  const [sidebarHovered, setSidebarHovered] = useState(false)
+  const collapsed = true
   const [theme, setTheme] = useState(initialTheme)
-  const menuVisible = mobileOpen
-  const expanded = isDesktop ? desktopExpanded : mobileOpen
+  const navigationDropdownRef = useRef(null)
   const activeItem = useMemo(() => NAV_ITEMS.find(item => item.id === active) || NAV_ITEMS[0], [active])
+  const sidebarPeeked = desktopNavigation && collapsed && sidebarHovered
+  const navigationExpanded = !desktopNavigation || !collapsed || sidebarPeeked
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1280px)')
-    const update = event => {
-      setIsDesktop(event.matches)
-      setDesktopExpanded(true)
-      setMobileOpen(false)
+    const onChange = () => {
+      setDesktopNavigation(media.matches)
+      setOpen(false)
+      setSidebarHovered(false)
     }
-    media.addEventListener?.('change', update)
-    return () => media.removeEventListener?.('change', update)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
   }, [])
 
   useEffect(() => {
-    const close = () => setMobileOpen(false)
-    const onKeyDown = event => {
-      if (event.key === 'Escape') close()
+    if (desktopNavigation || !open) return
+    const onPointerDown = event => {
+      if (navigationDropdownRef.current && !navigationDropdownRef.current.contains(event.target)) {
+        setOpen(false)
+      }
+    }
+    const onEscape = event => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onEscape)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onEscape)
+    }
+  }, [desktopNavigation, open])
+
+  useEffect(() => {
+    const close = () => {
+      setOpen(false)
+      setSidebarHovered(false)
     }
     window.addEventListener('hashchange', close)
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('hashchange', close)
-      window.removeEventListener('keydown', onKeyDown)
-    }
+    return () => window.removeEventListener('hashchange', close)
   }, [])
 
   useEffect(() => {
@@ -107,21 +126,41 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
     }
   }, [theme])
 
-  const handleSidebarToggle = () => {
-    if (isDesktop) setDesktopExpanded(value => !value)
-    else setMobileOpen(value => !value)
+  const toggleSidebar = () => {
+    if (desktopNavigation) {
+      // Match RFP: desktop expansion is temporary and ends when the pointer leaves.
+      setSidebarHovered(true)
+    } else {
+      // Compact widths use the anchored dropdown, never a hover-triggered drawer.
+      setOpen(current => !current)
+    }
   }
-  const closeMobile = () => setMobileOpen(false)
 
   return <>
     <a className="eworks-skip-link" href="#eworks-main-content">Skip to main content</a>
     <aside
-      className="eworks-sidebar"
-      data-expanded={expanded ? 'true' : 'false'}
-      data-mobile-open={menuVisible ? 'true' : 'false'}
+      id="eworks-sidebar"
+      className={'eworks-sidebar eworks-sidebar-is-collapsed' + (sidebarPeeked ? ' eworks-sidebar-is-peeked' : '')}
+      data-expanded={navigationExpanded ? 'true' : 'false'}
       aria-label="E-WORKS navigation"
+      inert={!desktopNavigation}
+      onMouseEnter={() => {
+        if (desktopNavigation) setSidebarHovered(true)
+      }}
+      onMouseLeave={() => setSidebarHovered(false)}
     >
       <div className="eworks-sidebar-brand">
+        <button
+          type="button"
+          className="eworks-navigation-trigger eworks-navigation-desktop"
+          onClick={toggleSidebar}
+          aria-label={navigationExpanded ? 'Close navigation' : 'Open navigation'}
+          title={navigationExpanded ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={navigationExpanded}
+          aria-controls="eworks-sidebar"
+        >
+          <Icon name="menu" size={20} />
+        </button>
         <a href="#/dashboard" className="eworks-brand-link" aria-label="E-WORKS financial monitor">
           <span className="eworks-brand-mark">E</span>
           <span className="eworks-brand-copy">
@@ -132,26 +171,31 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
       </div>
 
       <nav id="eworks-main-navigation" className="eworks-sidebar-navigation" aria-label="Main navigation">
-        {NAV_GROUPS.map(group => <section className="eworks-nav-group" key={group.label}>
-          <p className="eworks-nav-group-label">{group.label}</p>
-          <div className="eworks-nav-items">
-            {group.items.filter(item => item.id !== 'users' || role === 'superuser').map(item => <a
-              key={item.id}
-              href={`#/${item.id}`}
-              className={`eworks-nav-link${active === item.id ? ' is-active' : ''}`}
-              aria-current={active === item.id ? 'page' : undefined}
-              title={expanded || menuVisible ? item.label : item.description}
-              onClick={closeMobile}
-            >
-              <span className="eworks-nav-icon"><Icon name={item.icon} /></span>
-              <span className="eworks-nav-copy">
-                <strong>{item.label}</strong>
-                <small>{item.description}</small>
-              </span>
-              {active === item.id && <span className="eworks-nav-active-mark" aria-hidden="true" />}
-            </a>)}
-          </div>
-        </section>)}
+        {NAV_GROUPS.map(group => {
+          const items = group.items.filter(item => item.id !== 'users' || role === 'superuser')
+          if (!items.length) return null
+          return <section className="eworks-nav-group" key={group.label}>
+            <p className="eworks-nav-group-label">{group.label}</p>
+            <div className="eworks-nav-items">
+              {items.map(item => <a
+                key={item.id}
+                href={'#/' + item.id}
+                className={'eworks-nav-link' + (active === item.id ? ' is-active' : '')}
+                aria-current={active === item.id ? 'page' : undefined}
+                aria-label={!sidebarPeeked && desktopNavigation ? item.label : undefined}
+                title={!sidebarPeeked && desktopNavigation ? item.label : undefined}
+                onClick={() => setOpen(false)}
+              >
+                <span className="eworks-nav-icon"><Icon name={item.icon} /></span>
+                <span className="eworks-nav-copy">
+                  <strong>{item.label}</strong>
+                  <small>{item.description}</small>
+                </span>
+                {active === item.id && <span className="eworks-nav-active-mark" aria-hidden="true" />}
+              </a>)}
+            </div>
+          </section>
+        })}
       </nav>
 
       <div className="eworks-sidebar-footer">
@@ -160,20 +204,44 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
       </div>
     </aside>
 
-    {mobileOpen && <button type="button" className="eworks-sidebar-backdrop" onClick={closeMobile} aria-label="Close navigation" />}
-
     <header className="eworks-topbar">
       <div className="eworks-topbar-heading">
-        <button
-          type="button"
-          className="eworks-mobile-menu"
-          onClick={handleSidebarToggle}
-          aria-label={isDesktop ? (desktopExpanded ? 'Collapse navigation' : 'Expand navigation') : (mobileOpen ? 'Close navigation menu' : 'Open navigation menu')}
-          aria-expanded={expanded || menuVisible}
-          aria-controls="eworks-main-navigation"
-        >
-          <Icon name="menu" size={21} />
-        </button>
+        <div className="eworks-navigation-dropdown" ref={navigationDropdownRef}>
+          <button
+            type="button"
+            className="eworks-dropdown-trigger"
+            onClick={() => setOpen(current => !current)}
+            aria-label="Navigation menu"
+            aria-expanded={open}
+            aria-haspopup="menu"
+            aria-controls="eworks-navigation-dropdown-panel"
+          >
+            <Icon name="chevron-down" size={21} />
+          </button>
+          {open && !desktopNavigation && <nav
+            id="eworks-navigation-dropdown-panel"
+            className="eworks-dropdown-panel"
+            aria-label="E-WORKS navigation menu"
+          >
+            {NAV_GROUPS.map(group => {
+              const items = group.items.filter(item => item.id !== 'users' || role === 'superuser')
+              if (!items.length) return null
+              return <section className="eworks-dropdown-group" key={group.label}>
+                <p className="eworks-dropdown-heading">{group.label}</p>
+                {items.map(item => <a
+                  key={item.id}
+                  href={'#/' + item.id}
+                  className={'eworks-dropdown-link' + (active === item.id ? ' is-active' : '')}
+                  aria-current={active === item.id ? 'page' : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  <span className="eworks-dropdown-icon"><Icon name={item.icon} size={17} /></span>
+                  <span>{item.label}</span>
+                </a>)}
+              </section>
+            })}
+          </nav>}
+        </div>
         <div className="eworks-topbar-titles">
           <p>E-WORKS FINANCIAL WORKSPACE</p>
           <span className="eworks-topbar-section">{activeItem.label}</span>
