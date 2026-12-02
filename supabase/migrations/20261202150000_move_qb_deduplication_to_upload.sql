@@ -215,7 +215,10 @@ $function$;
 
 create or replace view public.income_transactions_ready
 with (security_invoker = true) as
-select t.*, u.sheet_name, u.report_date, u.file_name
+select t.id, t.upload_id, t.source_row, t.division, t.project_group,
+  t.sof_label, t.sof_key, t.sof_base, t.type, t.transaction_date,
+  t.num, t.name, t.memo, t.account, t.debit, t.credit, t.balance,
+  t.category, t.created_at, u.sheet_name, u.report_date, u.file_name
 from public.income_qb_transactions t
 join public.income_qb_uploads u on u.id = t.upload_id
 where u.status = 'ready' and t.is_preferred;
