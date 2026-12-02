@@ -243,12 +243,10 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
           </nav>}
         </div>
         <div className="eworks-topbar-titles">
-          <p>E-WORKS FINANCIAL WORKSPACE</p>
           <span className="eworks-topbar-section">{activeItem.label}</span>
         </div>
       </div>
       <div className="eworks-topbar-actions">
-        <span className="eworks-workspace-note"><span className="eworks-workspace-dot" /> Financial monitoring</span>
         <div className="eworks-account-actions">
           <button type="button" className="eworks-profile-button" onClick={onProfile} title="Edit profile">
             <span className="eworks-profile-avatar">{String(user?.user_metadata?.full_name || user?.user_metadata?.username || user?.email || 'F').trim().charAt(0).toUpperCase()}</span>
