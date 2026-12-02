@@ -193,16 +193,49 @@ export async function syncMasterWorkbook(parsed, onProgress = () => {}) {
 
   let referenceRows = 0
   if (parsed.references?.length) {
+    // Preserve budgets entered in the Budget Dashboard when a later workbook
+    // replaces the reference register. The marker is stored in source_cells,
+    // which the existing replacement RPC retains verbatim.
+    const { data: existingReferences, error: existingError } = await supabase.from('income_reference_projects')
+      .select('source_row,project_name,sof_number,sof_key,sof_base,client_name,contract_value,final_contract_value,total_cost_budget,source_cells')
+      .limit(5000)
+    if (existingError) throw existingError
+    const manualReferences = (existingReferences || []).filter(row =>
+      Array.isArray(row.source_cells) && row.source_cells.some(cell => cell && typeof cell === 'object' && cell.__manual_budget__ === true)
+    )
+    const rows = parsed.references.map(row => ({ ...row, source_cells: [...(row.source_cells || [])] }))
+    let nextSourceRow = rows.reduce((max, row) => Math.max(max, Number(row.source_row) || 0), 0) + 1
+    for (const manual of manualReferences) {
+      const existing = rows.find(row => String(row.sof_key || '') === String(manual.sof_key || ''))
+      if (existing) {
+        existing.total_cost_budget = Number(manual.total_cost_budget || 0)
+        if (Number(manual.contract_value || manual.final_contract_value || 0) > 0) {
+          existing.contract_value = Number(manual.contract_value || manual.final_contract_value)
+          existing.final_contract_value = Number(manual.final_contract_value || manual.contract_value)
+        }
+        existing.project_name = manual.project_name || existing.project_name
+        existing.client_name = manual.client_name || existing.client_name
+        existing.source_cells.push({ __manual_budget__: true })
+      } else {
+        rows.push({
+          ...manual,
+          source_row: nextSourceRow++,
+          source_sheet: 'REFERENCE DATA',
+          source_cells: [...manual.source_cells.filter(cell => !(cell && typeof cell === 'object' && cell.__manual_budget__ === true)), { __manual_budget__: true }],
+        })
+      }
+    }
+    if (rows.length > 5000) throw new Error('The reference workbook and saved manual budgets exceed the 5,000 project upload limit.')
     onProgress(88, 'Replacing Reference Data')
     const { data, error } = await supabase.rpc('income_replace_reference_projects', {
-      p_rows: parsed.references,
+      p_rows: rows,
       p_file_name: parsed.fileName,
       p_source_file_id: parsed.sourceFileId,
       p_source_modified_at: parsed.sourceModifiedAt,
       p_confirmation: 'REPLACE_REFERENCE_DATA',
     })
     if (error) throw error
-    referenceRows = Number(data || parsed.references.length)
+    referenceRows = Number(data || rows.length)
   }
   onProgress(100, 'Import complete')
   return { referenceRows, qbTransactions: parsed.qb.transactions.length }

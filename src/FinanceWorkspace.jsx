@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { money, number, shortDate, supabase } from './lib.js'
+import { money, number, normalizeSof, shortDate, supabase } from './lib.js'
 
 const monthName = value => value ? new Date(`${value}-01T00:00:00`).toLocaleDateString('en-PH', { month: 'short', year: 'numeric' }) : '—'
 const categoryName = value => {
@@ -824,7 +824,12 @@ function BudgetDashboard() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [exporting, setExporting] = useState(false)
+  const [exportingRegister, setExportingRegister] = useState(false)
   const [exportSuccess, setExportSuccess] = useState('')
+  const [manualOpen, setManualOpen] = useState(false)
+  const [manualSaving, setManualSaving] = useState(false)
+  const [manualSuccess, setManualSuccess] = useState('')
+  const [manualBudget, setManualBudget] = useState({ sof: '', project: '', client: '', amount: '', cost: '' })
   const [exportType, setExportType] = useState('year')
   const [exportYear, setExportYear] = useState(years.includes(String(new Date().getFullYear())) ? String(new Date().getFullYear()) : years.at(-1) || '')
   const [exportMonth, setExportMonth] = useState(months[0] || '')
@@ -962,6 +967,115 @@ function BudgetDashboard() {
     finally{setExporting(false)}
   }
 
+  const addManualBudget = async event => {
+    event.preventDefault()
+    if (manualSaving) return
+    const sof = normalizeSof(manualBudget.sof)
+    const projectName = manualBudget.project.trim()
+    const clientName = manualBudget.client.trim()
+    const amount = manualBudget.amount === '' ? 0 : Number(manualBudget.amount.replace(/[$,\s]/g, ''))
+    const projectCost = manualBudget.cost === '' ? 0 : Number(manualBudget.cost.replace(/[$,\s]/g, ''))
+    if (!sof.key || !sof.base || !projectName || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(projectCost) || projectCost <= 0) {
+      setError('Enter a valid SOF number, project name, and project cost greater than zero. Amounts must be zero or greater.')
+      return
+    }
+    setManualSaving(true); setError(''); setManualSuccess('')
+    try {
+      const { data: matches, error: lookupError } = await supabase.from('income_reference_projects')
+        .select('id').eq('sof_key', sof.key).order('source_updated_at', { ascending: false }).limit(1)
+      if (lookupError) throw lookupError
+      const now = new Date().toISOString()
+      const marker = { __manual_budget__: true }
+      const payload = {
+        project_name: projectName,
+        sof_number: sof.label,
+        sof_key: sof.key,
+        sof_base: sof.base,
+        client_name: clientName || null,
+        contract_value: amount,
+        final_contract_value: amount,
+        total_cost_budget: projectCost,
+        source_sheet: 'MANUAL BUDGET',
+        source_cells: [sof.label, clientName, projectName, amount, projectCost, marker],
+        source_file_id: `manual-budget:${sof.key}`,
+        source_modified_at: now,
+        source_updated_at: now,
+      }
+      if (matches?.length) {
+        const { error: updateError } = await supabase.from('income_reference_projects').update(payload).eq('id', matches[0].id)
+        if (updateError) throw updateError
+      } else {
+        const { error: insertError } = await supabase.from('income_reference_projects').insert({
+          ...payload,
+          source_row: -Date.now(),
+        })
+        if (insertError) throw insertError
+      }
+      const { data, error: refreshError } = await supabase.rpc('income_budget_projects', { p_company: company })
+      if (refreshError) throw refreshError
+      setProjects(data || [])
+      setManualBudget({ sof: '', project: '', client: '', amount: '', cost: '' })
+      setManualSuccess(`Budget saved for ${sof.label}.`)
+    } catch (saveError) {
+      setError(saveError?.message || 'Unable to save the manual project budget.')
+    } finally {
+      setManualSaving(false)
+    }
+  }
+
+  const exportBudgetRegister = async () => {
+    if (exportingRegister || !projects.length) return
+    setExportingRegister(true); setError(''); setManualSuccess('')
+    try {
+      const XLSX = await import('xlsx')
+      const { data: references, error: referenceError } = await supabase.from('income_reference_projects')
+        .select('sof_key,sof_number,project_name,client_name,contract_value,final_contract_value,total_cost_budget,source_updated_at,id')
+        .order('source_updated_at', { ascending: false }).order('id', { ascending: false }).limit(5000)
+      if (referenceError) throw referenceError
+      const byKey = new Map()
+      for (const reference of references || []) {
+        if (reference.sof_key && !byKey.has(String(reference.sof_key))) byKey.set(String(reference.sof_key), reference)
+      }
+      const headings = ['DATE', 'S.O #', 'REV. LEVEL', 'CLIENT', 'PROJECT NAME', 'AMOUNT', 'M.U %', 'PROFIT', 'TOTAL AMOUNT', 'PROJECT COST']
+      const values = projects.map(project => {
+        const ref = byKey.get(String(project.project_key))
+        const totalAmount = Number(ref?.final_contract_value || ref?.contract_value || project.contract_value || 0)
+        const projectCost = Number(project.allocated_budget || ref?.total_cost_budget || 0)
+        const profit = totalAmount > 0 ? totalAmount - projectCost : 0
+        const markup = totalAmount > 0 ? profit / totalAmount : 0
+        return ['', ref?.sof_number || project.project_key, '', ref?.client_name || '', ref?.project_name || project.project_name || '', totalAmount, markup, profit, totalAmount, projectCost]
+      })
+      const totalLine = values.reduce((totals, row) => {
+        totals.amount += Number(row[5] || 0)
+        totals.profit += Number(row[7] || 0)
+        totals.total += Number(row[8] || 0)
+        totals.cost += Number(row[9] || 0)
+        return totals
+      }, { amount: 0, profit: 0, total: 0, cost: 0 })
+      values.push(['', '', '', '', 'TOTAL', totalLine.amount, totalLine.amount ? totalLine.profit / totalLine.amount : 0, totalLine.profit, totalLine.total, totalLine.cost])
+      const sheet = XLSX.utils.aoa_to_sheet([headings, ...values])
+      sheet['!cols'] = [{ wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 32 }, { wch: 48 }, { wch: 17 }, { wch: 11 }, { wch: 17 }, { wch: 17 }, { wch: 17 }]
+      sheet['!autofilter'] = { ref: `A1:J${values.length + 1}` }
+      sheet['!freeze'] = { xSplit: 0, ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft', state: 'frozen' }
+      for (let row = 2; row <= values.length + 1; row += 1) {
+        for (const col of ['F', 'H', 'I', 'J']) {
+          const cell = sheet[`${col}${row}`]
+          if (cell) cell.z = '#,##0.00;[Red](#,##0.00);-'
+        }
+        const percentage = sheet[`G${row}`]
+        if (percentage) percentage.z = '0%'
+      }
+      const workbook = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(workbook, sheet, 'Budget Register')
+      XLSX.writeFile(workbook, `project-budget-register-${company === 'Greenlight Power Inc.' ? 'greenlight' : 'gemcor'}.xlsx`)
+      setExportSuccess(`${number(projects.length)} projects exported in the supplied budget sample format.`)
+    } catch (exportError) {
+      setError(exportError?.message || 'Unable to export the sample-format budget register.')
+    } finally {
+      setExportingRegister(false)
+    }
+  }
+
   return <Shell>
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div><h1 className="text-2xl font-semibold text-slate-950">Budget Dashboard</h1><p className="mt-1 text-sm text-slate-500">Monitor allocated project budgets against actual QuickBooks costs.</p><p className="mt-1 text-xs text-slate-400">Budget reference register · actual QuickBooks costs filtered by company.</p></div>
@@ -969,6 +1083,21 @@ function BudgetDashboard() {
     </div>
     {error&&<div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     {exportSuccess&&<div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{exportSuccess}</div>}
+    {manualSuccess&&<div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{manualSuccess}</div>}
+    <Card title="Manual project budget" note="Add or update a project allocation by SOF. Project cost feeds the budget dashboard and budget sample export.">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setManualOpen(value => !value)} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">{manualOpen ? 'Close manual entry' : 'Add budget manually'}</button>
+        <button type="button" onClick={exportBudgetRegister} disabled={exportingRegister || loading || !projects.length} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{exportingRegister ? 'Preparing XLSX…' : 'Export Budget Sample XLSX'}</button>
+      </div>
+      {manualOpen && <form onSubmit={addManualBudget} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 xl:grid-cols-5">
+        <label className="text-xs font-semibold text-slate-600">S.O #<input required value={manualBudget.sof} onChange={event => setManualBudget(current => ({ ...current, sof: event.target.value }))} placeholder="252" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
+        <label className="text-xs font-semibold text-slate-600">Project name<input required value={manualBudget.project} onChange={event => setManualBudget(current => ({ ...current, project: event.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
+        <label className="text-xs font-semibold text-slate-600">Client<input value={manualBudget.client} onChange={event => setManualBudget(current => ({ ...current, client: event.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
+        <label className="text-xs font-semibold text-slate-600">Total amount<input inputMode="decimal" value={manualBudget.amount} onChange={event => setManualBudget(current => ({ ...current, amount: event.target.value }))} placeholder="Optional" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
+        <label className="text-xs font-semibold text-slate-600">Project cost / budget<input required inputMode="decimal" value={manualBudget.cost} onChange={event => setManualBudget(current => ({ ...current, cost: event.target.value }))} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
+        <div className="flex items-end xl:col-span-5"><button type="submit" disabled={manualSaving} className="rounded-lg bg-[#173b68] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{manualSaving ? 'Saving budget…' : 'Save project budget'}</button></div>
+      </form>}
+    </Card>
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       <Metric label="Total allocated budget" value={money(allocated)} note={`${number(projects.length)} projects with budget data`} tone="green"/>
       <Metric label="Total actual expenses" value={money(actual)} note="Matched to budgeted SOFs" tone="blue"/>
