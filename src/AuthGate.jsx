@@ -302,4 +302,4 @@ export default function AuthGate({ children }) {
       </>}
     </section>
   </div>
-}\n
+}
