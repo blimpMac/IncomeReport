@@ -64,7 +64,7 @@ function Icon({ name, size = 19 }) {
 }
 
 export default function AppNavigation({ active, user, role, onProfile, onSignOut }) {
-  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia?.('(min-width: 1024px)').matches || false)
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia?.('(min-width: 1280px)').matches || false)
   const [desktopExpanded, setDesktopExpanded] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [theme, setTheme] = useState(initialTheme)
@@ -73,7 +73,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
   const activeItem = useMemo(() => NAV_ITEMS.find(item => item.id === active) || NAV_ITEMS[0], [active])
 
   useEffect(() => {
-    const media = window.matchMedia('(min-width: 1024px)')
+    const media = window.matchMedia('(min-width: 1280px)')
     const update = event => {
       setIsDesktop(event.matches)
       setDesktopExpanded(true)
