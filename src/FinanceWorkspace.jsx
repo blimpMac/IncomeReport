@@ -773,11 +773,6 @@ function ProjectAnalysis() {
       <Metric label="Net income" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
     </div>
     {loading && !projects.length ? <div className="rounded-xl border border-emerald-100 bg-white p-8 text-center text-sm text-slate-500">{loadingProgress || 'Loading project activity…'}</div> : <div className="space-y-4">
-      {(loading || lastLoadedMonth) && <section role={loading ? 'status' : undefined} aria-live={loading ? 'polite' : undefined} className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-blue-900">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">{loading ? loadingMonth ? 'Currently loading month' : 'Finalizing project names' : 'Latest completed month'}</p>
-        <h2 className="mt-1 text-lg font-semibold">{loading ? loadingMonth || 'Resolving project names…' : lastLoadedMonth}</h2>
-        <p className="mt-1 text-xs text-blue-800">{loading ? `${loadingProgress} Results update as each month finishes.` : `Project Analysis includes data through ${lastLoadedMonth}.`}</p>
-      </section>}
       <header className="rounded-xl border border-slate-200 bg-white px-4 py-3"><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{projects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, projects.length)} of ${number(projects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></header>
       {projects.length > 0 && <Card title="Budget utilization" note={`Actual costs against mapped project budgets · ${rangeLabel}`}>
         <ProjectBars budget={totals.budget} actual={totals.actual} />
