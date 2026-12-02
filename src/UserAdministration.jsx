@@ -23,7 +23,7 @@ export default function UserAdministration({ user }) {
     setBusy(request.user_id); setError(''); setNotice('')
     const { error: accessError } = await supabase.from('income_app_access').upsert({
       user_id: request.user_id, role: 'finance', is_active: true,
-      email: request.email, full_name: request.full_name,
+      email: request.email, full_name: request.full_name, username: request.username,
     }, { onConflict: 'user_id' })
     if (accessError) { setError(accessError.message); setBusy(''); return }
     const { error: requestError } = await supabase.from('income_user_requests').update({ status: 'approved', updated_at: new Date().toISOString() }).eq('user_id', request.user_id)

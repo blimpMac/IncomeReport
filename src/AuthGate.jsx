@@ -44,6 +44,7 @@ export default function AuthGate({ children }) {
   const [accessMessage, setAccessMessage] = useState('')
   const [accessRole, setAccessRole] = useState('finance')
   const [registerName, setRegisterName] = useState('')
+  const [registerUsername, setRegisterUsername] = useState('')
   const [registerEmail, setRegisterEmail] = useState('')
   const [registerPassword, setRegisterPassword] = useState('')
   const [registerConfirm, setRegisterConfirm] = useState('')
@@ -118,15 +119,20 @@ export default function AuthGate({ children }) {
     event.preventDefault()
     setError('')
     setNotice('')
-    const loginEmail = accountEmail(username)
-    if (!loginEmail) {
-      setError('The Finance sign-in account is not configured. Contact the system administrator.')
-      return
-    }
     setBusy(true)
     try {
-      const { error: loginError } = await supabase.auth.signInWithPassword({ email: loginEmail, password })
-      if (loginError) throw loginError
+      const value = username.trim()
+      if (value.includes('@') || value.toLowerCase() === LOGIN_USERNAME.toLowerCase()) {
+        const loginEmail = accountEmail(value)
+        if (!loginEmail) throw new Error('The Finance sign-in account is not configured. Contact the system administrator.')
+        const { error: loginError } = await supabase.auth.signInWithPassword({ email: loginEmail, password })
+        if (loginError) throw loginError
+      } else {
+        const { data, error: loginError } = await supabase.functions.invoke('username-login', { body: { username: value, password } })
+        if (loginError || !data?.access_token || !data?.refresh_token) throw new Error('Username or password is incorrect, or this account is not approved for E-WORKS access.')
+        const { error: sessionError } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token })
+        if (sessionError) throw sessionError
+      }
       setPassword('')
     } catch (err) {
       setError(err?.message || 'Unable to sign in. Check your username and password.')
@@ -139,13 +145,19 @@ export default function AuthGate({ children }) {
     event.preventDefault()
     setError(''); setNotice('')
     const fullName = registerName.trim()
+    const newUsername = registerUsername.trim()
     const newEmail = registerEmail.trim().toLowerCase()
     if (!fullName || !newEmail.includes('@')) { setError('Enter your full name and a valid email address.'); return }
+    if (!/^[a-zA-Z0-9._-]{3,32}$/.test(newUsername)) { setError('Username must be 3 to 32 characters using letters, numbers, periods, underscores, or hyphens.'); return }
+    if (newUsername.toLowerCase() === LOGIN_USERNAME.toLowerCase()) { setError('That username is reserved. Choose another one.'); return }
     if (registerPassword.length < 8) { setError('Use at least 8 characters for the password.'); return }
     if (registerPassword !== registerConfirm) { setError('The passwords do not match.'); return }
     setBusy(true)
     try {
-      const { error: signupError } = await supabase.auth.signUp({ email: newEmail, password: registerPassword, options: { data: { full_name: fullName } } })
+      const { data: available, error: availabilityError } = await supabase.rpc('income_username_available', { p_username: newUsername })
+      if (availabilityError) throw availabilityError
+      if (!available) throw new Error('That username is already in use. Choose another one.')
+      const { error: signupError } = await supabase.auth.signUp({ email: newEmail, password: registerPassword, options: { data: { full_name: fullName, username: newUsername } } })
       if (signupError) throw signupError
       setNotice('Registration submitted. Verify your email if prompted. Your account will remain pending until the E-WORKS superuser approves access.')
       setMode('login'); setRegisterPassword(''); setRegisterConfirm('')
@@ -254,6 +266,7 @@ export default function AuthGate({ children }) {
         <p className="auth-subtitle">Register for E-WORKS. Access requires approval by the superuser.</p>
         <form onSubmit={submitRegistration} className="auth-form">
           <label>Full name<input autoComplete="name" value={registerName} onChange={e => setRegisterName(e.target.value)} required /></label>
+          <label>Username<input autoComplete="username" value={registerUsername} onChange={e => setRegisterUsername(e.target.value)} minLength={3} maxLength={32} pattern="[A-Za-z0-9._-]{3,32}" required /></label>
           <label>Email address<input type="email" autoComplete="email" value={registerEmail} onChange={e => setRegisterEmail(e.target.value)} required /></label>
           <label>Password<input type="password" autoComplete="new-password" value={registerPassword} onChange={e => setRegisterPassword(e.target.value)} minLength={8} required /></label>
           <label>Confirm password<input type="password" autoComplete="new-password" value={registerConfirm} onChange={e => setRegisterConfirm(e.target.value)} minLength={8} required /></label>
@@ -266,7 +279,7 @@ export default function AuthGate({ children }) {
       {mode === 'login' && <>
         <h1 id="auth-title">Sign in</h1>
         <form onSubmit={submitLogin} className="auth-form">
-          <label>Username<input autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} placeholder="Enter your username" required /></label>
+          <label>Username or email<input autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} placeholder="Enter your username or email" required /></label>
           <label>Password<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" required /></label>
           {error && <div className="auth-message is-error" role="alert">{error}</div>}
           {notice && <div className="auth-message is-notice" role="status">{notice}</div>}
@@ -289,4 +302,4 @@ export default function AuthGate({ children }) {
       </>}
     </section>
   </div>
-}
+}\n
