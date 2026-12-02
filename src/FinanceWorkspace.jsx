@@ -569,7 +569,8 @@ function ProjectTransactions({ projectKey, startDate, endDate, transactionCount,
 function ProjectAnalysis() {
   const [company, setCompany] = useState('Greenlight Power Inc.')
   const { months: availableMonths, error: periodError, loading: periodsLoading } = useMonths(company)
-  const [coverage, setCoverage] = useState('all')
+  const [coverage, setCoverage] = useState('month')
+  const [selectedMonth, setSelectedMonth] = useState('')
   const [selectedDate, setSelectedDate] = useState(() => dateInputValue())
   const [projects, setProjects] = useState([])
   const [error, setError] = useState('')
@@ -578,17 +579,24 @@ function ProjectAnalysis() {
   const [loadingMonth, setLoadingMonth] = useState('')
   const [lastLoadedMonth, setLastLoadedMonth] = useState('')
   const [page, setPage] = useState(0)
+  useEffect(() => {
+    if (availableMonths.length && !availableMonths.includes(selectedMonth)) setSelectedMonth(availableMonths[0])
+    else if (!availableMonths.length && !periodsLoading) setSelectedMonth('')
+  }, [availableMonths, selectedMonth, periodsLoading])
   const monthsToLoad = coverage === 'all' ? availableMonths : NO_MONTHS
   const monthsAreLoading = coverage === 'all' && periodsLoading
-  const monthsError = coverage === 'all' ? periodError : ''
+  const monthsError = coverage !== 'window' ? periodError : ''
   const startDate = useMemo(() => coverage === 'window' ? dateMinusDays(selectedDate, 14) : null, [coverage, selectedDate])
   const endDate = useMemo(() => coverage === 'window' ? selectedDate : null, [coverage, selectedDate])
-  const rangeLabel = coverage === 'all' ? 'All available dates' : `${dateLabel(startDate)} – ${dateLabel(endDate)} (14 days before selected date)`
+  const rangeLabel = coverage === 'all' ? 'All available dates' : coverage === 'month' ? monthName(selectedMonth) : `${dateLabel(startDate)} – ${dateLabel(endDate)} (14 days before selected date)`
+  const projectPageHeading = coverage === 'month' ? (selectedMonth ? `${monthName(selectedMonth)} Projects` : 'No monthly project data') : coverage === 'all' ? 'All Available Dates Projects' : `${rangeLabel} Projects`
 
   useEffect(() => {
     if (coverage === 'window' && (!startDate || !endDate)) return
     if (monthsError) { setError(monthsError); setLoading(false); return }
+    if (coverage === 'month' && periodsLoading) { setLoading(true); return }
     if (monthsAreLoading) { setLoading(true); return }
+    if (coverage === 'month' && !selectedMonth) { setProjects([]); setLoading(false); return }
     if (coverage === 'all' && !monthsToLoad.length) { setProjects([]); setLoading(false); return }
     let active = true
     const load = async () => {
@@ -629,6 +637,13 @@ function ProjectAnalysis() {
           setLoadingProgress('Loading project activity for the selected 14-day window…')
           await requestSummary(startDate, endDate)
           setLastLoadedMonth(monthName(endDate.slice(0, 7)))
+        } else if (coverage === 'month') {
+          const [yearPart, monthPart] = selectedMonth.split('-').map(Number)
+          const lastDay = new Date(yearPart, monthPart, 0).getDate()
+          setLoadingMonth(monthName(selectedMonth))
+          setLoadingProgress(`Loading ${monthName(selectedMonth)} projects…`)
+          await requestSummary(`${selectedMonth}-01`, `${selectedMonth}-${String(lastDay).padStart(2, '0')}`)
+          setLastLoadedMonth(monthName(selectedMonth))
         } else {
           for (let index = 0; index < monthsToLoad.length; index++) {
             if (!active) return
@@ -702,7 +717,7 @@ function ProjectAnalysis() {
         })
     load()
     return () => { active = false }
-  }, [coverage, startDate, endDate, company, monthsToLoad, monthsError, monthsAreLoading])
+  }, [coverage, startDate, endDate, company, selectedMonth, monthsToLoad, monthsError, monthsAreLoading, periodsLoading])
 
   const pageCount = Math.max(1, Math.ceil(projects.length / 50))
   const pageProjects = [...projects].sort((a, b) => a.label.localeCompare(b.label)).slice(page * 50, page * 50 + 50)
@@ -733,8 +748,8 @@ function ProjectAnalysis() {
 
   return <Shell page="projects">
     <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review project budgets, actual costs, and income across all dates or a 14-day window ending on your selected date.</p></div>
-      <div className="flex flex-wrap items-end gap-3"><label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label><label className="block text-xs font-semibold text-slate-500">Date coverage<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="all">All Dates</option><option value="window">14-day window</option></select></label>{coverage === 'window' && <label className="block text-xs font-semibold text-slate-500">Selected date<input type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} className="mt-1 block min-w-[170px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800" /></label>}<span className="pb-2 text-xs text-slate-400">Coverage: {rangeLabel}</span></div>
+      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review project budgets, actual costs, and income by month, across all dates, or in a 14-day window.</p></div>
+      <div className="flex flex-wrap items-end gap-3"><label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label><label className="block text-xs font-semibold text-slate-500">Date coverage<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="month">Monthly</option><option value="all">All Dates</option><option value="window">14-day window</option></select></label>{coverage === 'month' && <label className="block text-xs font-semibold text-slate-500">Project month<select value={selectedMonth} onChange={event => setSelectedMonth(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{availableMonths.map(value => <option key={value} value={value}>{monthName(value)}</option>)}</select></label>}{coverage === 'window' && <label className="block text-xs font-semibold text-slate-500">Selected date<input type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} className="mt-1 block min-w-[170px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800" /></label>}<span className="pb-2 text-xs text-slate-400">Coverage: {rangeLabel}</span></div>
     </div>
     {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -749,6 +764,7 @@ function ProjectAnalysis() {
         <h2 className="mt-1 text-lg font-semibold">{loading ? loadingMonth || 'Resolving project names…' : lastLoadedMonth}</h2>
         <p className="mt-1 text-xs text-blue-800">{loading ? `${loadingProgress} Results update as each month finishes.` : `Project Analysis includes data through ${lastLoadedMonth}.`}</p>
       </section>}
+      <header className="rounded-xl border border-slate-200 bg-white px-4 py-3"><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{projects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, projects.length)} of ${number(projects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></header>
       {projects.length > 0 && <Card title="Budget utilization" note={`Actual costs against mapped project budgets · ${rangeLabel}`}>
         <ProjectBars budget={totals.budget} actual={totals.actual} />
         <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${variance != null && variance < 0 ? 'bg-rose-500' : totals.budget > 0 && totals.actual / totals.budget >= .8 ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{width:`${totals.budget > 0 ? Math.min(100, Math.max(0, totals.actual / totals.budget * 100)) : 0}%`}} /></div>
