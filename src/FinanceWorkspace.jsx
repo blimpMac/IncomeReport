@@ -217,6 +217,17 @@ function MainDashboard() {
     ? filteredSofRows
     : filteredSofRows.slice(0, 10)
 
+  const chartReports = [...visibleReports].sort((a, b) => a.month.localeCompare(b.month))
+  const trendMax = Math.max(1, ...chartReports.flatMap(row => [Math.abs(Number(row.revenue || 0)), Math.abs(Number(row.total_cost || 0))]))
+  const topRevenueSofs = [...selectedSofRows].filter(row => Number(row.revenue) > 0).sort((a, b) => Number(b.revenue) - Number(a.revenue)).slice(0, 6)
+  const costBreakdown = [
+    ['Materials', selectedSofRows.reduce((sum, row) => sum + Number(row.materials || 0), 0)],
+    ['Labor', selectedSofRows.reduce((sum, row) => sum + Number(row.labor || 0), 0)],
+    ['Overhead', selectedSofRows.reduce((sum, row) => sum + Number(row.overhead || 0), 0)],
+    ['Other costs', selectedSofRows.reduce((sum, row) => sum + Number(row.other_cost || 0), 0)],
+  ]
+  const costMax = Math.max(1, ...costBreakdown.map(([, value]) => Math.abs(value)))
+
   useEffect(() => {
     setShowAllSofs(false)
     setExpandedSof('')
@@ -227,7 +238,7 @@ function MainDashboard() {
       <div>
         
         <h1>Financial monitor</h1>
-        <p>Revenue, costs, and profitability by SOF.</p>
+        <p>Revenue, delivery costs, and profitability by SOF and reporting period.</p>
       </div>
       <div className="monitor-period">
         <label>Company
@@ -272,11 +283,48 @@ function MainDashboard() {
       />
     </div>
 
+    <div className="finance-visuals">
+      <section className="finance-visual-card">
+        <div className="finance-visual-heading"><h2>Monthly revenue and cost</h2><p>Amounts in Philippine pesos · {year === 'all' ? 'all available years' : year}</p></div>
+        {loading ? <p className="monitor-empty">Loading monthly totals…</p> : chartReports.length ? <>
+          <div className="finance-trend-chart" aria-label={`Monthly revenue and total cost in Philippine pesos for ${year === 'all' ? 'all available years' : year}.`}>
+            {chartReports.map(row => <div className="finance-trend-month" key={row.month}>
+              <div className="finance-trend-bars">
+                <span role="img" className={`finance-trend-bar revenue${Number(row.revenue) < 0 ? ' negative' : ''}`} tabIndex="0" title={`${monthName(row.month)} revenue: ${monitorMoney(row.revenue)}`} aria-label={`${monthName(row.month)} revenue ${monitorMoney(row.revenue)}`} style={{ height: `${Math.max(2, Math.abs(Number(row.revenue || 0)) / trendMax * 100)}%` }} />
+                <span role="img" className={`finance-trend-bar cost${Number(row.total_cost) < 0 ? ' negative' : ''}`} tabIndex="0" title={`${monthName(row.month)} total cost: ${monitorMoney(row.total_cost)}`} aria-label={`${monthName(row.month)} total cost ${monitorMoney(row.total_cost)}`} style={{ height: `${Math.max(2, Math.abs(Number(row.total_cost || 0)) / trendMax * 100)}%` }} />
+              </div><span className="finance-trend-label">{monthName(row.month)}</span>
+            </div>)}
+          </div>
+          <div className="finance-chart-legend"><span><i className="revenue" />Revenue</span><span><i className="cost" />Total cost</span></div>
+        </> : <p className="monitor-empty">No monthly data for this selection.</p>}
+      </section>
+      <section className="finance-visual-card">
+        <div className="finance-visual-heading"><h2>Revenue by SOF</h2><p>{selectedPeriodLabel} · Top 6 SOFs</p></div>
+        {loading ? <p className="monitor-empty">Loading SOF totals…</p> : topRevenueSofs.length ? <div className="finance-rank-chart">
+          {topRevenueSofs.map(row => <div className="finance-rank-row" key={row.sof_key}>
+            <span className="finance-rank-label" title={row.sof_label}>{row.sof_label}</span>
+            <span className="finance-rank-track"><i title={`${row.sof_label}: ${monitorMoney(row.revenue)} revenue`} style={{ width: `${Math.max(1, Number(row.revenue) / Math.max(1, ...topRevenueSofs.map(item => Number(item.revenue))) * 100)}%` }} /></span>
+            <b>{monitorMoney(row.revenue)}</b>
+          </div>)}
+        </div> : <p className="monitor-empty">No revenue by SOF for this period.</p>}
+      </section>
+      <section className="finance-visual-card">
+        <div className="finance-visual-heading"><h2>Cost breakdown</h2><p>{selectedPeriodLabel} · Net amount by cost category</p></div>
+        {loading ? <p className="monitor-empty">Loading cost totals…</p> : <div className="finance-rank-chart">
+          {costBreakdown.map(([label, value]) => <div className="finance-rank-row" key={label}>
+            <span className="finance-rank-label">{label}</span>
+            <span className="finance-rank-track"><i className={Number(value) < 0 ? 'negative' : ''} title={`${label}: ${monitorMoney(value)} net cost`} style={{ width: `${Math.max(value ? 1 : 0, Math.abs(value) / costMax * 100)}%` }} /></span>
+            <b className={Number(value) < 0 ? 'finance-negative' : ''}>{monitorMoney(value)}</b>
+          </div>)}
+        </div>}
+      </section>
+    </div>
+
     <section className="monitor-sof-panel rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-semibold text-slate-900">SOF performance</h2>
-          <p className="mt-1 text-xs text-slate-500">{selectedPeriodLabel} · {number(selectedSofRows.length)} SOFs</p>
+          <p className="mt-1 text-xs text-slate-500">{selectedPeriodLabel} · {number(selectedSofRows.length)} SOFs with transactions</p>
         </div>
         <input
           type="search"
