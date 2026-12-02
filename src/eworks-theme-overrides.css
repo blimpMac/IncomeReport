@@ -254,3 +254,321 @@ html.dark .eworks-profile-avatar { background:#12332d; color:#a8e5cd; }
   .eworks-account-actions { gap:.25rem; }
   .eworks-profile-button { padding-inline:.25rem; }
 }
+
+
+/* E-WORKS UI refresh — reference-inspired permanent sidebar and calm workspace.
+   Business status classes, chart series, and semantic colour tokens are intentionally
+   left untouched so existing financial colour coding remains unchanged. */
+:root {
+  --eworks-canvas: #f1f2f6;
+  --eworks-surface: #ffffff;
+  --eworks-ink: #173243;
+  --eworks-muted: #71828d;
+  --eworks-line: #e3e6ed;
+  --eworks-shadow: 0 5px 20px rgba(22, 34, 52, .045);
+}
+html, body, #root { min-height: 100%; }
+body { background: var(--eworks-canvas); color: var(--eworks-ink); }
+
+/* Fixed left navigation: expanded by default like the supplied reference. */
+.eworks-sidebar {
+  width: 15.5rem;
+  color: #263c49;
+  background: #fff;
+  border-right: 1px solid #e5e8ef;
+  box-shadow: 8px 0 28px rgba(29, 40, 60, .035);
+  transition: width .2s ease, transform .2s ease;
+}
+.eworks-sidebar[data-expanded="true"] { width: 15.5rem; }
+.eworks-sidebar:not([data-expanded="true"]) { width: 4.85rem; }
+.eworks-sidebar-brand {
+  min-height: 4.9rem;
+  padding: .8rem 1rem;
+  border-bottom: 1px solid #edf0f4;
+  justify-content: flex-start;
+}
+.eworks-brand-link { gap: .75rem; color: #173243; }
+.eworks-brand-mark {
+  border-color: #c7eadc;
+  border-radius: .72rem;
+  background: #e5f5ef;
+  color: #087f68;
+  box-shadow: none;
+}
+.eworks-brand-copy strong { color: #173243; letter-spacing: .08em; }
+.eworks-brand-copy small { color: #82919b; }
+.eworks-sidebar-navigation {
+  padding: 1rem .75rem .8rem;
+  scrollbar-color: #d6dce5 transparent;
+}
+.eworks-nav-group { margin-bottom: 1.25rem; }
+.eworks-nav-group-label {
+  color: #909aa6;
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.eworks-sidebar[data-expanded="true"] .eworks-nav-group-label,
+.eworks-sidebar[data-mobile-open="true"] .eworks-nav-group-label {
+  max-height: 1.5rem;
+  margin: 0 0 .55rem;
+  padding: .25rem .7rem .15rem;
+  opacity: 1;
+}
+.eworks-nav-items { gap: .22rem; }
+.eworks-nav-link {
+  min-height: 2.8rem;
+  gap: .7rem;
+  padding: .45rem .65rem;
+  border-radius: .72rem;
+  color: #394d59;
+}
+.eworks-nav-link:hover {
+  color: #087f68;
+  background: #f5f8f7;
+  transform: translateX(1px);
+}
+.eworks-nav-link.is-active {
+  color: #087f68;
+  border-color: #e3eee9;
+  background: #eef7f3;
+  box-shadow: none;
+}
+.eworks-nav-icon { color: #647581; }
+.eworks-nav-link.is-active .eworks-nav-icon {
+  color: #087f68;
+  background: transparent;
+}
+.eworks-nav-copy strong { font-size: .81rem; font-weight: 690; }
+.eworks-nav-copy small { display: none; }
+.eworks-nav-active-mark { background: #0d987b; }
+.eworks-sidebar-footer {
+  min-height: 3.4rem;
+  margin: .35rem .75rem .8rem;
+  border-color: #edf0f4;
+  background: #f8fafb;
+}
+.eworks-footer-indicator { background: #0d987b; box-shadow: 0 0 0 3px rgba(13,152,123,.1); }
+.eworks-footer-copy { color: #81909a; }
+
+/* Top bar starts beside the sidebar and keeps existing profile/theme/sign-out actions. */
+.eworks-topbar {
+  width: calc(100% - 15.5rem);
+  min-height: 4.65rem;
+  margin-left: 15.5rem;
+  padding: .65rem clamp(1rem, 2vw, 1.6rem);
+  border-bottom: 1px solid #e5e8ef;
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 2px 12px rgba(20, 36, 53, .025);
+}
+.eworks-sidebar:not([data-expanded="true"]) ~ .eworks-topbar {
+  width: calc(100% - 4.85rem);
+  margin-left: 4.85rem;
+}
+.eworks-topbar-heading,
+.eworks-topbar-actions { gap: .7rem; }
+.eworks-mobile-menu {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 2.5rem;
+  place-items: center;
+  border: 1px solid #e1e5eb;
+  border-radius: .7rem;
+  background: #fff;
+  color: #354b58;
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.eworks-mobile-menu:hover { border-color: #afd5c7; background: #f4faf7; }
+.eworks-topbar-titles p {
+  color: #8a96a2;
+  font-size: .58rem;
+  letter-spacing: .11em;
+}
+.eworks-topbar-section { color: #243d4b; font-size: .86rem; }
+.eworks-workspace-note {
+  border-color: #dcebe5;
+  background: #f5faf7;
+}
+.eworks-theme-toggle,
+.eworks-profile-button,
+.eworks-signout-button {
+  min-height: 2.45rem;
+  border-color: #e0e5eb;
+  border-radius: .7rem;
+}
+.eworks-theme-toggle { background: #fff; }
+.eworks-theme-toggle:hover,
+.eworks-profile-button:hover,
+.eworks-signout-button:hover {
+  border-color: #b9d8cc;
+  background: #f7fbf9;
+  box-shadow: 0 3px 10px rgba(9,90,72,.055);
+}
+
+/* Content canvas and cards follow the reference's roomy, rounded workspace. */
+.eworks-route-enter {
+  width: calc(100% - 15.5rem);
+  min-height: calc(100dvh - 4.65rem);
+  margin-left: 15.5rem;
+  padding: clamp(.9rem, 1.8vw, 1.45rem);
+  background: var(--eworks-canvas);
+}
+.eworks-sidebar:not([data-expanded="true"]) ~ .eworks-route-enter {
+  width: calc(100% - 4.85rem);
+  margin-left: 4.85rem;
+}
+#root .eworks-route-enter .app-page {
+  min-height: 0;
+  background: transparent;
+}
+#root .eworks-route-enter .app-page-main {
+  width: 100%;
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 0;
+  background: transparent;
+}
+#root .eworks-route-enter .workspace-content { gap: 1rem; }
+#root .eworks-route-enter :is(.rounded-xl.border.bg-white, .rounded-2xl.border.bg-white, section.bg-white.border) {
+  border-color: #e3e6ed;
+  border-radius: .95rem;
+  box-shadow: var(--eworks-shadow);
+}
+#root .eworks-route-enter .monitor-heading {
+  padding: 1rem 1.1rem;
+  border: 1px solid #e3e6ed;
+  border-radius: .95rem;
+  background: #fff;
+  box-shadow: var(--eworks-shadow);
+}
+#root .eworks-route-enter .monitor-heading h1 { font-size: clamp(1.35rem, 1.8vw, 1.75rem); }
+#root .eworks-route-enter .monitor-metric { border-radius: .95rem; box-shadow: var(--eworks-shadow); }
+#root .eworks-route-enter .monitor-grid > section { border-radius: .95rem; box-shadow: var(--eworks-shadow); }
+
+/* Data tables get the reference's clean header and contained scrolling.
+   Existing cell text/badge colours remain the source of status colour coding. */
+#root .eworks-route-enter .responsive-table-host,
+#root .eworks-route-enter .scrollbar-thin {
+  border-radius: .9rem;
+  scrollbar-width: thin;
+}
+#root .eworks-route-enter table.finance-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: .8rem;
+}
+#root .eworks-route-enter table.finance-table thead th {
+  padding-top: .85rem;
+  padding-bottom: .85rem;
+  border-bottom: 1px solid #e6e9ef;
+  background: #f6f7fa;
+  color: #667481;
+  font-size: .67rem;
+  font-weight: 800;
+  letter-spacing: .055em;
+  white-space: nowrap;
+}
+#root .eworks-route-enter table.finance-table tbody td { padding-top: .78rem; padding-bottom: .78rem; }
+#root .eworks-route-enter table.finance-table tbody tr:hover { background-color: #f8fafb; }
+
+/* Keep form controls consistent without changing their values, filtering, or handlers. */
+#root .eworks-route-enter :is(input, select, textarea) {
+  border-radius: .68rem;
+  border-color: #dce2e9;
+}
+#root .eworks-route-enter :is(input, select, textarea):focus-visible {
+  outline: 3px solid rgba(13,152,123,.18);
+  outline-offset: 1px;
+  border-color: #80bca9;
+}
+#root .eworks-route-enter button:not(:disabled) { border-radius: .68rem; }
+
+/* Dark mode retains its own surfaces and the original semantic/status colours. */
+html.dark .eworks-sidebar {
+  color: #e4edf1;
+  background: #11232f;
+  border-right-color: #2b414c;
+}
+html.dark .eworks-sidebar-brand { border-bottom-color: #2b414c; }
+html.dark .eworks-brand-link { color: #e4edf1; }
+html.dark .eworks-brand-copy strong { color: #e4edf1; }
+html.dark .eworks-brand-copy small,
+html.dark .eworks-nav-copy small { color: #91a8b2; }
+html.dark .eworks-nav-group-label { color: #8fa4ad; }
+html.dark .eworks-nav-link { color: #c3d2d8; }
+html.dark .eworks-nav-link:hover { color: #a8e5cd; background: #1a3540; }
+html.dark .eworks-nav-link.is-active { color: #a8e5cd; border-color: #285348; background: #17352f; }
+html.dark .eworks-nav-icon { color: #9bb0ba; }
+html.dark .eworks-nav-link.is-active .eworks-nav-icon { color: #a8e5cd; }
+html.dark .eworks-sidebar-footer { border-color: #2b414c; background: #142b38; }
+html.dark .eworks-footer-copy { color: #9bb0ba; }
+html.dark .eworks-topbar {
+  border-bottom-color: #2b414c;
+  background: rgba(12,27,38,.95);
+}
+html.dark .eworks-mobile-menu { border-color: #344e5a; background: #132a38; color: #e0edf1; }
+html.dark .eworks-topbar-section { color: #d5e2e7; }
+html.dark .eworks-route-enter { background: #0b1722; }
+html.dark #root .eworks-route-enter .monitor-heading {
+  border-color: #2b414c;
+  background: #122330;
+}
+html.dark #root .eworks-route-enter table.finance-table thead th {
+  border-bottom-color: #2b414c;
+  background: #172d39;
+  color: #d3e0e5;
+}
+html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { background-color: #19343d; }
+
+/* Mobile/tablet: the same full-label navigation opens as a floating drawer. */
+@media (max-width: 1023px) {
+  .eworks-sidebar {
+    width: min(20rem, calc(100vw - 1.5rem)) !important;
+    background: #fff;
+    border: 1px solid #e5e8ef;
+    box-shadow: 0 20px 55px rgba(4,21,31,.2);
+  }
+  .eworks-sidebar[data-expanded="true"],
+  .eworks-sidebar[data-mobile-open="true"] {
+    width: min(20rem, calc(100vw - 1.5rem)) !important;
+  }
+  .eworks-sidebar .eworks-brand-copy,
+  .eworks-sidebar .eworks-nav-copy,
+  .eworks-sidebar .eworks-footer-copy {
+    width: auto;
+    opacity: 1;
+    visibility: visible;
+  }
+  .eworks-sidebar .eworks-nav-group-label {
+    max-height: 1.5rem;
+    margin: 0 0 .55rem;
+    padding: .25rem .7rem .15rem;
+    opacity: 1;
+  }
+  .eworks-topbar,
+  .eworks-sidebar[data-expanded="true"] ~ .eworks-topbar,
+  .eworks-sidebar:not([data-expanded="true"]) ~ .eworks-topbar {
+    width: 100%;
+    margin-left: 0;
+  }
+  .eworks-route-enter,
+  .eworks-sidebar[data-expanded="true"] ~ .eworks-route-enter,
+  .eworks-sidebar:not([data-expanded="true"]) ~ .eworks-route-enter {
+    width: 100%;
+    margin-left: 0;
+    padding: .9rem;
+  }
+  #root .eworks-route-enter .app-page-main { padding: 0; }
+  html.dark .eworks-sidebar { background: #11232f; border-color: #2b414c; }
+}
+@media (max-width: 680px) {
+  .eworks-topbar { gap: .45rem; padding-inline: .65rem; }
+  .eworks-topbar-heading, .eworks-topbar-actions { gap: .4rem; }
+  .eworks-topbar-titles p { display: none; }
+  .eworks-topbar-section { max-width: 43vw; font-size: .75rem; }
+  .eworks-workspace-note { display: none; }
+  .eworks-theme-toggle { width: 2.35rem; min-width: 2.35rem; padding: 0; }
+  .eworks-theme-toggle span { display: none; }
+  .eworks-route-enter { padding: .7rem; }
+}

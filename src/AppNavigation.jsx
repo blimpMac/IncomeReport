@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 
 const NAV_GROUPS = [
   {
@@ -65,21 +65,18 @@ function Icon({ name, size = 19 }) {
 
 export default function AppNavigation({ active, user, role, onProfile, onSignOut }) {
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia?.('(min-width: 1024px)').matches || false)
-  const [pinned, setPinned] = useState(false)
-  const [hovered, setHovered] = useState(false)
+  const [desktopExpanded, setDesktopExpanded] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [hoverMenuOpen, setHoverMenuOpen] = useState(false)
-  const hoverCloseTimer = useRef(null)
   const [theme, setTheme] = useState(initialTheme)
-  const menuVisible = mobileOpen || hoverMenuOpen
-  const expanded = isDesktop && (pinned || hovered)
+  const menuVisible = mobileOpen
+  const expanded = isDesktop ? desktopExpanded : mobileOpen
   const activeItem = useMemo(() => NAV_ITEMS.find(item => item.id === active) || NAV_ITEMS[0], [active])
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1024px)')
     const update = event => {
       setIsDesktop(event.matches)
-      setHovered(false)
+      setDesktopExpanded(true)
       setMobileOpen(false)
     }
     media.addEventListener?.('change', update)
@@ -87,12 +84,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
   }, [])
 
   useEffect(() => {
-    const close = () => {
-      setMobileOpen(false)
-      setHoverMenuOpen(false)
-      setHovered(false)
-      setPinned(false)
-    }
+    const close = () => setMobileOpen(false)
     const onKeyDown = event => {
       if (event.key === 'Escape') close()
     }
@@ -116,34 +108,10 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
   }, [theme])
 
   const handleSidebarToggle = () => {
-    if (isDesktop) {
-      if (pinned) {
-        // Clear hover as well; otherwise the pointer keeps the drawer open
-        // immediately after the user explicitly collapses it.
-        setPinned(false)
-        setHovered(false)
-      } else {
-        setPinned(true)
-      }
-    } else {
-      setMobileOpen(value => !value)
-    }
+    if (isDesktop) setDesktopExpanded(value => !value)
+    else setMobileOpen(value => !value)
   }
-  const canHoverMenu = () => !isDesktop && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
-  const openMenuOnHover = () => {
-    if (!canHoverMenu()) return
-    window.clearTimeout(hoverCloseTimer.current)
-    setHoverMenuOpen(true)
-  }
-  const scheduleMenuClose = () => {
-    if (!canHoverMenu()) return
-    window.clearTimeout(hoverCloseTimer.current)
-    hoverCloseTimer.current = window.setTimeout(() => setHoverMenuOpen(false), 450)
-  }
-  const closeMobile = () => {
-    setMobileOpen(false)
-    setHoverMenuOpen(false)
-  }
+  const closeMobile = () => setMobileOpen(false)
 
   return <>
     <a className="eworks-skip-link" href="#eworks-main-content">Skip to main content</a>
@@ -151,8 +119,6 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
       className="eworks-sidebar"
       data-expanded={expanded ? 'true' : 'false'}
       data-mobile-open={menuVisible ? 'true' : 'false'}
-      onMouseEnter={() => { if (isDesktop) setHovered(true); else { window.clearTimeout(hoverCloseTimer.current); setHoverMenuOpen(true) } }}
-      onMouseLeave={() => { if (isDesktop) setHovered(false); else scheduleMenuClose() }}
       aria-label="E-WORKS navigation"
     >
       <div className="eworks-sidebar-brand">
@@ -163,16 +129,6 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
             <small>Financial workspace</small>
           </span>
         </a>
-        <button
-          type="button"
-          className="eworks-sidebar-toggle"
-          onClick={handleSidebarToggle}
-          aria-label={pinned ? 'Collapse sidebar' : 'Keep sidebar expanded'}
-          aria-pressed={pinned}
-          title={pinned ? 'Collapse sidebar' : 'Keep sidebar expanded'}
-        >
-          <Icon name="chevron" size={17} />
-        </button>
       </div>
 
       <nav id="eworks-main-navigation" className="eworks-sidebar-navigation" aria-label="Main navigation">
@@ -211,12 +167,9 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
         <button
           type="button"
           className="eworks-mobile-menu"
-          onMouseEnter={openMenuOnHover}
-          onMouseLeave={scheduleMenuClose}
-          onFocus={openMenuOnHover}
-          onClick={() => { if (menuVisible) { setMobileOpen(false); setHoverMenuOpen(false) } else setMobileOpen(true) }}
-          aria-label={menuVisible ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={menuVisible}
+          onClick={handleSidebarToggle}
+          aria-label={isDesktop ? (desktopExpanded ? 'Collapse navigation' : 'Expand navigation') : (mobileOpen ? 'Close navigation menu' : 'Open navigation menu')}
+          aria-expanded={expanded || menuVisible}
           aria-controls="eworks-main-navigation"
         >
           <Icon name="menu" size={21} />
