@@ -2071,3 +2071,12 @@ html.dark #root .eworks-route-enter .finance-overview-segmented button {
   #root .eworks-route-enter .finance-overview-donut-row { grid-template-columns:105px minmax(0,1fr); gap:8px; }
   #root .eworks-route-enter .finance-overview-donut { width:100px; height:100px; }
 }
+
+#root .eworks-route-enter .finance-overview-grid.dashboard-charts,
+#root .eworks-route-enter .dashboard-insight-grid {
+  align-items:start;
+}
+#root .eworks-route-enter .finance-overview-grid.dashboard-charts > .finance-overview-card,
+#root .eworks-route-enter .dashboard-insight-grid > .dashboard-insight-card {
+  align-self:start;
+}
