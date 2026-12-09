@@ -1650,8 +1650,138 @@ function TransactionDetails() {
   </Shell>
 }
 
+
+const SOF_BUDGET_DRAFT_KEY = 'eworks-sof-budget-drafts-v1'
+
+function SofBudgetWorkspace() {
+  const [company, setCompany] = useState('Greenlight Power Inc.')
+  const { months, error: monthsError, loading: monthsLoading } = useMonths(company)
+  const years = [...new Set(months.map(value => value.slice(0,4)))]
+  const [year, setYear] = useState('')
+  const [month, setMonth] = useState('')
+  const [category, setCategory] = useState('all')
+  const [reports, setReports] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [drafts, setDrafts] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(SOF_BUDGET_DRAFT_KEY) || '{}') } catch { return {} }
+  })
+  const [savedAt, setSavedAt] = useState('')
+
+  useEffect(() => {
+    if (years.length && !years.includes(year)) setYear(years[0])
+    if (!years.length) setYear('')
+  }, [months.join('|')])
+
+  const yearMonths = year ? months.filter(value => value.startsWith(year)) : months
+  useEffect(() => {
+    if (!yearMonths.includes(month)) setMonth(yearMonths[0] || '')
+  }, [year, months.join('|')])
+
+  useEffect(() => {
+    let active = true
+    if (!yearMonths.length) { setReports([]); setLoading(false); return () => { active = false } }
+    setLoading(true); setError('')
+    const load = async () => {
+      try {
+        const next = []
+        for (const m of [...yearMonths].reverse()) {
+          const { data, error: rpcError } = await supabase.rpc('income_financial_monitor_month', {
+            p_month: m + '-01', p_company: company, p_category: category,
+          })
+          if (!active) return
+          if (rpcError) throw rpcError
+          next.push({ month:m, ...(data?.report || {}), sof_rows:data?.sof_rows || [] })
+        }
+        if (active) setReports(next)
+      } catch (e) { if (active) setError(e?.message || 'Unable to load SOF actuals.') }
+      finally { if (active) setLoading(false) }
+    }
+    load()
+    return () => { active = false }
+  }, [company, yearMonths.join('|'), category])
+
+  const selectedRows = useMemo(() => {
+    const groups = new Map()
+    for (const report of reports.filter(row => row.month.startsWith(year))) {
+      for (const row of report.sof_rows || []) {
+        const identity = String(row.sof_key || row.sof_base || 'UNASSIGNED').trim()
+        const key = JSON.stringify([identity, String(row.sof_base || '').trim()])
+        const item = groups.get(key) || {
+          sof_key: identity, sof_base: row.sof_base || '', sof_label: row.sof_label || 'Unassigned',
+          revenue:0, materials:0, labor:0, overhead:0, other_cost:0, transaction_count:0,
+        }
+        for (const field of ['revenue','materials','labor','overhead','other_cost','transaction_count']) item[field] += Number(row[field] || 0)
+        groups.set(key,item)
+      }
+    }
+    return [...groups.values()].sort((a,b) => String(a.sof_base).localeCompare(String(b.sof_base),undefined,{numeric:true}) || a.sof_key.localeCompare(b.sof_key))
+  }, [reports,year])
+
+  const visibleRows = selectedRows.filter(row => (row.sof_base + ' ' + row.sof_key + ' ' + row.sof_label).toLowerCase().includes(search.toLowerCase()))
+  const updateDraft = (row, field, value) => {
+    const key = company + '::' + row.sof_key
+    setDrafts(current => {
+      const next = {...current, [key]: {...(current[key] || {}), [field]: value}}
+      try { localStorage.setItem(SOF_BUDGET_DRAFT_KEY, JSON.stringify(next)); setSavedAt(new Date().toLocaleTimeString('en-PH')) }
+      catch { setError('Unable to save local budget inputs in this browser.') }
+      return next
+    })
+  }
+  const getDraft = (row, field) => drafts[company + '::' + row.sof_key]?.[field] ?? ''
+  const total = (row, a, b, c) => Number(getDraft(row,a) || 0)+Number(getDraft(row,b) || 0)+Number(getDraft(row,c) || 0)
+  const input = (row, field, label) => <input aria-label={label} type="number" min="0" step="0.01" value={getDraft(row,field)} onChange={e => updateDraft(row,field,e.target.value)} placeholder="Enter amount" className="sof-budget-input" />
+
+  return <Shell>
+    <div className="monitor-heading">
+      <div><h1>Per-SOF budget tracker</h1><p>Editable estimates and progress alongside actual QuickBooks costs.</p></div>
+      <div className="monitor-period">
+        <label>Company<select value={company} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>Year<select value={year} onChange={e => setYear(e.target.value)}>{years.map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option value="all">All categories</option><option value="Eworks">Eworks</option><option value="Supply">Supply</option><option value="Service">Service</option><option value="Civil">Civil</option></select></label>
+      </div>
+    </div>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-slate-500">Estimated costs and progress are editable. Inputs are saved in this browser only (not synced to other users/devices).</p>
+      <span className="text-xs text-slate-500">{savedAt ? 'Saved locally at ' + savedAt : 'Local draft autosave enabled'}</span>
+    </div>
+    {(error || monthsError) && <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error || monthsError}</div>}
+    <section className="monitor-sof-panel rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div><h2 className="font-semibold text-slate-900">SOF budget and actuals</h2><p className="mt-1 text-xs text-slate-500">{year || 'Selected year'} · {number(visibleRows.length)} SOFs</p></div>
+        <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF / project" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm sm:w-64"/>
+      </div>
+      {loading || monthsLoading ? <p className="monitor-empty">Loading SOF actuals…</p> : <div className="overflow-x-auto">
+        <table className="sof-budget-table min-w-[1900px] w-full text-left">
+          <thead><tr><th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th><th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th><th>Total Estimated Cost</th><th>Actual Materials</th><th>Actual Labor</th><th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th></tr></thead>
+          <tbody>{visibleRows.map(row => {
+            const est = total(row,'materials','labor','overhead')
+            const actual = Number(row.materials||0)+Number(row.labor||0)+Number(row.overhead||0)
+            const variance = actual-est
+            return <tr key={row.sof_key}>
+              <td><b>{row.sof_base ? 'SOF '+row.sof_base : row.sof_label}</b><small>{row.sof_key !== row.sof_base ? row.sof_key : ''}</small></td>
+              <td><div className="sof-budget-edit"><input type="number" min="0" max="100" step="0.1" value={getDraft(row,'progress')} onChange={e => updateDraft(row,'progress',e.target.value)} placeholder="%" aria-label={'Project progress for '+row.sof_key}/><span>%</span></div></td>
+              <td>{monitorMoney(row.revenue)}</td>
+              <td>{input(row,'materials','Estimated materials for '+row.sof_key)}</td>
+              <td>{input(row,'labor','Estimated labor for '+row.sof_key)}</td>
+              <td>{input(row,'overhead','Estimated overhead for '+row.sof_key)}</td>
+              <td className="font-semibold">{monitorMoney(est)}</td>
+              <td>{monitorMoney(row.materials)}</td><td>{monitorMoney(row.labor)}</td><td>{monitorMoney(row.overhead)}</td>
+              <td className="font-semibold">{monitorMoney(actual)}</td>
+              <td className={variance>0?'text-rose-600 font-semibold':variance<0?'text-emerald-700 font-semibold':'font-semibold'}>{monitorMoney(variance)}</td>
+            </tr>
+          })}</tbody>
+        </table>
+        {!visibleRows.length && <p className="p-8 text-center text-sm text-slate-500">No SOF records found for this selection.</p>}
+      </div>}
+    </section>
+  </Shell>
+}
+
 export default function FinanceWorkspace() {
   const page = (location.hash || '#/dashboard').replace(/^#\/?/, '')
+  if (page === 'sofbudget') return <SofBudgetWorkspace />
   if (page === 'projects') return <ProjectAnalysis />
   if (page === 'transactions') return <TransactionDetails />
   if (page === 'budget') return <BudgetDashboard />
