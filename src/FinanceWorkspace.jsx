@@ -53,7 +53,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
   const shellRef = useRef(null)
   const data = rows || []
   const width = Math.max(720, data.length * 62 + 80)
-  const height = 292
+  const height = 252
   const left = 60
   const right = 16
   const top = 18
@@ -110,8 +110,8 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
   return <section className="finance-overview-card">
     <div className="finance-overview-heading">
       <div>
-        <h2>Monthly income vs expenses</h2>
-        <p>Revenue, delivery costs, and gross profit · {yearLabel}</p>
+        <h2>Revenue vs delivery cost</h2>
+        <p>Monthly revenue, delivery cost, and gross profit · {yearLabel}</p>
       </div>
       <div className="finance-overview-legend" role="group" aria-label="Toggle chart series">
         {[
@@ -133,7 +133,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
           height={height}
           viewBox={'0 0 ' + width + ' ' + height}
           role="img"
-          aria-label={'Monthly income, expenses, and gross profit for ' + yearLabel}
+          aria-label={'Monthly revenue, delivery cost, and gross profit for ' + yearLabel}
           onPointerMove={updateHover}
           onPointerDown={updateHover}
           onPointerLeave={() => setHoveredIndex(-1)}
@@ -178,7 +178,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               key={row.month}
               tabIndex={0}
               role="img"
-              aria-label={monthName(row.month) + ': income ' + monitorMoney(revenue) + ', expenses ' + monitorMoney(expenses) + ', net ' + monitorMoney(net)}
+              aria-label={monthName(row.month) + ': revenue ' + monitorMoney(revenue) + ', delivery cost ' + monitorMoney(expenses) + ', gross profit ' + monitorMoney(net)}
               onFocus={() => focusMonth(index)}
               onBlur={() => setHoveredIndex(-1)}
             >
@@ -665,7 +665,7 @@ function MainDashboard() {
       <Metric label="Gross profit" value={selected ? monitorMoney(selected.gross_profit) : '—'} note="Revenue less delivery cost" tone={Number(selected?.gross_profit || 0) < 0 ? 'red' : 'green'} />
       <Metric label="Gross margin" value={selected ? Number(selected.margin_pct || 0).toFixed(1) + '%' : '—'} note="Gross profit as % of revenue" tone={Number(selected?.margin_pct || 0) < 0 ? 'red' : 'green'} />
       <Metric label="Active SOFs" value={number(activeSofRows.length)} note="SOFs with transactions" tone="blue" />
-      <Metric label="QB transactions" value={number(transactionCount)} note="Transactions in selected period" tone="green" />
+      <Metric label="QuickBooks transactions" value={number(transactionCount)} note="Transactions in selected period" tone="green" />
     </div>
 
     <div className="finance-overview-grid dashboard-charts">
@@ -690,18 +690,18 @@ function MainDashboard() {
           <div><h2>Project delivery progress</h2><p>Latest recorded completion for SOFs with project references.</p></div>
           <span className="dashboard-card-count">{number(progressRows.length)} tracked</span>
         </div>
-        <div className="dashboard-progress-summary">
+        {progressRows.length > 0 && <div className="dashboard-progress-summary">
           <div><strong>{averageProgress == null ? '—' : averageProgress.toFixed(1) + '%'}</strong><span>Average progress</span></div>
           <div><strong>{number(completedProjects)}</strong><span>Completed projects</span></div>
           <div><strong>{number(progressRows.length - completedProjects)}</strong><span>Not yet completed</span></div>
-        </div>
+        </div>}
         {loading ? <p className="monitor-empty">Loading project progress…</p> : projectProgressRows.length ? <div className="dashboard-progress-list">
           {projectProgressRows.map(row => <div className="dashboard-progress-row" key={row.key}>
             <div className="dashboard-progress-copy"><span title={row.label}>{row.label}</span><b>{row.progress.toFixed(1)}%</b></div>
             <div className="dashboard-progress-track"><i style={{width:row.progress+'%'}} /></div>
             <small>{row.sof}{row.status ? ' · '+row.status : ''}</small>
           </div>)}
-        </div> : <p className="monitor-empty">No project progress references are available for this period.</p>}
+        </div> : <p className="monitor-empty">Project progress data is not available for this period.</p>}
       </section>
 
       <section className="dashboard-insight-card">
