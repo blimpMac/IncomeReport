@@ -510,8 +510,8 @@ function MainDashboard() {
           const baseBatch = bases.slice(i, i + 50)
           const keyBatch = keys.slice(i, i + 50)
           const clauses = []
-          if (baseBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name').in('sof_base', baseBatch))
-          if (keyBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name').in('sof_key', keyBatch))
+          if (baseBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,actual_pct,materials_budget,labor_budget,overhead_budget,project_status').in('sof_base', baseBatch))
+          if (keyBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,actual_pct,materials_budget,labor_budget,overhead_budget,project_status').in('sof_key', keyBatch))
           batches.push(...clauses)
         }
         const results = await Promise.all(batches)
@@ -527,6 +527,15 @@ function MainDashboard() {
     loadReferences()
     return () => { active = false }
   }, [selectedSofRows])
+
+  const projectReferenceForSof = row => {
+    const key = String(row.sof_key || '').trim()
+    const base = String(row.sof_base || '').trim()
+    const exact = projectReferences.find(item => key && String(item.sof_key || '').trim() === key)
+    if (exact) return exact
+    const matches = projectReferences.filter(item => base && String(item.sof_base || '').trim() === base && String(item.sof_number || '').trim() === base)
+    return matches.length === 1 ? matches[0] : null
+  }
 
   const normalizedSearch = sofSearch.trim().toLowerCase()
   const filteredSofRows = normalizedSearch
@@ -657,31 +666,35 @@ function MainDashboard() {
           Showing {number(displayedSofRows.length)} of {number(filteredSofRows.length)} matching SOFs
         </div>
         <div className="overflow-x-auto">
-          <table className="monitor-sof-table min-w-[680px] w-full text-left">
+          <table className="monitor-sof-table min-w-[1900px] w-full text-left">
             <thead>
               <tr>
-                <th>SOF / project</th>
-                <th>Revenue</th>
-                <th>Total cost</th>
-                <th>Gross profit</th>
-                <th>Margin</th>
-                <th>Cost details</th>
+                <th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th>
+                <th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th><th>Total Estimated Cost</th>
+                <th>Actual Materials</th><th>Actual Labor</th><th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th><th>Details</th>
               </tr>
             </thead>
             <tbody>
               {displayedSofRows.map(row => {
                 const isExpanded = expandedSof === row.sof_key
+                const reference = projectReferenceForSof(row)
+                const estimatedMaterials = Number(reference?.materials_budget || 0)
+                const estimatedLabor = Number(reference?.labor_budget || 0)
+                const estimatedOverhead = Number(reference?.overhead_budget || 0)
+                const estimatedTotal = estimatedMaterials + estimatedLabor + estimatedOverhead
+                const actualMaterials = Number(row.materials || 0)
+                const actualLabor = Number(row.labor || 0)
+                const actualOverhead = Number(row.overhead || 0)
+                const actualTotal = actualMaterials + actualLabor + actualOverhead
+                const costVariance = actualTotal - estimatedTotal
                 return <React.Fragment key={row.sof_key}>
                   <tr>
-                    <td>
-                        <span className="block max-w-[250px] truncate font-semibold text-slate-700" title={`${row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}${projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}`}>
-                        {row.sof_base ? `SOF ${row.sof_base}` : row.sof_label || 'Unassigned'}{projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}
-                      </span>
-                    </td>
+                    <td><span className="block max-w-[210px] truncate font-semibold text-slate-700" title={row.sof_label}>{row.sof_base ? `SOF ${row.sof_base}` : row.sof_label || 'Unassigned'}</span>{projectNameForSof(row, projectReferences) && <small className="block max-w-[210px] truncate text-slate-500">{projectNameForSof(row, projectReferences)}</small>}</td>
+                    <td className="tabular-nums">{reference?.actual_pct == null ? '—' : Number(reference.actual_pct).toFixed(1) + '%'}</td>
                     <td className="tabular-nums">{monitorMoney(row.revenue)}</td>
-                    <td className="tabular-nums font-semibold">{monitorMoney(row.total_cost)}</td>
-                    <td className={"tabular-nums font-semibold " + (row.gross_profit < 0 ? 'text-rose-600' : 'text-emerald-700')}>{monitorMoney(row.gross_profit)}</td>
-                    <td className="tabular-nums">{row.margin_pct == null ? '—' : Number(row.margin_pct).toFixed(1) + '%'}</td>
+                    <td className="tabular-nums">{monitorMoney(estimatedMaterials)}</td><td className="tabular-nums">{monitorMoney(estimatedLabor)}</td><td className="tabular-nums">{monitorMoney(estimatedOverhead)}</td><td className="tabular-nums font-semibold">{monitorMoney(estimatedTotal)}</td>
+                    <td className="tabular-nums">{monitorMoney(actualMaterials)}</td><td className="tabular-nums">{monitorMoney(actualLabor)}</td><td className="tabular-nums">{monitorMoney(actualOverhead)}</td><td className="tabular-nums font-semibold">{monitorMoney(actualTotal)}</td>
+                    <td className={"tabular-nums font-semibold " + (costVariance > 0 ? 'text-rose-600' : costVariance < 0 ? 'text-emerald-700' : 'text-slate-700')}>{monitorMoney(costVariance)}</td>
                     <td>
                       <button
                         type="button"
@@ -694,8 +707,8 @@ function MainDashboard() {
                     </td>
                   </tr>
                   {isExpanded && <tr className="bg-slate-50/70">
-                    <td colSpan={6} className="px-3 py-3">
-                      <div className="mb-2 text-xs font-semibold text-slate-600">Cost breakdown for {row.sof_label}</div>
+                    <td colSpan={13} className="px-3 py-3">
+                      <div className="mb-2 text-xs font-semibold text-slate-600">Cost breakdown for {row.sof_label} · Cost variance = actual less estimated</div>
                       <div className="monitor-sof-cost-details">
                         {[
                           ['Materials', row.materials],
@@ -714,6 +727,7 @@ function MainDashboard() {
             </tbody>
           </table>
         </div>
+        <p className="mt-2 text-[11px] text-slate-500">Estimated and actual cost variance covers Materials, Labor, and Overhead only. Other costs remain visible in the expandable details and are excluded from this comparison.</p>
         {filteredSofRows.length > 10 && !normalizedSearch && <button
           type="button"
           onClick={() => setShowAllSofs(value => !value)}

@@ -1361,3 +1361,15 @@ html.dark .finance-overview-segmented button[aria-pressed="true"] {
   .finance-overview-credit-note { font-size: 9px; }
 }
 
+/* Per-SOF budget and actuals comparison table */
+#root .eworks-route-enter .monitor-sof-table { border-collapse:separate; border-spacing:0; font-size:11px; font-variant-numeric:tabular-nums; }
+#root .eworks-route-enter .monitor-sof-table thead th { position:sticky; top:0; z-index:2; min-width:112px; padding:11px 10px; border-bottom:1px solid var(--finance-border,#dce6e8); background:var(--finance-bg,#f2f6f5); color:var(--finance-muted,#647684); font-size:9px; font-weight:750; line-height:1.35; text-align:right; white-space:normal; }
+#root .eworks-route-enter .monitor-sof-table thead th:first-child,#root .eworks-route-enter .monitor-sof-table tbody td:first-child { position:sticky; left:0; z-index:3; min-width:190px; max-width:210px; text-align:left; background:var(--eworks-surface,#fff); }
+#root .eworks-route-enter .monitor-sof-table thead th:first-child { z-index:4; background:var(--finance-bg,#f2f6f5); }
+#root .eworks-route-enter .monitor-sof-table tbody td { padding:11px 10px; border-bottom:1px solid var(--finance-border,#dce6e8); color:var(--finance-ink,#122b3b); text-align:right; white-space:nowrap; }
+#root .eworks-route-enter .monitor-sof-table tbody td:first-child { text-align:left; }
+#root .eworks-route-enter .monitor-sof-table tbody td:last-child { text-align:center; }
+#root .eworks-route-enter .monitor-sof-table tbody tr:hover td { background:var(--finance-bg,#f2f6f5); }
+html.dark #root .eworks-route-enter .monitor-sof-table tbody td:first-child { background:var(--eworks-surface,#122330); }
+html.dark #root .eworks-route-enter .monitor-sof-table thead th:first-child { background:var(--finance-bg,#0b1722); }
+
