@@ -1747,7 +1747,7 @@ function SofBudgetWorkspace() {
     const groups = new Map()
     for (const report of reports.filter(item => !year || item.month.startsWith(year))) {
       for (const row of report.sof_rows || []) {
-        const rawBase = String(row.sof_base || '').trim()
+        const rawBase = String(row.sof_base || row.sof_key || '').trim()
         const baseMatch = rawBase.match(/\d+/)
         const base = baseMatch ? String(Number(baseMatch[0])) : ''
         const unassigned = !base || String(row.sof_key || '').toUpperCase() === 'UNASSIGNED'
