@@ -1389,267 +1389,160 @@ html.dark #root .eworks-route-enter .sof-budget-table td:first-child { backgroun
 
 
 
-/* Spreadsheet-style SOF cost register: intentionally light and compact in both app themes. */
+/* SOF cost register: spreadsheet density using the active E-WORKS theme tokens. */
 #root .eworks-route-enter .sof-sheet-page {
-  width: 100%;
-  min-width: 0;
-  color: #17212b;
-  color-scheme: light;
+  width:100%; min-width:0; color:var(--eworks-ink,#173243);
 }
 #root .eworks-route-enter .sof-sheet-toolbar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 18px;
-  margin: 0 0 14px;
+  display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap;
+  gap:12px 18px; margin:0 0 14px;
 }
 #root .eworks-route-enter .sof-sheet-toolbar h1 {
-  margin: 0;
-  color: #17212b !important;
-  font-size: 21px;
-  font-weight: 700;
+  margin:0; color:var(--eworks-ink,#173243) !important; font-size:clamp(21px,2vw,27px);
+  font-weight:750; letter-spacing:-.025em;
 }
 #root .eworks-route-enter .sof-sheet-toolbar p {
-  margin: 4px 0 0;
-  color: #66717c !important;
-  font-size: 12px;
+  margin:4px 0 0; color:var(--eworks-muted,#71828d) !important; font-size:12px;
 }
 #root .eworks-route-enter .sof-sheet-controls {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
+  display:flex; align-items:flex-end; flex-wrap:wrap; gap:8px;
 }
 #root .eworks-route-enter .sof-sheet-controls label {
-  display: grid;
-  gap: 4px;
-  color: #59636d;
-  font-size: 10px;
-  font-weight: 650;
+  display:grid; gap:4px; color:var(--eworks-muted,#71828d); font-size:10px; font-weight:700;
 }
 #root .eworks-route-enter .sof-sheet-controls select,
 #root .eworks-route-enter .sof-sheet-controls input[type="search"] {
-  box-sizing: border-box;
-  height: 34px;
-  min-width: 140px;
-  border: 1px solid #cbd2d8 !important;
-  border-radius: 3px !important;
-  background: #fff !important;
-  padding: 6px 9px;
-  color: #17212b !important;
-  font-size: 12px;
+  box-sizing:border-box; height:36px; min-width:140px; border:1px solid var(--eworks-line,#dce6e9) !important;
+  border-radius:8px !important; background:var(--eworks-surface,#fff) !important;
+  padding:6px 10px; color:var(--eworks-ink,#173243) !important; font-size:12px;
 }
-#root .eworks-route-enter .sof-sheet-controls input[type="search"] { min-width: 190px; }
+#root .eworks-route-enter .sof-sheet-controls input[type="search"] { min-width:190px; }
 #root .eworks-route-enter .sof-sheet-save {
-  height: 34px;
-  border: 1px solid #263746;
-  border-radius: 3px;
-  background: #263746;
-  padding: 0 13px;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 650;
+  height:36px; border:1px solid var(--eworks-teal,#0d987b); border-radius:8px;
+  background:var(--eworks-teal,#0d987b); padding:0 14px; color:#fff;
+  font-size:11px; font-weight:700; transition:filter .15s ease,transform .15s ease;
 }
-#root .eworks-route-enter .sof-sheet-save:disabled { cursor: not-allowed; opacity: .45; }
+#root .eworks-route-enter .sof-sheet-save:hover:not(:disabled) { filter:brightness(1.06); }
+#root .eworks-route-enter .sof-sheet-save:disabled { cursor:not-allowed; opacity:.45; }
 #root .eworks-route-enter .sof-sheet-message,
 #root .eworks-route-enter .sof-sheet-error {
-  margin: 0 0 10px;
-  border: 1px solid #c9ded0;
-  background: #f3faf5;
-  padding: 8px 10px;
-  color: #245b39;
-  font-size: 12px;
+  margin:0 0 10px; border:1px solid #b8dfcf; border-radius:9px;
+  background:rgba(13,152,123,.09); padding:8px 11px; color:var(--eworks-ink,#173243); font-size:12px;
 }
 #root .eworks-route-enter .sof-sheet-error {
-  border-color: #e7c6c6;
-  background: #fff6f6;
-  color: #9c3030;
+  border-color:#dbaaaa; background:rgba(190,70,70,.09); color:var(--eworks-ink,#173243);
 }
 #root .eworks-route-enter .sof-sheet-panel {
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid #cfd5da;
-  border-radius: 2px;
-  background: #fff !important;
-  box-shadow: none !important;
-  color: #17212b !important;
+  width:100%; min-width:0; overflow:hidden; border:1px solid var(--eworks-line,#dce6e9);
+  border-radius:13px; background:var(--eworks-surface,#fff) !important;
+  box-shadow:var(--eworks-shadow,0 8px 24px rgba(7,36,52,.055)) !important;
+  color:var(--eworks-ink,#173243) !important;
 }
 #root .eworks-route-enter .sof-sheet-panel-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  border-bottom: 1px solid #d9dee2;
-  background: #fff;
-  padding: 9px 10px;
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:8px 16px; border-bottom:1px solid var(--eworks-line,#dce6e9);
+  background:var(--eworks-surface,#fff); padding:12px 14px;
 }
 #root .eworks-route-enter .sof-sheet-panel-heading h2 {
-  margin: 0;
-  color: #17212b !important;
-  font-size: 13px;
-  font-weight: 700;
+  margin:0; color:var(--eworks-ink,#173243) !important; font-size:13px; font-weight:750;
 }
 #root .eworks-route-enter .sof-sheet-panel-heading p {
-  margin: 3px 0 0;
-  color: #68737d !important;
-  font-size: 10px;
+  margin:3px 0 0; color:var(--eworks-muted,#71828d) !important; font-size:10px;
 }
 #root .eworks-route-enter .sof-sheet-totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  color: #66717c;
-  font-size: 10px;
+  display:flex; flex-wrap:wrap; gap:8px 18px; color:var(--eworks-muted,#71828d); font-size:10px;
 }
-#root .eworks-route-enter .sof-sheet-totals span { display: inline-flex; gap: 5px; white-space: nowrap; }
-#root .eworks-route-enter .sof-sheet-totals b { color: #17212b; font-variant-numeric: tabular-nums; }
+#root .eworks-route-enter .sof-sheet-totals span { display:inline-flex; gap:5px; white-space:nowrap; }
+#root .eworks-route-enter .sof-sheet-totals b { color:var(--eworks-ink,#173243); font-variant-numeric:tabular-nums; }
 #root .eworks-route-enter .sof-sheet-scroll {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto !important;
-  overflow-y: visible;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
+  width:100%; max-width:100%; overflow-x:auto !important; overflow-y:visible;
+  overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;
 }
 #root .eworks-route-enter table.sof-budget-sheet {
-  display: table !important;
-  width: 100% !important;
-  min-width: 1510px !important;
-  max-width: none !important;
-  table-layout: fixed !important;
-  border-collapse: collapse !important;
-  border-spacing: 0 !important;
-  overflow: visible !important;
-  background: #fff !important;
-  color: #17212b !important;
-  font-size: 11px !important;
-  font-variant-numeric: tabular-nums;
+  display:table !important; width:100% !important; min-width:1510px !important; max-width:none !important;
+  table-layout:fixed !important; border-collapse:collapse !important; border-spacing:0 !important;
+  overflow:visible !important; background:var(--eworks-surface,#fff) !important;
+  color:var(--eworks-ink,#173243) !important; font-size:11px !important; font-variant-numeric:tabular-nums;
 }
-#root .eworks-route-enter table.sof-budget-sheet col.sof-col-number { width: 82px; }
-#root .eworks-route-enter table.sof-budget-sheet col.sof-col-progress { width: 132px; }
-#root .eworks-route-enter table.sof-budget-sheet col.sof-col-income { width: 132px; }
-#root .eworks-route-enter table.sof-budget-sheet col.sof-col-estimate { width: 132px; }
-#root .eworks-route-enter table.sof-budget-sheet col.sof-col-total { width: 142px; }
-#root .eworks-route-enter table.sof-budget-sheet col.sof-col-actual { width: 132px; }
-#root .eworks-route-enter table.sof-budget-sheet col.sof-col-variance { width: 132px; }
-#root .eworks-route-enter table.sof-budget-sheet thead { display: table-header-group !important; }
-#root .eworks-route-enter table.sof-budget-sheet tbody { display: table-row-group !important; }
-#root .eworks-route-enter table.sof-budget-sheet tfoot { display: table-footer-group !important; }
-#root .eworks-route-enter table.sof-budget-sheet tr { display: table-row !important; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-number { width:82px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-progress { width:132px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-income { width:132px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-estimate { width:132px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-total { width:142px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-actual { width:132px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-variance { width:132px; }
+#root .eworks-route-enter table.sof-budget-sheet thead { display:table-header-group !important; }
+#root .eworks-route-enter table.sof-budget-sheet tbody { display:table-row-group !important; }
+#root .eworks-route-enter table.sof-budget-sheet tfoot { display:table-footer-group !important; }
+#root .eworks-route-enter table.sof-budget-sheet tr { display:table-row !important; }
 #root .eworks-route-enter table.sof-budget-sheet th,
 #root .eworks-route-enter table.sof-budget-sheet td {
-  display: table-cell !important;
-  box-sizing: border-box;
-  min-width: 0 !important;
-  max-width: none !important;
-  height: 34px;
-  border: 1px solid #d9dee2 !important;
-  padding: 5px 7px !important;
-  background: #fff !important;
-  color: #17212b !important;
-  font-size: 11px !important;
-  line-height: 1.2 !important;
-  text-align: right;
-  vertical-align: middle;
-  white-space: nowrap !important;
-  overflow: hidden;
-  text-overflow: clip;
-  overflow-wrap: normal !important;
-  word-break: normal !important;
+  display:table-cell !important; box-sizing:border-box; min-width:0 !important; max-width:none !important;
+  height:36px; border:1px solid var(--eworks-line,#dce6e9) !important;
+  padding:5px 8px !important; background:var(--eworks-surface,#fff) !important;
+  color:var(--eworks-ink,#173243) !important; font-size:11px !important; line-height:1.25 !important;
+  text-align:right; vertical-align:middle; white-space:nowrap !important;
+  overflow:hidden; text-overflow:clip; overflow-wrap:normal !important; word-break:normal !important;
 }
 #root .eworks-route-enter table.sof-budget-sheet thead th {
-  position: static !important;
-  height: 32px;
-  background: #f5f6f7 !important;
-  color: #27313a !important;
-  font-size: 10px !important;
-  font-weight: 650 !important;
-  text-align: center;
+  position:static !important; height:38px; background:var(--eworks-canvas,#f3f7f8) !important;
+  color:var(--eworks-muted,#71828d) !important; font-size:10px !important;
+  font-weight:750 !important; text-align:center; white-space:normal !important;
 }
 #root .eworks-route-enter table.sof-budget-sheet th:first-child,
 #root .eworks-route-enter table.sof-budget-sheet td:first-child {
-  position: sticky !important;
-  left: 0;
-  z-index: 2;
-  min-width: 82px !important;
-  max-width: 82px !important;
-  background: #fff !important;
-  text-align: center;
+  position:sticky !important; left:0; z-index:2; min-width:82px !important;
+  max-width:82px !important; background:var(--eworks-surface,#fff) !important; text-align:center;
 }
 #root .eworks-route-enter table.sof-budget-sheet thead th:first-child {
-  z-index: 4;
-  background: #f5f6f7 !important;
+  z-index:4; background:var(--eworks-canvas,#f3f7f8) !important;
 }
-#root .eworks-route-enter table.sof-budget-sheet tbody tr:hover td { background: #fafbfc !important; }
-#root .eworks-route-enter table.sof-budget-sheet tbody tr:hover td:first-child { background: #fafbfc !important; }
-#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-sof { font-weight: 650; }
-#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-total { font-weight: 700; }
-#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-variance { font-weight: 650; }
-#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-variance.is-positive { color: #17212b !important; }
-#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-variance.is-negative { color: #a32929 !important; }
+#root .eworks-route-enter table.sof-budget-sheet tbody tr:hover td {
+  background:color-mix(in srgb,var(--eworks-teal,#0d987b) 5%,var(--eworks-surface,#fff)) !important;
+}
+#root .eworks-route-enter table.sof-budget-sheet tbody tr:hover td:first-child {
+  background:color-mix(in srgb,var(--eworks-teal,#0d987b) 7%,var(--eworks-surface,#fff)) !important;
+}
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-sof { font-weight:750; }
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-total { font-weight:750; }
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-variance { font-weight:700; }
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-variance.is-positive { color:#d48b36 !important; }
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-variance.is-negative { color:#e07979 !important; }
 #root .eworks-route-enter .sof-sheet-input {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  height: 27px;
-  min-width: 0;
-  border: 1px solid #222 !important;
-  border-radius: 0 !important;
-  background: #fff !important;
-  padding: 3px 5px !important;
-  color: #17212b !important;
-  font-size: 11px !important;
-  line-height: 1.2;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  box-shadow: none !important;
+  display:block; box-sizing:border-box; width:100%; height:28px; min-width:0;
+  border:1px solid var(--eworks-line,#cbd8dd) !important; border-radius:6px !important;
+  background:var(--eworks-canvas,#f3f7f8) !important; padding:3px 7px !important;
+  color:var(--eworks-ink,#173243) !important; font-size:11px !important; line-height:1.2;
+  text-align:right; font-variant-numeric:tabular-nums; box-shadow:none !important;
 }
 #root .eworks-route-enter .sof-sheet-input:focus,
 #root .eworks-route-enter .sof-sheet-progress-input:focus {
-  outline: 1px solid #426d9a;
-  outline-offset: 0;
+  border-color:var(--eworks-teal,#0d987b) !important;
+  outline:2px solid color-mix(in srgb,var(--eworks-teal,#0d987b) 22%,transparent); outline-offset:0;
 }
-#root .eworks-route-enter .sof-sheet-progress { display: flex; align-items: center; justify-content: center; gap: 4px; }
+#root .eworks-route-enter .sof-sheet-progress { display:flex; align-items:center; justify-content:center; gap:4px; }
 #root .eworks-route-enter .sof-sheet-progress-input {
-  box-sizing: border-box;
-  width: 57px;
-  height: 27px;
-  border: 1px solid #222 !important;
-  border-radius: 0 !important;
-  background: #fff !important;
-  padding: 3px 4px !important;
-  color: #17212b !important;
-  font-size: 11px !important;
-  text-align: right;
-  box-shadow: none !important;
+  box-sizing:border-box; width:57px; height:28px;
+  border:1px solid var(--eworks-line,#cbd8dd) !important; border-radius:6px !important;
+  background:var(--eworks-canvas,#f3f7f8) !important; padding:3px 5px !important;
+  color:var(--eworks-ink,#173243) !important; font-size:11px !important; text-align:right; box-shadow:none !important;
 }
-#root .eworks-route-enter .sof-sheet-progress span { color: #17212b !important; font-size: 11px; }
-#root .eworks-route-enter .sof-sheet-na { color: #737d86 !important; font-size: 11px; font-style: italic; }
+#root .eworks-route-enter .sof-sheet-progress span { color:var(--eworks-muted,#71828d) !important; font-size:11px; }
+#root .eworks-route-enter .sof-sheet-na { color:var(--eworks-muted,#71828d) !important; font-size:11px; font-style:italic; }
 #root .eworks-route-enter table.sof-budget-sheet tfoot td {
-  height: 34px;
-  background: #f5f6f7 !important;
-  font-weight: 700;
+  height:36px; background:var(--eworks-canvas,#f3f7f8) !important; font-weight:750;
 }
 #root .eworks-route-enter .sof-sheet-loading,
 #root .eworks-route-enter .sof-sheet-empty {
-  margin: 0;
-  padding: 18px;
-  color: #65717b !important;
-  font-size: 12px;
-  text-align: center;
+  margin:0; padding:18px; color:var(--eworks-muted,#71828d) !important; font-size:12px; text-align:center;
 }
 #root .eworks-route-enter .sof-sheet-note {
-  margin: 7px 0 0;
-  color: #65717b !important;
-  font-size: 10px;
+  margin:7px 0 0; color:var(--eworks-muted,#71828d) !important; font-size:10px;
 }
-@media (max-width: 760px) {
-  #root .eworks-route-enter .sof-sheet-toolbar { align-items: stretch; }
-  #root .eworks-route-enter .sof-sheet-controls { align-items: stretch; }
-  #root .eworks-route-enter .sof-sheet-controls label { flex: 1 1 140px; }
-  #root .eworks-route-enter .sof-sheet-controls input[type="search"] { flex: 1 1 100%; }
-  #root .eworks-route-enter .sof-sheet-totals { gap: 6px 12px; }
+@media (max-width:760px) {
+  #root .eworks-route-enter .sof-sheet-toolbar { align-items:stretch; }
+  #root .eworks-route-enter .sof-sheet-controls { align-items:stretch; }
+  #root .eworks-route-enter .sof-sheet-controls label { flex:1 1 140px; }
+  #root .eworks-route-enter .sof-sheet-controls input[type="search"] { flex:1 1 100%; }
+  #root .eworks-route-enter .sof-sheet-totals { gap:6px 12px; }
 }
