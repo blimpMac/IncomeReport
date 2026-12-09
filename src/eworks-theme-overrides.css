@@ -1387,3 +1387,269 @@ html.dark #root .eworks-route-enter .monitor-sof-table thead th:first-child { ba
 .sof-budget-edit span { color:var(--finance-muted); }
 html.dark #root .eworks-route-enter .sof-budget-table td:first-child { background:var(--finance-bg); }
 
+
+
+/* Spreadsheet-style SOF cost register: intentionally light and compact in both app themes. */
+#root .eworks-route-enter .sof-sheet-page {
+  width: 100%;
+  min-width: 0;
+  color: #17212b;
+  color-scheme: light;
+}
+#root .eworks-route-enter .sof-sheet-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin: 0 0 14px;
+}
+#root .eworks-route-enter .sof-sheet-toolbar h1 {
+  margin: 0;
+  color: #17212b !important;
+  font-size: 21px;
+  font-weight: 700;
+}
+#root .eworks-route-enter .sof-sheet-toolbar p {
+  margin: 4px 0 0;
+  color: #66717c !important;
+  font-size: 12px;
+}
+#root .eworks-route-enter .sof-sheet-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#root .eworks-route-enter .sof-sheet-controls label {
+  display: grid;
+  gap: 4px;
+  color: #59636d;
+  font-size: 10px;
+  font-weight: 650;
+}
+#root .eworks-route-enter .sof-sheet-controls select,
+#root .eworks-route-enter .sof-sheet-controls input[type="search"] {
+  box-sizing: border-box;
+  height: 34px;
+  min-width: 140px;
+  border: 1px solid #cbd2d8 !important;
+  border-radius: 3px !important;
+  background: #fff !important;
+  padding: 6px 9px;
+  color: #17212b !important;
+  font-size: 12px;
+}
+#root .eworks-route-enter .sof-sheet-controls input[type="search"] { min-width: 190px; }
+#root .eworks-route-enter .sof-sheet-save {
+  height: 34px;
+  border: 1px solid #263746;
+  border-radius: 3px;
+  background: #263746;
+  padding: 0 13px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+}
+#root .eworks-route-enter .sof-sheet-save:disabled { cursor: not-allowed; opacity: .45; }
+#root .eworks-route-enter .sof-sheet-message,
+#root .eworks-route-enter .sof-sheet-error {
+  margin: 0 0 10px;
+  border: 1px solid #c9ded0;
+  background: #f3faf5;
+  padding: 8px 10px;
+  color: #245b39;
+  font-size: 12px;
+}
+#root .eworks-route-enter .sof-sheet-error {
+  border-color: #e7c6c6;
+  background: #fff6f6;
+  color: #9c3030;
+}
+#root .eworks-route-enter .sof-sheet-panel {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #cfd5da;
+  border-radius: 2px;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: #17212b !important;
+}
+#root .eworks-route-enter .sof-sheet-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border-bottom: 1px solid #d9dee2;
+  background: #fff;
+  padding: 9px 10px;
+}
+#root .eworks-route-enter .sof-sheet-panel-heading h2 {
+  margin: 0;
+  color: #17212b !important;
+  font-size: 13px;
+  font-weight: 700;
+}
+#root .eworks-route-enter .sof-sheet-panel-heading p {
+  margin: 3px 0 0;
+  color: #68737d !important;
+  font-size: 10px;
+}
+#root .eworks-route-enter .sof-sheet-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: #66717c;
+  font-size: 10px;
+}
+#root .eworks-route-enter .sof-sheet-totals span { display: inline-flex; gap: 5px; white-space: nowrap; }
+#root .eworks-route-enter .sof-sheet-totals b { color: #17212b; font-variant-numeric: tabular-nums; }
+#root .eworks-route-enter .sof-sheet-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: visible;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#root .eworks-route-enter table.sof-budget-sheet {
+  display: table !important;
+  width: 100% !important;
+  min-width: 1510px !important;
+  max-width: none !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  overflow: visible !important;
+  background: #fff !important;
+  color: #17212b !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums;
+}
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-number { width: 82px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-progress { width: 132px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-income { width: 132px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-estimate { width: 132px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-total { width: 142px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-actual { width: 132px; }
+#root .eworks-route-enter table.sof-budget-sheet col.sof-col-variance { width: 132px; }
+#root .eworks-route-enter table.sof-budget-sheet thead { display: table-header-group !important; }
+#root .eworks-route-enter table.sof-budget-sheet tbody { display: table-row-group !important; }
+#root .eworks-route-enter table.sof-budget-sheet tfoot { display: table-footer-group !important; }
+#root .eworks-route-enter table.sof-budget-sheet tr { display: table-row !important; }
+#root .eworks-route-enter table.sof-budget-sheet th,
+#root .eworks-route-enter table.sof-budget-sheet td {
+  display: table-cell !important;
+  box-sizing: border-box;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 34px;
+  border: 1px solid #d9dee2 !important;
+  padding: 5px 7px !important;
+  background: #fff !important;
+  color: #17212b !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  text-align: right;
+  vertical-align: middle;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: clip;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+#root .eworks-route-enter table.sof-budget-sheet thead th {
+  position: static !important;
+  height: 32px;
+  background: #f5f6f7 !important;
+  color: #27313a !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  text-align: center;
+}
+#root .eworks-route-enter table.sof-budget-sheet th:first-child,
+#root .eworks-route-enter table.sof-budget-sheet td:first-child {
+  position: sticky !important;
+  left: 0;
+  z-index: 2;
+  min-width: 82px !important;
+  max-width: 82px !important;
+  background: #fff !important;
+  text-align: center;
+}
+#root .eworks-route-enter table.sof-budget-sheet thead th:first-child {
+  z-index: 4;
+  background: #f5f6f7 !important;
+}
+#root .eworks-route-enter table.sof-budget-sheet tbody tr:hover td { background: #fafbfc !important; }
+#root .eworks-route-enter table.sof-budget-sheet tbody tr:hover td:first-child { background: #fafbfc !important; }
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-sof { font-weight: 650; }
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-total { font-weight: 700; }
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-variance { font-weight: 650; }
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-variance.is-positive { color: #17212b !important; }
+#root .eworks-route-enter table.sof-budget-sheet td.sof-sheet-variance.is-negative { color: #a32929 !important; }
+#root .eworks-route-enter .sof-sheet-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 27px;
+  min-width: 0;
+  border: 1px solid #222 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  padding: 3px 5px !important;
+  color: #17212b !important;
+  font-size: 11px !important;
+  line-height: 1.2;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none !important;
+}
+#root .eworks-route-enter .sof-sheet-input:focus,
+#root .eworks-route-enter .sof-sheet-progress-input:focus {
+  outline: 1px solid #426d9a;
+  outline-offset: 0;
+}
+#root .eworks-route-enter .sof-sheet-progress { display: flex; align-items: center; justify-content: center; gap: 4px; }
+#root .eworks-route-enter .sof-sheet-progress-input {
+  box-sizing: border-box;
+  width: 57px;
+  height: 27px;
+  border: 1px solid #222 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  padding: 3px 4px !important;
+  color: #17212b !important;
+  font-size: 11px !important;
+  text-align: right;
+  box-shadow: none !important;
+}
+#root .eworks-route-enter .sof-sheet-progress span { color: #17212b !important; font-size: 11px; }
+#root .eworks-route-enter .sof-sheet-na { color: #737d86 !important; font-size: 11px; font-style: italic; }
+#root .eworks-route-enter table.sof-budget-sheet tfoot td {
+  height: 34px;
+  background: #f5f6f7 !important;
+  font-weight: 700;
+}
+#root .eworks-route-enter .sof-sheet-loading,
+#root .eworks-route-enter .sof-sheet-empty {
+  margin: 0;
+  padding: 18px;
+  color: #65717b !important;
+  font-size: 12px;
+  text-align: center;
+}
+#root .eworks-route-enter .sof-sheet-note {
+  margin: 7px 0 0;
+  color: #65717b !important;
+  font-size: 10px;
+}
+@media (max-width: 760px) {
+  #root .eworks-route-enter .sof-sheet-toolbar { align-items: stretch; }
+  #root .eworks-route-enter .sof-sheet-controls { align-items: stretch; }
+  #root .eworks-route-enter .sof-sheet-controls label { flex: 1 1 140px; }
+  #root .eworks-route-enter .sof-sheet-controls input[type="search"] { flex: 1 1 100%; }
+  #root .eworks-route-enter .sof-sheet-totals { gap: 6px 12px; }
+}
