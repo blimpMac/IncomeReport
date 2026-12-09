@@ -1943,7 +1943,7 @@ function SofBudgetWorkspace() {
 }
 
 export default function FinanceWorkspace() {
-  const page = (location.hash || '#/dashboard').replace(/^#\\/?/, '')
+  const page = (location.hash || '#/dashboard').replace(/^#\/?/, '')
   if (page === 'sofbudget') return <SofBudgetWorkspace />
   if (page === 'projects') return <ProjectAnalysis />
   if (page === 'transactions') return <TransactionDetails />
