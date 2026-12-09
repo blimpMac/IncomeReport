@@ -1,0 +1,289 @@
+/* Reference-inspired E-WORKS workspace layer.
+   Presentation only: no data queries, calculations, routes, or event handlers are changed. */
+:root {
+  color-scheme: light;
+  --eworks-canvas: #eef2f2;
+  --eworks-surface: #ffffff;
+  --eworks-ink: #0f2220;
+  --eworks-muted: #587270;
+  --eworks-line: #d9e2e1;
+  --eworks-navy: #0e2321;
+  --eworks-navy-deep: #061110;
+  --eworks-teal: #0b6b66;
+  --eworks-teal-soft: #d6ecea;
+  --eworks-shadow: 0 1px 2px rgba(15,34,32,.05), 0 4px 14px rgba(15,34,32,.04);
+}
+html, body, #root { min-height: 100%; }
+body {
+  background: var(--eworks-canvas);
+  color: var(--eworks-ink);
+  font-family: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+h1, h2, h3, h4, .eworks-topbar-section, .monitor-heading h1 {
+  font-family: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+}
+#root .eworks-route-enter :is(.tabular-nums, .font-mono, code),
+#root .eworks-route-enter .monitor-metric-value,
+#root .eworks-route-enter .monitor-cost-total {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The dark teal rail is shared by desktop and the compact navigation drawer. */
+.eworks-sidebar {
+  color: #e6f2f0 !important;
+  background: var(--eworks-navy) !important;
+  border-right: 1px solid #1f3d3a !important;
+  box-shadow: 8px 0 24px rgba(6,17,16,.12) !important;
+}
+.eworks-sidebar-brand { border-bottom-color: #1f3d3a !important; }
+.eworks-brand-link { color: #e6f2f0 !important; }
+.eworks-brand-mark {
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: #5fd4c9 !important;
+  color: #06201e !important;
+  box-shadow: none !important;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: .9rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -.02em !important;
+}
+.eworks-brand-copy strong { color: #e6f2f0 !important; font-family: "Space Grotesk", sans-serif; }
+.eworks-brand-copy small { color: #8fb0ac !important; font-size: .67rem !important; letter-spacing: .08em !important; text-transform: uppercase; }
+.eworks-nav-group-label { color: #8fb0ac !important; }
+.eworks-nav-link { color: #a9c2be !important; }
+.eworks-nav-link:hover { color: #e6f2f0 !important; background: #1f3d3a !important; }
+.eworks-nav-link.is-active {
+  color: #e6f2f0 !important;
+  border-color: transparent !important;
+  background: #17413d !important;
+  box-shadow: inset 3px 0 0 #5fd4c9 !important;
+}
+.eworks-nav-icon { color: inherit !important; }
+.eworks-nav-link.is-active .eworks-nav-icon { color: #5fd4c9 !important; background: transparent !important; }
+.eworks-nav-copy strong { color: inherit !important; }
+.eworks-nav-copy small { color: #8fb0ac !important; }
+.eworks-nav-active-mark { display: none !important; }
+.eworks-sidebar-footer { border-color: #1f3d3a !important; background: rgba(255,255,255,.025) !important; }
+.eworks-footer-copy { color: #8fb0ac !important; }
+.eworks-footer-indicator { background: #4cc98b !important; box-shadow: none !important; }
+
+/* Wide desktop: keep the complete 244px navigation visible like the reference HTML. */
+@media screen and (min-width: 1280px) {
+  #root .eworks-sidebar,
+  #root .eworks-sidebar[data-expanded="true"],
+  #root .eworks-sidebar[data-expanded="false"] {
+    width: 244px !important;
+    max-width: 244px !important;
+    transform: none !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  #root .eworks-sidebar .eworks-sidebar-brand {
+    min-height: 5rem !important;
+    height: 5rem !important;
+    flex: 0 0 5rem !important;
+    justify-content: flex-start !important;
+    padding: .8rem 1rem !important;
+  }
+  #root .eworks-sidebar .eworks-navigation-desktop { display: none !important; }
+  #root .eworks-sidebar .eworks-brand-link { display: flex !important; min-width: 0; }
+  #root .eworks-sidebar .eworks-brand-copy,
+  #root .eworks-sidebar .eworks-nav-copy {
+    display: grid !important;
+    width: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  #root .eworks-sidebar .eworks-footer-copy {
+    display: block !important;
+    width: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  #root .eworks-sidebar .eworks-nav-group-label {
+    display: block !important;
+    max-height: 1.5rem !important;
+    margin: 0 0 .55rem !important;
+    padding: .25rem .7rem .15rem !important;
+    opacity: 1 !important;
+  }
+  #root .eworks-sidebar .eworks-sidebar-navigation {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 1.15rem .75rem .8rem !important;
+  }
+  #root .eworks-sidebar .eworks-nav-group { margin-bottom: 1rem; }
+  #root .eworks-sidebar .eworks-nav-link {
+    min-height: 2.75rem;
+    justify-content: flex-start !important;
+    gap: .7rem !important;
+    padding: .45rem .65rem !important;
+    border-radius: .6rem;
+    transform: none;
+  }
+  #root .eworks-sidebar .eworks-nav-icon {
+    width: 2.15rem;
+    height: 2.15rem;
+    flex: 0 0 2.15rem;
+  }
+  #root .eworks-sidebar .eworks-nav-copy small { display: none !important; }
+  #root .eworks-sidebar .eworks-sidebar-footer {
+    display: flex !important;
+    min-height: 3.2rem;
+    margin: .35rem .75rem .8rem;
+    padding: .55rem .7rem;
+  }
+
+  #root .eworks-sidebar ~ .eworks-topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 35;
+    width: calc(100% - 244px) !important;
+    min-height: 4.65rem;
+    margin-left: 244px !important;
+    padding: .65rem clamp(1rem, 2vw, 1.6rem);
+    border-bottom: 1px solid var(--eworks-line) !important;
+    background: rgba(238,242,242,.94) !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(14px);
+  }
+  #root .eworks-sidebar ~ .eworks-topbar .eworks-topbar-section {
+    color: var(--eworks-ink);
+    font-size: .88rem;
+    font-weight: 650;
+    letter-spacing: 0;
+  }
+  #root .eworks-sidebar ~ .eworks-topbar .eworks-topbar-titles p { color: var(--eworks-muted); }
+  #root .eworks-sidebar ~ .eworks-topbar .eworks-navigation-dropdown { display: none !important; }
+  #root .eworks-sidebar ~ .eworks-route-enter {
+    width: calc(100% - 244px) !important;
+    min-height: calc(100dvh - 4.65rem);
+    margin-left: 244px !important;
+    padding: clamp(1rem, 1.8vw, 1.5rem) clamp(1rem, 2.2vw, 1.8rem) 3rem !important;
+    background: var(--eworks-canvas);
+  }
+}
+
+/* Calm, rounded surfaces and readable tables across the existing reporting pages. */
+#root .eworks-route-enter .monitor-heading {
+  border: 1px solid var(--eworks-line);
+  border-radius: 14px;
+  background: var(--eworks-surface);
+  box-shadow: var(--eworks-shadow);
+}
+#root .eworks-route-enter :is(.rounded-xl.border.bg-white, .rounded-2xl.border.bg-white, section.bg-white.border, .finance-visual-card, .monitor-metric, .monitor-grid > section) {
+  border-radius: 14px;
+  box-shadow: var(--eworks-shadow);
+}
+#root .eworks-route-enter table.finance-table thead th {
+  border-bottom-color: var(--eworks-line);
+  background: #f6f9f9;
+  color: var(--eworks-muted);
+  font-size: .68rem;
+  letter-spacing: .06em;
+}
+#root .eworks-route-enter table.finance-table tbody tr:hover { background: #f6faf9; }
+#root .eworks-route-enter :is(input, select, textarea) { border-color: var(--eworks-line); }
+#root .eworks-route-enter :is(input, select, textarea):focus-visible {
+  outline: 3px solid rgba(11,107,102,.18);
+  outline-offset: 1px;
+  border-color: var(--eworks-teal);
+}
+
+/* Dark mode follows the HTML's deep green/teal palette without changing status colours. */
+html.dark {
+  color-scheme: dark;
+  --eworks-canvas: #09100f;
+  --eworks-surface: #112220;
+  --eworks-ink: #e5f0ee;
+  --eworks-muted: #93aba8;
+  --eworks-line: #24403d;
+  --eworks-navy: #061110;
+  --eworks-navy-deep: #061110;
+  --eworks-teal: #4cc3b9;
+  --eworks-teal-soft: #16413e;
+  --eworks-shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+html.dark body,
+html.dark #root,
+html.dark .app-page,
+html.dark .eworks-route-enter {
+  color: var(--eworks-ink) !important;
+  background: var(--eworks-canvas) !important;
+}
+html.dark .eworks-sidebar {
+  color: #e6f2f0 !important;
+  background: #061110 !important;
+  border-right-color: #173331 !important;
+}
+html.dark .eworks-sidebar-brand { border-bottom-color: #173331 !important; }
+html.dark .eworks-brand-mark { background: #4cc3b9 !important; color: #08201e !important; }
+html.dark .eworks-nav-link { color: #a7bfbb !important; }
+html.dark .eworks-nav-link:hover { color: #e5f0ee !important; background: #173331 !important; }
+html.dark .eworks-nav-link.is-active { color: #e5f0ee !important; background: #12302d !important; box-shadow: inset 3px 0 0 #4cc3b9 !important; }
+html.dark .eworks-nav-link.is-active .eworks-nav-icon { color: #4cc3b9 !important; }
+html.dark .eworks-nav-group-label,
+html.dark .eworks-brand-copy small,
+html.dark .eworks-nav-copy small,
+html.dark .eworks-footer-copy { color: #93aba8 !important; }
+html.dark .eworks-sidebar-footer { border-color: #173331 !important; background: rgba(255,255,255,.02) !important; }
+html.dark .eworks-topbar {
+  border-bottom-color: #24403d !important;
+  background: rgba(9,16,15,.94) !important;
+}
+html.dark .eworks-topbar-section { color: #e5f0ee !important; }
+html.dark .eworks-theme-toggle,
+html.dark .eworks-profile-button,
+html.dark .eworks-signout-button {
+  border-color: #31514d !important;
+  background: #112220 !important;
+  color: #e5f0ee !important;
+}
+html.dark .eworks-profile-avatar { background: #16413e !important; color: #9de4d7 !important; }
+html.dark #root .eworks-route-enter :is(.rounded-xl.border.bg-white, .rounded-2xl.border.bg-white, section.bg-white.border, .finance-visual-card, .monitor-metric, .monitor-grid > section) {
+  color: #e5f0ee !important;
+  background: #112220 !important;
+  border-color: #24403d !important;
+  box-shadow: var(--eworks-shadow) !important;
+}
+html.dark #root .eworks-route-enter .monitor-heading {
+  color: #e5f0ee !important;
+  background: #112220 !important;
+  border-color: #24403d !important;
+}
+html.dark #root .eworks-route-enter :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) { background: #182d2a !important; }
+html.dark #root .eworks-route-enter :is(.text-slate-950, .text-slate-900, .text-slate-800, .text-slate-700) { color: #e5f0ee !important; }
+html.dark #root .eworks-route-enter :is(.text-slate-600, .text-slate-500, .text-slate-400) { color: #93aba8 !important; }
+html.dark #root .eworks-route-enter :is(.border-slate-100, .border-slate-200, .border-slate-300, .divide-slate-100 > :not([hidden]) ~ :not([hidden])) { border-color: #24403d !important; }
+html.dark #root .eworks-route-enter :is(input, select, textarea) {
+  color: #e5f0ee !important;
+  background: #0e1c1a !important;
+  border-color: #31514d !important;
+}
+html.dark #root .eworks-route-enter :is(input, textarea)::placeholder { color: #7f9b96 !important; }
+html.dark #root .eworks-route-enter table.finance-table thead th {
+  border-bottom-color: #24403d !important;
+  background: #182d2a !important;
+  color: #b8cbc7 !important;
+}
+html.dark #root .eworks-route-enter table.finance-table tbody td { color: #d0dfdc; }
+html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { background: #193632 !important; }
+@media screen and (max-width: 1279px) {
+  html.dark .eworks-dropdown-trigger,
+  html.dark .eworks-dropdown-panel {
+    border-color: #31514d !important;
+    background: #112220 !important;
+    color: #e5f0ee !important;
+  }
+  html.dark .eworks-dropdown-link { color: #d0dfdc !important; }
+  html.dark .eworks-dropdown-link:hover,
+  html.dark .eworks-dropdown-link:focus-visible,
+  html.dark .eworks-dropdown-link.is-active {
+    background: #16413e !important;
+    color: #9de4d7 !important;
+  }
+}

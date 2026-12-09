@@ -24,6 +24,7 @@ import './no-scroll-tables.css'
 import './workspace-theme.css'
 import './eworks-shell.css'
 import './eworks-theme-overrides.css'
+import './eworks-monitor-reference.css'
 
 function openSofPrintDialog() {
   const selectedSof = document.querySelector('main select')?.value || 'Report'
