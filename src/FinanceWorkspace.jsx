@@ -1956,7 +1956,6 @@ function SofBudgetWorkspace() {
           </div>}
         </div>}
       </section>
-      <p className="sof-sheet-note">Income and actual expenses come from imported QuickBooks data. Estimated costs and project progress are saved in Supabase. Cost variance = Total Estimated Cost − Total Actual Cost.</p>
     </div>
   </Shell>
 }
