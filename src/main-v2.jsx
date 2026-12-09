@@ -88,7 +88,7 @@ function ResponsiveTableLabels() {
     if (!root) return undefined
 
     const labelTables = () => {
-      root.querySelectorAll('main table').forEach(table => {
+      root.querySelectorAll('main table:not(.sof-budget-sheet)').forEach(table => {
         const header = table.querySelector('thead tr')
         if (!header) return
         const labels = [...header.querySelectorAll('th')].map(th =>
