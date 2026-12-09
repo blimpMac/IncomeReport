@@ -369,7 +369,7 @@ function MainDashboard() {
   const [sofSearch, setSofSearch] = useState('')
   const [showAllSofs, setShowAllSofs] = useState(false)
   const [expandedSof, setExpandedSof] = useState('')
-  const [chartCategory, setChartCategory] = useState('revenue')
+  const [chartCategory, setChartCategory] = useState('costs')
 
   useEffect(() => {
     if (years.length && year !== 'all' && !years.includes(year)) setYear(years[0])
@@ -381,7 +381,7 @@ function MainDashboard() {
     [months, year]
   )
   useEffect(() => {
-    if (month !== '__year_total__' && !yearMonths.includes(month)) setMonth(yearMonths[0] || '')
+    if (!month || (month !== '__year_total__' && !yearMonths.includes(month))) setMonth('__year_total__')
   }, [yearMonths, month])
 
   const selectedMonths = useMemo(() => [...yearMonths].reverse(), [yearMonths])
@@ -574,21 +574,43 @@ function MainDashboard() {
     ? revenueBreakdown
     : costCategoryRows
 
+  const activeSofRows = selectedSofRows.filter(row => String(row.sof_base || '').trim())
+  const transactionCount = selectedSofRows.reduce((sum,row) => sum + Number(row.transaction_count || 0),0)
+  const progressRows = selectedSofRows.map(row => {
+    const reference = projectReferenceForSof(row)
+    return {
+      key:row.sof_key,
+      label:projectNameForSof(row,projectReferences) || row.sof_label || (row.sof_base ? 'SOF '+row.sof_base : 'Unassigned'),
+      sof:row.sof_base ? 'SOF '+row.sof_base : 'Unassigned',
+      progress:reference?.actual_pct == null ? null : Math.max(0,Math.min(100,Number(reference.actual_pct))),
+      status:reference?.project_status || '',
+    }
+  }).filter(row => row.progress != null)
+  const averageProgress = progressRows.length
+    ? progressRows.reduce((sum,row) => sum + row.progress,0) / progressRows.length
+    : null
+  const completedProjects = progressRows.filter(row => row.progress >= 100).length
+  const topCostSofs = [...selectedSofRows]
+    .filter(row => Number(row.total_cost || 0) > 0)
+    .sort((a,b) => Number(b.total_cost || 0) - Number(a.total_cost || 0))
+    .slice(0,5)
+  const projectProgressRows = [...progressRows].sort((a,b) => b.progress-a.progress).slice(0,5)
+
   useEffect(() => {
     setShowAllSofs(false)
     setExpandedSof('')
   }, [month, year, monitorCategory])
 
   return <Shell>
-    <div className="monitor-heading">
+    <div className="monitor-heading dashboard-heading">
       <div>
-        
-        <h1>Financial monitor</h1>
-        <p>Revenue, delivery costs, and profitability by SOF and reporting period.</p>
+        <p className="monitor-eyebrow">E-WORKS · BUSINESS OVERVIEW</p>
+        <h1>Overall dashboard</h1>
+        <p>Company-wide financial performance, project delivery, and cost trends.</p>
       </div>
-      <div className="monitor-period">
+      <div className="monitor-period dashboard-filters">
         <label>Company
-          <select value={company} onChange={event => { setCompany(event.target.value); setYear(''); setMonth('') }}>
+          <select value={company} onChange={event => { setCompany(event.target.value); setYear(''); setMonth('__year_total__') }}>
             {COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
@@ -618,18 +640,20 @@ function MainDashboard() {
 
     {problem && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{problem}</div>}
 
-    <div className="monitor-metrics monitor-metrics-compact">
-      <Metric label="Revenue" value={selected ? monitorMoney(selected.revenue) : '—'} note={selectedPeriodLabel} tone="green" />
-      <Metric label="Total cost" value={selected ? monitorMoney(selected.total_cost) : '—'} note="All SOF delivery costs" tone="blue" />
-      <Metric
-        label="Gross profit"
-        value={selected ? monitorMoney(selected.gross_profit) : '—'}
-        note={selected ? Number(selected.margin_pct || 0).toFixed(1) + '% gross margin' : 'No report data'}
-        tone={Number(selected?.gross_profit || 0) < 0 ? 'red' : 'green'}
-      />
+    <div className="dashboard-section-heading">
+      <div><h2>Financial snapshot</h2><p>{selectedPeriodLabel} · {company}</p></div>
+      <a href="#/sofbudget" className="dashboard-action-link">Open per-SOF budget tracker <span aria-hidden="true">↗</span></a>
+    </div>
+    <div className="monitor-metrics dashboard-kpis">
+      <Metric label="Revenue" value={selected ? monitorMoney(selected.revenue) : '—'} note="QuickBooks income" tone="green" />
+      <Metric label="Total delivery cost" value={selected ? monitorMoney(selected.total_cost) : '—'} note="Materials, labor, overhead & other" tone="blue" />
+      <Metric label="Gross profit" value={selected ? monitorMoney(selected.gross_profit) : '—'} note="Revenue less delivery cost" tone={Number(selected?.gross_profit || 0) < 0 ? 'red' : 'green'} />
+      <Metric label="Gross margin" value={selected ? Number(selected.margin_pct || 0).toFixed(1) + '%' : '—'} note="Gross profit as % of revenue" tone={Number(selected?.margin_pct || 0) < 0 ? 'red' : 'green'} />
+      <Metric label="Active SOFs" value={number(activeSofRows.length)} note="SOFs with transactions" tone="blue" />
+      <Metric label="QB transactions" value={number(transactionCount)} note="Transactions in selected period" tone="green" />
     </div>
 
-    <div className="finance-overview-grid">
+    <div className="finance-overview-grid dashboard-charts">
       <OverviewTrendChart
         rows={chartReports}
         loading={loading}
@@ -645,10 +669,48 @@ function MainDashboard() {
       />
     </div>
 
-    <section className="monitor-sof-panel rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+    <div className="dashboard-insight-grid">
+      <section className="dashboard-insight-card">
+        <div className="dashboard-card-heading">
+          <div><h2>Project delivery progress</h2><p>Latest recorded completion for SOFs with project references.</p></div>
+          <span className="dashboard-card-count">{number(progressRows.length)} tracked</span>
+        </div>
+        <div className="dashboard-progress-summary">
+          <div><strong>{averageProgress == null ? '—' : averageProgress.toFixed(1) + '%'}</strong><span>Average progress</span></div>
+          <div><strong>{number(completedProjects)}</strong><span>Completed projects</span></div>
+          <div><strong>{number(progressRows.length - completedProjects)}</strong><span>Not yet completed</span></div>
+        </div>
+        {loading ? <p className="monitor-empty">Loading project progress…</p> : projectProgressRows.length ? <div className="dashboard-progress-list">
+          {projectProgressRows.map(row => <div className="dashboard-progress-row" key={row.key}>
+            <div className="dashboard-progress-copy"><span title={row.label}>{row.label}</span><b>{row.progress.toFixed(1)}%</b></div>
+            <div className="dashboard-progress-track"><i style={{width:row.progress+'%'}} /></div>
+            <small>{row.sof}{row.status ? ' · '+row.status : ''}</small>
+          </div>)}
+        </div> : <p className="monitor-empty">No project progress references are available for this period.</p>}
+      </section>
+
+      <section className="dashboard-insight-card">
+        <div className="dashboard-card-heading">
+          <div><h2>Highest delivery costs</h2><p>SOFs ranked by actual QuickBooks cost.</p></div>
+          <span className="dashboard-card-count">Top {number(topCostSofs.length)}</span>
+        </div>
+        {loading ? <p className="monitor-empty">Loading SOF costs…</p> : topCostSofs.length ? <div className="dashboard-cost-list">
+          {topCostSofs.map((row,index) => {
+            const label = projectNameForSof(row,projectReferences) || row.sof_label || (row.sof_base ? 'SOF '+row.sof_base : 'Unassigned')
+            const max = Math.max(1,...topCostSofs.map(item => Number(item.total_cost || 0)))
+            return <div className="dashboard-cost-row" key={row.sof_key}>
+              <div className="dashboard-cost-copy"><span><i>{index+1}</i>{label}</span><b>{monitorMoney(row.total_cost)}</b></div>
+              <div className="dashboard-cost-track"><i style={{width:(Number(row.total_cost || 0)/max*100)+'%'}} /></div>
+            </div>
+          })}
+        </div> : <p className="monitor-empty">No delivery costs for this period.</p>}
+      </section>
+    </div>
+
+    <section className="monitor-sof-panel dashboard-sof-panel rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-slate-900">SOF performance</h2>
+          <h2 className="font-semibold text-slate-900">SOF performance overview</h2>
           <p className="mt-1 text-xs text-slate-500">{selectedPeriodLabel} · {number(selectedSofRows.length)} SOFs with transactions</p>
         </div>
         <input
@@ -662,84 +724,45 @@ function MainDashboard() {
       </div>
 
       {loading ? <p className="monitor-empty">Loading SOF performance…</p> : displayedSofRows.length ? <>
-        <div className="mb-2 text-xs text-slate-500">
-          Showing {number(displayedSofRows.length)} of {number(filteredSofRows.length)} matching SOFs
-        </div>
+        <div className="mb-2 text-xs text-slate-500">Showing {number(displayedSofRows.length)} of {number(filteredSofRows.length)} matching SOFs</div>
         <div className="overflow-x-auto">
-          <table className="monitor-sof-table min-w-[1900px] w-full text-left">
-            <thead>
-              <tr>
-                <th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th>
-                <th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th><th>Total Estimated Cost</th>
-                <th>Actual Materials</th><th>Actual Labor</th><th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th><th>Details</th>
-              </tr>
-            </thead>
+          <table className="monitor-sof-table dashboard-sof-table min-w-[980px] w-full text-left">
+            <thead><tr>
+              <th>SOF / project</th><th>Progress</th><th>Revenue</th><th>Total cost</th><th>Gross profit</th><th>Margin</th><th>Cost details</th>
+            </tr></thead>
             <tbody>
               {displayedSofRows.map(row => {
                 const isExpanded = expandedSof === row.sof_key
                 const reference = projectReferenceForSof(row)
-                const estimatedMaterials = Number(reference?.materials_budget || 0)
-                const estimatedLabor = Number(reference?.labor_budget || 0)
-                const estimatedOverhead = Number(reference?.overhead_budget || 0)
-                const estimatedTotal = estimatedMaterials + estimatedLabor + estimatedOverhead
-                const actualMaterials = Number(row.materials || 0)
-                const actualLabor = Number(row.labor || 0)
-                const actualOverhead = Number(row.overhead || 0)
-                const actualTotal = actualMaterials + actualLabor + actualOverhead
-                const costVariance = actualTotal - estimatedTotal
                 return <React.Fragment key={row.sof_key}>
                   <tr>
-                    <td><span className="block max-w-[210px] truncate font-semibold text-slate-700" title={row.sof_label}>{row.sof_base ? `SOF ${row.sof_base}` : row.sof_label || 'Unassigned'}</span>{projectNameForSof(row, projectReferences) && <small className="block max-w-[210px] truncate text-slate-500">{projectNameForSof(row, projectReferences)}</small>}</td>
-                    <td className="tabular-nums">{reference?.actual_pct == null ? '—' : Number(reference.actual_pct).toFixed(1) + '%'}</td>
+                    <td><span className="block max-w-[250px] truncate font-semibold" title={row.sof_label}>{row.sof_base ? 'SOF '+row.sof_base : row.sof_label || 'Unassigned'}</span>
+                      {projectNameForSof(row,projectReferences) && <small className="block max-w-[250px] truncate">{projectNameForSof(row,projectReferences)}</small>}
+                    </td>
+                    <td className="tabular-nums">{reference?.actual_pct == null ? '—' : Number(reference.actual_pct).toFixed(1)+'%'}</td>
                     <td className="tabular-nums">{monitorMoney(row.revenue)}</td>
-                    <td className="tabular-nums">{monitorMoney(estimatedMaterials)}</td><td className="tabular-nums">{monitorMoney(estimatedLabor)}</td><td className="tabular-nums">{monitorMoney(estimatedOverhead)}</td><td className="tabular-nums font-semibold">{monitorMoney(estimatedTotal)}</td>
-                    <td className="tabular-nums">{monitorMoney(actualMaterials)}</td><td className="tabular-nums">{monitorMoney(actualLabor)}</td><td className="tabular-nums">{monitorMoney(actualOverhead)}</td><td className="tabular-nums font-semibold">{monitorMoney(actualTotal)}</td>
-                    <td className={"tabular-nums font-semibold " + (costVariance > 0 ? 'text-rose-600' : costVariance < 0 ? 'text-emerald-700' : 'text-slate-700')}>{monitorMoney(costVariance)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => setExpandedSof(value => value === row.sof_key ? '' : row.sof_key)}
-                        aria-expanded={isExpanded}
-                        className="rounded-md px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
-                      >
-                        {isExpanded ? 'Hide costs' : 'View costs'}
-                      </button>
-                    </td>
+                    <td className="tabular-nums font-semibold">{monitorMoney(row.total_cost)}</td>
+                    <td className={'tabular-nums font-semibold '+(row.gross_profit < 0 ? 'dashboard-negative' : 'dashboard-positive')}>{monitorMoney(row.gross_profit)}</td>
+                    <td className="tabular-nums">{row.margin_pct == null ? '—' : Number(row.margin_pct).toFixed(1)+'%'}</td>
+                    <td><button type="button" onClick={() => setExpandedSof(value => value === row.sof_key ? '' : row.sof_key)} aria-expanded={isExpanded} className="dashboard-cost-detail-button">{isExpanded ? 'Hide' : 'View costs'}</button></td>
                   </tr>
-                  {isExpanded && <tr className="bg-slate-50/70">
-                    <td colSpan={13} className="px-3 py-3">
-                      <div className="mb-2 text-xs font-semibold text-slate-600">Cost breakdown for {row.sof_label} · Cost variance = actual less estimated</div>
-                      <div className="monitor-sof-cost-details">
-                        {[
-                          ['Materials', row.materials],
-                          ['Labor', row.labor],
-                          ['Overhead', row.overhead],
-                          ['Other', row.other_cost],
-                        ].map(([label, value]) => <div key={label}>
-                          <span>{label}</span>
-                          <b>{monitorMoney(value)}</b>
-                        </div>)}
-                      </div>
-                    </td>
-                  </tr>}
+                  {isExpanded && <tr className="dashboard-expanded-row"><td colSpan={7}>
+                    <div className="monitor-sof-cost-details">
+                      {[['Materials',row.materials],['Labor',row.labor],['Overhead',row.overhead],['Other',row.other_cost]].map(([label,value]) => <div key={label}><span>{label}</span><b>{monitorMoney(value)}</b></div>)}
+                    </div>
+                  </td></tr>}
                 </React.Fragment>
               })}
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">Estimated and actual cost variance covers Materials, Labor, and Overhead only. Other costs remain visible in the expandable details and are excluded from this comparison.</p>
-        {filteredSofRows.length > 10 && !normalizedSearch && <button
-          type="button"
-          onClick={() => setShowAllSofs(value => !value)}
-          className="mt-3 text-xs font-semibold text-emerald-700 hover:text-emerald-900"
-        >
-          {showAllSofs ? 'Show top 10 SOFs' : 'Show all ' + number(filteredSofRows.length) + ' SOFs'}
+        {filteredSofRows.length > 10 && !normalizedSearch && <button type="button" onClick={() => setShowAllSofs(value => !value)} className="mt-3 text-xs font-semibold text-emerald-700 hover:text-emerald-900">
+          {showAllSofs ? 'Show top 10 SOFs' : 'Show all '+number(filteredSofRows.length)+' SOFs'}
         </button>}
       </> : <p className="monitor-empty">{normalizedSearch ? 'No matching SOFs found.' : 'No SOF records for this period.'}</p>}
     </section>
   </Shell>
 }
-
 function Metric({ label, value, note, tone }) {
   return <div className={`monitor-metric ${tone}`}><div className="monitor-metric-label">{label}</div><div className="monitor-metric-value">{value}</div><div className="monitor-metric-note">{note}</div></div>
 }
