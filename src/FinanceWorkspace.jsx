@@ -1665,6 +1665,8 @@ function SofBudgetWorkspace() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const PAGE_SIZE = 20
 
   useEffect(() => {
     if (years.length && !years.includes(year)) setYear(years[0])
@@ -1803,10 +1805,17 @@ function SofBudgetWorkspace() {
     })
   }, [reports, references, year, drafts])
 
+  useEffect(() => { setPage(0) }, [company, year, search])
+
   const visibleRows = rows.filter(row => {
     const query = search.trim().toLowerCase()
     return !query || (row.unassigned ? 'n/a unassigned' : 'sof ' + row.base).includes(query) || String(row.project || '').toLowerCase().includes(query)
   })
+
+  const pageCount = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE))
+  const pageRows = visibleRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  const firstRow = visibleRows.length ? page * PAGE_SIZE + 1 : 0
+  const lastRow = Math.min((page + 1) * PAGE_SIZE, visibleRows.length)
 
   const setField = (row, field, value) => {
     if (row.unassigned) return
@@ -1916,7 +1925,7 @@ function SofBudgetWorkspace() {
               <th>Total Estimated Cost</th><th>Actual Materials</th><th>Actual Labor</th>
               <th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th>
             </tr></thead>
-            <tbody>{visibleRows.map(row => <tr key={row.key}>
+            <tbody>{pageRows.map(row => <tr key={row.key}>
               <td className="sof-sheet-sof">{row.unassigned ? 'N/A' : 'SOF ' + (row.displayBase || row.base)}</td>
               <td>{progressInput(row)}</td>
               <td>{formatAmount(row.income)}</td>
@@ -1935,6 +1944,16 @@ function SofBudgetWorkspace() {
             </tr></tfoot>
           </table>
           {!visibleRows.length && <p className="sof-sheet-empty">No SOF records found for this selection.</p>}
+          {visibleRows.length > 0 && <div className="sof-sheet-pagination">
+            <span>Showing {firstRow.toLocaleString('en-PH')}–{lastRow.toLocaleString('en-PH')} of {visibleRows.length.toLocaleString('en-PH')} SOFs · 20 per page</span>
+            <div className="sof-sheet-page-actions">
+              <button type="button" onClick={() => setPage(0)} disabled={page === 0}>First</button>
+              <button type="button" onClick={() => setPage(value => Math.max(0,value - 1))} disabled={page === 0}>Previous</button>
+              <span>Page {page + 1} of {pageCount}</span>
+              <button type="button" onClick={() => setPage(value => Math.min(pageCount - 1,value + 1))} disabled={page + 1 >= pageCount}>Next</button>
+              <button type="button" onClick={() => setPage(pageCount - 1)} disabled={page + 1 >= pageCount}>Last</button>
+            </div>
+          </div>}
         </div>}
       </section>
       <p className="sof-sheet-note">Income and actual expenses come from imported QuickBooks data. Estimated costs and project progress are saved in Supabase. Cost variance = Total Estimated Cost − Total Actual Cost.</p>
