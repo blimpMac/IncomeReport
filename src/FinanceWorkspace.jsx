@@ -433,16 +433,19 @@ function MainDashboard() {
 
   const visibleReports = year === 'all' ? reports : reports.filter(row => row.month.startsWith(year))
   const annualTotal = month === '__year_total__'
-    ? visibleReports.reduce((total, row) => {
-        for (const key of ['revenue', 'total_cost', 'gross_profit', 'transaction_count']) {
-          total[key] = Number(total[key] || 0) + Number(row[key] || 0)
-        }
-        return total
-      }, { revenue: 0, total_cost: 0, gross_profit: 0, transaction_count: 0 })
+    ? (() => {
+        const totals = visibleReports.reduce((total, row) => {
+          for (const key of ['revenue', 'materials', 'labor', 'overhead', 'other_cost', 'transaction_count']) {
+            total[key] = Number(total[key] || 0) + Number(row[key] || 0)
+          }
+          return total
+        }, { revenue: 0, materials: 0, labor: 0, overhead: 0, other_cost: 0, transaction_count: 0 })
+        totals.total_cost = totals.materials + totals.labor + totals.overhead + totals.other_cost
+        totals.gross_profit = totals.revenue - totals.total_cost
+        totals.margin_pct = totals.revenue ? totals.gross_profit / totals.revenue * 100 : 0
+        return totals
+      })()
     : null
-  if (annualTotal) annualTotal.margin_pct = annualTotal.revenue
-    ? annualTotal.gross_profit / annualTotal.revenue * 100
-    : 0
 
   const selected = month === '__year_total__'
     ? (visibleReports.length ? annualTotal : null)
@@ -462,11 +465,14 @@ function MainDashboard() {
     const grouped = new Map()
 
     for (const row of source) {
-      const key = String(row.sof_key || row.sof_label || row.sof_base || 'UNASSIGNED')
+      const sofKey = String(row.sof_key || '').trim()
+      const sofBase = String(row.sof_base || '').trim()
+      const identity = sofKey || sofBase || 'UNASSIGNED'
+      const key = JSON.stringify([identity, sofBase])
       const current = grouped.get(key) || {
-        sof_key: key,
-        sof_base: row.sof_base || '',
-        sof_label: row.sof_label || (row.sof_base ? 'SOF ' + row.sof_base : 'Unassigned / no SOF'),
+        sof_key: sofKey || identity,
+        sof_base: sofBase,
+        sof_label: row.sof_label || (sofBase ? 'SOF ' + sofBase : 'Unassigned / no SOF'),
         transaction_count: 0,
         revenue: 0,
         materials: 0,
@@ -488,7 +494,7 @@ function MainDashboard() {
         row.margin_pct = row.revenue ? row.gross_profit / row.revenue * 100 : null
         return row
       })
-      .sort((a, b) => b.revenue - a.revenue)
+      .sort((a, b) => Math.abs(b.revenue) - Math.abs(a.revenue))
   }, [month, reports, year])
 
   useEffect(() => {
