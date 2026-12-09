@@ -1871,3 +1871,203 @@ html.dark #root .eworks-route-enter .finance-overview-category-item,
 html.dark #root .eworks-route-enter .finance-overview-segmented button {
   color:var(--eworks-ink,#e8f0f3);
 }
+
+
+/* Dashboard spacing and typography normalization: compact, consistent, no spacer gaps. */
+#root .eworks-route-enter .dashboard-heading {
+  min-width:0;
+  width:100%;
+  gap:12px;
+  padding:0;
+  margin:0 0 10px;
+}
+#root .eworks-route-enter .dashboard-heading > div:first-child { min-width:220px; }
+#root .eworks-route-enter .dashboard-heading h1 {
+  margin:0 0 3px;
+  font-size:clamp(23px,2vw,29px);
+  line-height:1.15;
+}
+#root .eworks-route-enter .dashboard-heading p:not(.monitor-eyebrow) {
+  margin:0;
+  line-height:1.35;
+}
+#root .eworks-route-enter .dashboard-filters {
+  min-width:0;
+  gap:6px;
+}
+#root .eworks-route-enter .dashboard-filters label {
+  min-width:105px;
+  font-size:9px;
+  line-height:1.2;
+}
+#root .eworks-route-enter .dashboard-filters select {
+  min-width:0;
+  min-height:34px;
+  height:34px;
+  padding:5px 8px;
+  font-size:11px;
+}
+#root .eworks-route-enter .dashboard-section-heading {
+  margin:0 0 8px;
+  gap:8px 12px;
+}
+#root .eworks-route-enter .dashboard-section-heading h2 { font-size:13px; }
+#root .eworks-route-enter .dashboard-section-heading p { margin-top:2px; font-size:9px; }
+#root .eworks-route-enter .dashboard-kpis {
+  gap:8px;
+  margin:0;
+}
+#root .eworks-route-enter .dashboard-kpis .monitor-metric {
+  min-height:94px;
+  padding:11px 12px;
+  border-radius:10px;
+}
+#root .eworks-route-enter .dashboard-kpis .monitor-metric-label {
+  font-size:8px;
+  letter-spacing:.065em;
+}
+#root .eworks-route-enter .dashboard-kpis .monitor-metric-value {
+  margin-top:7px;
+  font-size:clamp(15px,1.35vw,20px);
+  line-height:1.15;
+}
+#root .eworks-route-enter .dashboard-kpis .monitor-metric-note {
+  margin-top:4px;
+  font-size:8px;
+  line-height:1.25;
+}
+#root .eworks-route-enter .finance-overview-grid.dashboard-charts {
+  gap:10px;
+  margin:10px 0;
+}
+#root .eworks-route-enter .finance-overview-card {
+  padding:14px;
+  border-radius:12px;
+}
+#root .eworks-route-enter .finance-overview-heading {
+  gap:7px 10px;
+  margin-bottom:8px;
+}
+#root .eworks-route-enter .finance-overview-heading h2 {
+  font-size:13px;
+  line-height:1.2;
+}
+#root .eworks-route-enter .finance-overview-heading p {
+  margin-top:3px;
+  font-size:9px;
+  line-height:1.3;
+}
+#root .eworks-route-enter .finance-overview-legend { gap:5px; }
+#root .eworks-route-enter .finance-overview-legend button {
+  padding:3px 6px;
+  font-size:9px;
+}
+#root .eworks-route-enter .finance-overview-donut-row {
+  grid-template-columns:138px minmax(0,1fr);
+  gap:10px;
+}
+#root .eworks-route-enter .finance-overview-donut {
+  width:132px;
+  height:132px;
+}
+#root .eworks-route-enter .finance-overview-category-list {
+  gap:5px;
+  max-height:230px;
+}
+#root .eworks-route-enter .finance-overview-category-item {
+  padding:3px 5px;
+  gap:4px 7px;
+}
+#root .eworks-route-enter .finance-overview-category-copy strong { font-size:10px; }
+#root .eworks-route-enter .finance-overview-category-copy small { font-size:8px; }
+#root .eworks-route-enter .finance-overview-category-value b { font-size:9px; }
+#root .eworks-route-enter .finance-overview-category-value small { font-size:8px; }
+#root .eworks-route-enter .dashboard-insight-grid {
+  gap:10px;
+  margin:10px 0;
+}
+#root .eworks-route-enter .dashboard-insight-card {
+  padding:13px;
+  border-radius:11px;
+}
+#root .eworks-route-enter .dashboard-card-heading { margin-bottom:9px; gap:8px; }
+#root .eworks-route-enter .dashboard-card-heading h2 { font-size:12px; }
+#root .eworks-route-enter .dashboard-card-heading p { margin-top:2px; font-size:9px; }
+#root .eworks-route-enter .dashboard-card-count { padding:3px 7px; font-size:8px; }
+#root .eworks-route-enter .dashboard-progress-summary {
+  gap:6px;
+  margin-bottom:9px;
+}
+#root .eworks-route-enter .dashboard-progress-summary > div {
+  gap:2px;
+  padding:7px 8px;
+  border-radius:7px;
+}
+#root .eworks-route-enter .dashboard-progress-summary strong { font-size:16px; }
+#root .eworks-route-enter .dashboard-progress-summary span { font-size:8px; }
+#root .eworks-route-enter .dashboard-progress-list,
+#root .eworks-route-enter .dashboard-cost-list { gap:8px; }
+#root .eworks-route-enter .dashboard-progress-copy,
+#root .eworks-route-enter .dashboard-cost-copy {
+  margin-bottom:3px;
+  font-size:9px;
+}
+#root .eworks-route-enter .dashboard-progress-copy b,
+#root .eworks-route-enter .dashboard-cost-copy b { font-size:9px; }
+#root .eworks-route-enter .dashboard-progress-track,
+#root .eworks-route-enter .dashboard-cost-track { height:6px; }
+#root .eworks-route-enter .dashboard-progress-row small { margin-top:2px; font-size:8px; }
+#root .eworks-route-enter .dashboard-cost-copy i {
+  width:17px; height:17px; flex-basis:17px; font-size:8px;
+}
+#root .eworks-route-enter .dashboard-sof-panel {
+  margin:0 !important;
+  padding:13px !important;
+  border-radius:11px !important;
+}
+#root .eworks-route-enter .dashboard-sof-panel > div:first-child { margin-bottom:8px !important; }
+#root .eworks-route-enter .dashboard-sof-panel h2 { font-size:12px !important; }
+#root .eworks-route-enter .dashboard-sof-panel p { margin-top:2px !important; font-size:9px !important; }
+#root .eworks-route-enter .dashboard-sof-panel .monitor-sof-search {
+  height:32px;
+  padding:5px 9px;
+  font-size:10px;
+}
+#root .eworks-route-enter .dashboard-sof-panel .mb-2 { margin-bottom:5px !important; font-size:9px; }
+#root .eworks-route-enter table.dashboard-sof-table thead th {
+  padding:8px 9px;
+  font-size:8px;
+}
+#root .eworks-route-enter table.dashboard-sof-table tbody td {
+  padding:8px 9px;
+  font-size:10px;
+}
+#root .eworks-route-enter .dashboard-cost-detail-button {
+  padding:4px 7px;
+  font-size:9px;
+}
+#root .eworks-route-enter .dashboard-expanded-row .monitor-sof-cost-details > div {
+  padding:7px 8px;
+}
+#root .eworks-route-enter .dashboard-action-link {
+  min-height:29px;
+  padding:4px 8px;
+  font-size:9px;
+}
+#root .eworks-route-enter .dashboard-progress-list > .monitor-empty,
+#root .eworks-route-enter .dashboard-cost-list > .monitor-empty {
+  margin:0;
+}
+@media (max-width:1200px) {
+  #root .eworks-route-enter .dashboard-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:900px) {
+  #root .eworks-route-enter .dashboard-heading { align-items:flex-start; }
+  #root .eworks-route-enter .dashboard-filters { width:100%; }
+}
+@media (max-width:620px) {
+  #root .eworks-route-enter .dashboard-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #root .eworks-route-enter .dashboard-kpis .monitor-metric { min-height:88px; padding:9px; }
+  #root .eworks-route-enter .finance-overview-donut-row { grid-template-columns:105px minmax(0,1fr); gap:8px; }
+  #root .eworks-route-enter .finance-overview-donut { width:100px; height:100px; }
+}
