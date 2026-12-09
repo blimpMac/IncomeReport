@@ -1651,136 +1651,292 @@ function TransactionDetails() {
 }
 
 
-const SOF_BUDGET_DRAFT_KEY = 'eworks-sof-budget-drafts-v1'
-
 function SofBudgetWorkspace() {
   const [company, setCompany] = useState('Greenlight Power Inc.')
   const { months, error: monthsError, loading: monthsLoading } = useMonths(company)
-  const years = [...new Set(months.map(value => value.slice(0,4)))]
+  const years = [...new Set(months.map(value => value.slice(0,4)))].sort((a,b) => b.localeCompare(a))
   const [year, setYear] = useState('')
-  const [month, setMonth] = useState('')
-  const [category, setCategory] = useState('all')
   const [reports, setReports] = useState([])
+  const [references, setReferences] = useState([])
+  const [saved, setSaved] = useState({})
+  const [drafts, setDrafts] = useState({})
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
   const [search, setSearch] = useState('')
-  const [drafts, setDrafts] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(SOF_BUDGET_DRAFT_KEY) || '{}') } catch { return {} }
-  })
-  const [savedAt, setSavedAt] = useState('')
 
   useEffect(() => {
     if (years.length && !years.includes(year)) setYear(years[0])
     if (!years.length) setYear('')
   }, [months.join('|')])
 
-  const yearMonths = year ? months.filter(value => value.startsWith(year)) : months
-  useEffect(() => {
-    if (!yearMonths.includes(month)) setMonth(yearMonths[0] || '')
-  }, [year, months.join('|')])
-
   useEffect(() => {
     let active = true
-    if (!yearMonths.length) { setReports([]); setLoading(false); return () => { active = false } }
-    setLoading(true); setError('')
     const load = async () => {
+      setLoading(true)
+      setError('')
+      setMessage('')
+      try {
+        const [referenceResult, estimateResult] = await Promise.all([
+          supabase.from('income_reference_projects')
+            .select('sof_number,sof_key,sof_base,project_name')
+            .limit(5000),
+          supabase.from('income_sof_cost_estimates')
+            .select('sof_base,progress_pct,estimated_materials,estimated_labor,estimated_overhead')
+            .eq('company', company)
+            .limit(5000),
+        ])
+        if (referenceResult.error) throw referenceResult.error
+        if (estimateResult.error) throw estimateResult.error
+        if (!active) return
+        setReferences(referenceResult.data || [])
+        const next = {}
+        for (const row of estimateResult.data || []) {
+          next[String(row.sof_base)] = {
+            progress: String(row.progress_pct ?? ''),
+            materials: String(row.estimated_materials ?? ''),
+            labor: String(row.estimated_labor ?? ''),
+            overhead: String(row.estimated_overhead ?? ''),
+          }
+        }
+        setSaved(next)
+        setDrafts(next)
+      } catch (e) {
+        if (active) setError(e?.message || 'Unable to load saved SOF estimates.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    load()
+    return () => { active = false }
+  }, [company])
+
+  const yearMonths = year ? months.filter(value => value.startsWith(year)) : months
+  useEffect(() => {
+    let active = true
+    const loadActuals = async () => {
+      if (!yearMonths.length) {
+        setReports([])
+        setLoading(false)
+        return
+      }
+      setLoading(true)
+      setError('')
       try {
         const next = []
         for (const m of [...yearMonths].reverse()) {
           const { data, error: rpcError } = await supabase.rpc('income_financial_monitor_month', {
-            p_month: m + '-01', p_company: company, p_category: category,
+            p_month: m + '-01', p_company: company, p_category: 'all',
           })
-          if (!active) return
           if (rpcError) throw rpcError
-          next.push({ month:m, ...(data?.report || {}), sof_rows:data?.sof_rows || [] })
+          next.push({ month:m, sof_rows:data?.sof_rows || [] })
         }
         if (active) setReports(next)
-      } catch (e) { if (active) setError(e?.message || 'Unable to load SOF actuals.') }
-      finally { if (active) setLoading(false) }
-    }
-    load()
-    return () => { active = false }
-  }, [company, yearMonths.join('|'), category])
-
-  const selectedRows = useMemo(() => {
-    const groups = new Map()
-    for (const report of reports.filter(row => row.month.startsWith(year))) {
-      for (const row of report.sof_rows || []) {
-        const identity = String(row.sof_key || row.sof_base || 'UNASSIGNED').trim()
-        const key = JSON.stringify([identity, String(row.sof_base || '').trim()])
-        const item = groups.get(key) || {
-          sof_key: identity, sof_base: row.sof_base || '', sof_label: row.sof_label || 'Unassigned',
-          revenue:0, materials:0, labor:0, overhead:0, other_cost:0, transaction_count:0,
-        }
-        for (const field of ['revenue','materials','labor','overhead','other_cost','transaction_count']) item[field] += Number(row[field] || 0)
-        groups.set(key,item)
+      } catch (e) {
+        if (active) setError(e?.message || 'Unable to load QuickBooks actuals.')
+      } finally {
+        if (active) setLoading(false)
       }
     }
-    return [...groups.values()].sort((a,b) => String(a.sof_base).localeCompare(String(b.sof_base),undefined,{numeric:true}) || a.sof_key.localeCompare(b.sof_key))
-  }, [reports,year])
+    loadActuals()
+    return () => { active = false }
+  }, [company, yearMonths.join('|')])
 
-  const visibleRows = selectedRows.filter(row => (row.sof_base + ' ' + row.sof_key + ' ' + row.sof_label).toLowerCase().includes(search.toLowerCase()))
-  const updateDraft = (row, field, value) => {
-    const key = company + '::' + row.sof_key
-    setDrafts(current => {
-      const next = {...current, [key]: {...(current[key] || {}), [field]: value}}
-      try { localStorage.setItem(SOF_BUDGET_DRAFT_KEY, JSON.stringify(next)); setSavedAt(new Date().toLocaleTimeString('en-PH')) }
-      catch { setError('Unable to save local budget inputs in this browser.') }
-      return next
+  const rows = useMemo(() => {
+    const groups = new Map()
+    for (const report of reports.filter(item => !year || item.month.startsWith(year))) {
+      for (const row of report.sof_rows || []) {
+        const rawBase = String(row.sof_base || '').trim()
+        const baseMatch = rawBase.match(/\d+/)
+        const base = baseMatch ? String(Number(baseMatch[0])) : ''
+        const unassigned = !base || String(row.sof_key || '').toUpperCase() === 'UNASSIGNED'
+        const key = unassigned ? 'UNASSIGNED' : base
+        const current = groups.get(key) || {
+          key, base, unassigned, project: '', income:0, materials:0, labor:0, overhead:0,
+        }
+        current.income += Number(row.revenue || 0)
+        current.materials += Number(row.materials || 0)
+        current.labor += Number(row.labor || 0)
+        current.overhead += Number(row.overhead || 0)
+        groups.set(key,current)
+      }
+    }
+
+    for (const ref of references) {
+      const raw = String(ref.sof_base || ref.sof_key || ref.sof_number || '').trim()
+      const match = raw.match(/\d+/)
+      if (!match) continue
+      const base = String(Number(match[0]))
+      const current = groups.get(base) || {
+        key:base, base, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
+      }
+      if (!current.project && ref.project_name) current.project = ref.project_name
+      groups.set(base,current)
+    }
+
+    return [...groups.values()].sort((a,b) => {
+      if (a.unassigned) return 1
+      if (b.unassigned) return -1
+      return Number(a.base)-Number(b.base)
+    }).map(row => {
+      const estimate = drafts[row.key] || {}
+      const estimatedMaterials = row.unassigned ? null : Number(estimate.materials || 0)
+      const estimatedLabor = row.unassigned ? null : Number(estimate.labor || 0)
+      const estimatedOverhead = row.unassigned ? null : Number(estimate.overhead || 0)
+      const estimatedTotal = row.unassigned ? null : estimatedMaterials + estimatedLabor + estimatedOverhead
+      const actualTotal = row.materials + row.labor + row.overhead
+      return {
+        ...row,
+        progress: row.unassigned ? null : estimate.progress,
+        estimatedMaterials, estimatedLabor, estimatedOverhead,
+        estimatedTotal, actualTotal,
+        variance: row.unassigned ? null : estimatedTotal - actualTotal,
+      }
     })
+  }, [reports, references, year, drafts])
+
+  const visibleRows = rows.filter(row => {
+    const query = search.trim().toLowerCase()
+    return !query || (row.unassigned ? 'n/a unassigned' : 'sof ' + row.base).includes(query) || String(row.project || '').toLowerCase().includes(query)
+  })
+
+  const setField = (row, field, value) => {
+    if (row.unassigned) return
+    setDrafts(current => ({ ...current, [row.key]: { ...(current[row.key] || {}), [field]: value } }))
   }
-  const getDraft = (row, field) => drafts[company + '::' + row.sof_key]?.[field] ?? ''
-  const total = (row, a, b, c) => Number(getDraft(row,a) || 0)+Number(getDraft(row,b) || 0)+Number(getDraft(row,c) || 0)
-  const input = (row, field, label) => <input aria-label={label} type="number" min="0" step="0.01" value={getDraft(row,field)} onChange={e => updateDraft(row,field,e.target.value)} placeholder="Enter amount" className="sof-budget-input" />
+
+  const defaultDraft = { progress:'', materials:'', labor:'', overhead:'' }
+  const isDirty = Object.keys(drafts).some(key => {
+    const current = drafts[key] || defaultDraft
+    const previous = saved[key] || defaultDraft
+    return ['progress','materials','labor','overhead'].some(field => String(current[field] ?? '') !== String(previous[field] ?? ''))
+  })
+
+  const save = async () => {
+    const changed = [...new Set([...Object.keys(drafts), ...Object.keys(saved)])].filter(key => {
+      const current = drafts[key] || defaultDraft
+      const previous = saved[key] || defaultDraft
+      return ['progress','materials','labor','overhead'].some(field => String(current[field] ?? '') !== String(previous[field] ?? ''))
+    })
+    if (!changed.length) return
+    setSaving(true); setError(''); setMessage('')
+    const payload = changed.map(base => {
+      const row = drafts[base] || defaultDraft
+      return {
+        company,
+        sof_base:base,
+        progress_pct:Math.min(100,Math.max(0,Number(row.progress || 0))),
+        estimated_materials:Math.max(0,Number(row.materials || 0)),
+        estimated_labor:Math.max(0,Number(row.labor || 0)),
+        estimated_overhead:Math.max(0,Number(row.overhead || 0)),
+      }
+    })
+    const { error: saveError } = await supabase.from('income_sof_cost_estimates')
+      .upsert(payload, { onConflict:'company,sof_base' })
+    if (saveError) setError(saveError.message)
+    else {
+      const next = { ...saved }
+      for (const row of payload) next[row.sof_base] = {
+        progress:String(row.progress_pct), materials:String(row.estimated_materials),
+        labor:String(row.estimated_labor), overhead:String(row.estimated_overhead),
+      }
+      setSaved(next)
+      setDrafts(current => ({ ...current, ...next }))
+      setMessage(changed.length + ' SOF estimate(s) saved.')
+    }
+    setSaving(false)
+  }
+
+  const formatAmount = value => value == null ? 'N/A' : Number(value).toLocaleString('en-PH', { minimumFractionDigits:2, maximumFractionDigits:2 })
+  const moneyInput = (row, field, label) => <input
+    aria-label={label}
+    type="number" min="0" step="0.01"
+    value={drafts[row.key]?.[field] ?? ''}
+    onChange={e => setField(row,field,e.target.value)}
+    className="sof-sheet-input"
+  />
+  const progressInput = row => row.unassigned
+    ? <span className="sof-sheet-na">N/A</span>
+    : <div className="sof-sheet-progress"><input aria-label={'Project progress for SOF '+row.base}
+        type="number" min="0" max="100" step="1"
+        value={drafts[row.key]?.progress ?? ''}
+        onChange={e => setField(row,'progress',e.target.value)}
+        className="sof-sheet-progress-input" /><span>%</span></div>
+
+  const totalIncome = visibleRows.reduce((sum,row) => sum + row.income,0)
+  const totalEstimated = visibleRows.reduce((sum,row) => sum + (row.estimatedTotal || 0),0)
+  const totalActual = visibleRows.reduce((sum,row) => sum + row.actualTotal,0)
+  const totalVariance = visibleRows.reduce((sum,row) => sum + (row.variance || 0),0)
 
   return <Shell>
-    <div className="monitor-heading">
-      <div><h1>Per-SOF budget tracker</h1><p>Editable estimates and progress alongside actual QuickBooks costs.</p></div>
-      <div className="monitor-period">
-        <label>Company<select value={company} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
-        <label>Year<select value={year} onChange={e => setYear(e.target.value)}>{years.map(value => <option key={value}>{value}</option>)}</select></label>
-        <label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option value="all">All categories</option><option value="Eworks">Eworks</option><option value="Supply">Supply</option><option value="Service">Service</option><option value="Civil">Civil</option></select></label>
+    <div className="sof-sheet-page">
+      <div className="sof-sheet-toolbar">
+        <div>
+          <h1>Per-SOF Budget Tracker</h1>
+          <p>Estimated costs and progress compared with QuickBooks income and actual expenses.</p>
+        </div>
+        <div className="sof-sheet-controls">
+          <label>Company<select value={company} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
+          <label>Year<select value={year} onChange={e => setYear(e.target.value)}><option value="">All years</option>{years.map(value => <option key={value}>{value}</option>)}</select></label>
+          <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF…" aria-label="Search SOF" />
+          <button type="button" className="sof-sheet-save" onClick={save} disabled={!isDirty || saving}>{saving ? 'Saving…' : 'Save estimates'}</button>
+        </div>
       </div>
+      {message && <div className="sof-sheet-message">{message}</div>}
+      {(error || monthsError) && <div className="sof-sheet-error" role="alert">{error || monthsError}</div>}
+      <section className="sof-sheet-panel">
+        <div className="sof-sheet-panel-heading">
+          <div><h2>SOF Cost Monitoring</h2><p>{year || 'All years'} · {number(visibleRows.length)} rows</p></div>
+          <div className="sof-sheet-totals">
+            <span>Income <b>{formatAmount(totalIncome)}</b></span>
+            <span>Estimated <b>{formatAmount(totalEstimated)}</b></span>
+            <span>Actual <b>{formatAmount(totalActual)}</b></span>
+            <span>Variance <b>{formatAmount(totalVariance)}</b></span>
+          </div>
+        </div>
+        {loading || monthsLoading ? <p className="sof-sheet-loading">Loading SOF actuals…</p> : <div className="sof-sheet-scroll">
+          <table className="sof-budget-table sof-budget-sheet">
+            <colgroup>
+              <col className="sof-col-number"/><col className="sof-col-progress"/><col className="sof-col-income"/>
+              <col className="sof-col-estimate"/><col className="sof-col-estimate"/><col className="sof-col-estimate"/>
+              <col className="sof-col-total"/><col className="sof-col-actual"/><col className="sof-col-actual"/>
+              <col className="sof-col-actual"/><col className="sof-col-total"/><col className="sof-col-variance"/>
+            </colgroup>
+            <thead><tr>
+              <th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th>
+              <th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th>
+              <th>Total Estimated Cost</th><th>Actual Materials</th><th>Actual Labor</th>
+              <th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th>
+            </tr></thead>
+            <tbody>{visibleRows.map(row => <tr key={row.key}>
+              <td className="sof-sheet-sof">{row.unassigned ? 'N/A' : 'SOF ' + row.base}</td>
+              <td>{progressInput(row)}</td>
+              <td>{formatAmount(row.income)}</td>
+              <td>{row.unassigned ? <span className="sof-sheet-na">N/A</span> : moneyInput(row,'materials','Estimated materials for SOF '+row.base)}</td>
+              <td>{row.unassigned ? <span className="sof-sheet-na">N/A</span> : moneyInput(row,'labor','Estimated labor for SOF '+row.base)}</td>
+              <td>{row.unassigned ? <span className="sof-sheet-na">N/A</span> : moneyInput(row,'overhead','Estimated overhead for SOF '+row.base)}</td>
+              <td className="sof-sheet-total">{formatAmount(row.estimatedTotal)}</td>
+              <td>{formatAmount(row.materials)}</td><td>{formatAmount(row.labor)}</td><td>{formatAmount(row.overhead)}</td>
+              <td className="sof-sheet-total">{formatAmount(row.actualTotal)}</td>
+              <td className={'sof-sheet-variance' + (row.variance == null ? '' : row.variance < 0 ? ' is-negative' : row.variance > 0 ? ' is-positive' : '')}>{formatAmount(row.variance)}</td>
+            </tr>)}</tbody>
+            <tfoot><tr>
+              <td colSpan="2">TOTAL</td><td>{formatAmount(totalIncome)}</td>
+              <td colSpan="3"></td><td>{formatAmount(totalEstimated)}</td>
+              <td colSpan="3"></td><td>{formatAmount(totalActual)}</td><td>{formatAmount(totalVariance)}</td>
+            </tr></tfoot>
+          </table>
+          {!visibleRows.length && <p className="sof-sheet-empty">No SOF records found for this selection.</p>}
+        </div>}
+      </section>
+      <p className="sof-sheet-note">Income and actual expenses come from imported QuickBooks data. Estimated costs and project progress are saved in Supabase. Cost variance = Total Estimated Cost − Total Actual Cost.</p>
     </div>
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs text-slate-500">Estimated costs and progress are editable. Inputs are saved in this browser only (not synced to other users/devices).</p>
-      <span className="text-xs text-slate-500">{savedAt ? 'Saved locally at ' + savedAt : 'Local draft autosave enabled'}</span>
-    </div>
-    {(error || monthsError) && <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error || monthsError}</div>}
-    <section className="monitor-sof-panel rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-        <div><h2 className="font-semibold text-slate-900">SOF budget and actuals</h2><p className="mt-1 text-xs text-slate-500">{year || 'Selected year'} · {number(visibleRows.length)} SOFs</p></div>
-        <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF / project" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm sm:w-64"/>
-      </div>
-      {loading || monthsLoading ? <p className="monitor-empty">Loading SOF actuals…</p> : <div className="overflow-x-auto">
-        <table className="sof-budget-table min-w-[1900px] w-full text-left">
-          <thead><tr><th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th><th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th><th>Total Estimated Cost</th><th>Actual Materials</th><th>Actual Labor</th><th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th></tr></thead>
-          <tbody>{visibleRows.map(row => {
-            const est = total(row,'materials','labor','overhead')
-            const actual = Number(row.materials||0)+Number(row.labor||0)+Number(row.overhead||0)
-            const variance = actual-est
-            return <tr key={row.sof_key}>
-              <td><b>{row.sof_base ? 'SOF '+row.sof_base : row.sof_label}</b><small>{row.sof_key !== row.sof_base ? row.sof_key : ''}</small></td>
-              <td><div className="sof-budget-edit"><input type="number" min="0" max="100" step="0.1" value={getDraft(row,'progress')} onChange={e => updateDraft(row,'progress',e.target.value)} placeholder="%" aria-label={'Project progress for '+row.sof_key}/><span>%</span></div></td>
-              <td>{monitorMoney(row.revenue)}</td>
-              <td>{input(row,'materials','Estimated materials for '+row.sof_key)}</td>
-              <td>{input(row,'labor','Estimated labor for '+row.sof_key)}</td>
-              <td>{input(row,'overhead','Estimated overhead for '+row.sof_key)}</td>
-              <td className="font-semibold">{monitorMoney(est)}</td>
-              <td>{monitorMoney(row.materials)}</td><td>{monitorMoney(row.labor)}</td><td>{monitorMoney(row.overhead)}</td>
-              <td className="font-semibold">{monitorMoney(actual)}</td>
-              <td className={variance>0?'text-rose-600 font-semibold':variance<0?'text-emerald-700 font-semibold':'font-semibold'}>{monitorMoney(variance)}</td>
-            </tr>
-          })}</tbody>
-        </table>
-        {!visibleRows.length && <p className="p-8 text-center text-sm text-slate-500">No SOF records found for this selection.</p>}
-      </div>}
-    </section>
   </Shell>
 }
 
 export default function FinanceWorkspace() {
-  const page = (location.hash || '#/dashboard').replace(/^#\/?/, '')
+  const page = (location.hash || '#/dashboard').replace(/^#\\/?/, '')
   if (page === 'sofbudget') return <SofBudgetWorkspace />
   if (page === 'projects') return <ProjectAnalysis />
   if (page === 'transactions') return <TransactionDetails />
