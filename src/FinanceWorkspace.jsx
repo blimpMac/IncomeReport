@@ -49,6 +49,7 @@ function compactChartMoney(value) {
 function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
   const [hoveredIndex, setHoveredIndex] = useState(-1)
   const [tooltipLeft, setTooltipLeft] = useState(0)
+  const [visibleSeries, setVisibleSeries] = useState({ income:true, expenses:true, net:true })
   const shellRef = useRef(null)
   const data = rows || []
   const width = Math.max(720, data.length * 62 + 80)
@@ -112,14 +113,20 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
         <h2>Monthly income vs expenses</h2>
         <p>Revenue, delivery costs, and gross profit · {yearLabel}</p>
       </div>
-      <div className="finance-overview-legend" aria-label="Chart legend">
-        <span><i className="income" />Income</span>
-        <span><i className="expenses" />Expenses</span>
-        <span><i className="net" />Net</span>
+      <div className="finance-overview-legend" role="group" aria-label="Toggle chart series">
+        {[
+          ['income','Income'],['expenses','Expenses'],['net','Net profit'],
+        ].map(([key,label]) => <button type="button" key={key}
+          className={!visibleSeries[key] ? 'is-muted' : ''}
+          aria-pressed={visibleSeries[key]}
+          onClick={() => setVisibleSeries(current => ({...current,[key]:!current[key]}))}>
+          <i className={key} />{label}
+        </button>)}
       </div>
     </div>
     {loading ? <p className="monitor-empty">Loading monthly totals…</p> : data.length ? <div className="finance-overview-chart-shell" ref={shellRef}>
       <div className="finance-overview-chart-scroll">
+        <div className="finance-overview-axis-title">Amount (PHP)</div>
         <svg
           className="finance-overview-trend-svg"
           width={width}
@@ -176,7 +183,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               onBlur={() => setHoveredIndex(-1)}
             >
               <title>{monthName(row.month)} · Income {monitorMoney(revenue)} · Expenses {monitorMoney(expenses)} · Net {monitorMoney(net)}</title>
-              {revenueHeight > 0 && <rect
+              {visibleSeries.income && revenueHeight > 0 && <rect
                 x={cx - barWidth - 2}
                 y={revenueTop}
                 width={barWidth}
@@ -184,7 +191,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
                 rx="3"
                 fill={revenue < 0 ? '#bd6670' : '#16876f'}
               />}
-              {expenseHeight > 0 && <rect
+              {visibleSeries.expenses && expenseHeight > 0 && <rect
                 x={cx + 2}
                 y={expenseTop}
                 width={barWidth}
@@ -196,7 +203,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               {showYear && <text className="finance-overview-year-label" x={cx} y={height - 5} textAnchor="middle">{yearText}</text>}
             </g>
           })}
-          {data.length > 1 && <polyline
+          {visibleSeries.net && data.length > 1 && <polyline
             points={netPoints}
             fill="none"
             stroke="var(--finance-ink)"
@@ -204,7 +211,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
             strokeLinejoin="round"
             strokeLinecap="round"
           />}
-          {data.map((row, index) => {
+          {visibleSeries.net && data.map((row, index) => {
             const cx = left + groupWidth * (index + 0.5)
             const net = Number(row.gross_profit || 0)
             return <circle
@@ -219,6 +226,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
             />
           })}
         </svg>
+        <div className="finance-overview-axis-footer">Reporting month</div>
       </div>
       {hoveredIndex >= 0 && data[hoveredIndex] && <div className="finance-overview-tooltip" style={{ left: tooltipLeft + 'px' }}>
         <b>{monthName(data[hoveredIndex].month)}</b>
@@ -231,6 +239,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
 }
 
 function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel }) {
+  const [activeSlice, setActiveSlice] = useState('')
   const positiveRows = (rows || []).filter(row => Number(row.value || 0) > 0)
   const total = positiveRows.reduce((sum, row) => sum + Number(row.value || 0), 0)
   let cumulative = 0
@@ -269,13 +278,16 @@ function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel 
             r="15.9155"
             fill="none"
             stroke={slice.color}
-            strokeWidth="6"
+            strokeWidth={activeSlice === slice.key ? '8' : '6'}
             pathLength="100"
             strokeDasharray={slice.dash + ' ' + (100 - slice.dash)}
             strokeDashoffset={slice.offset}
+            opacity={!activeSlice || activeSlice === slice.key ? 1 : .35}
+            onPointerEnter={() => setActiveSlice(slice.key)}
+            onPointerLeave={() => setActiveSlice('')}
           />)}
-          <text className="finance-overview-donut-total" x="21" y="20.5" textAnchor="middle">{compactChartMoney(total)}</text>
-          <text className="finance-overview-donut-caption" x="21" y="26" textAnchor="middle">{mode === 'revenue' ? 'INCOME' : 'COSTS'}</text>
+          <text className="finance-overview-donut-total" x="21" y="20.5" textAnchor="middle">{activeSlice ? compactChartMoney(positiveRows.find(row => row.key === activeSlice)?.value) : compactChartMoney(total)}</text>
+          <text className="finance-overview-donut-caption" x="21" y="26" textAnchor="middle">{activeSlice ? (positiveRows.find(row => row.key === activeSlice)?.label || 'SELECTED').slice(0,11).toUpperCase() : mode === 'revenue' ? 'INCOME' : 'COSTS'}</text>
         </svg>
       </div>
       <div className="finance-overview-category-list">
@@ -283,17 +295,20 @@ function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel 
           const value = Number(row.value || 0)
           const percentage = value > 0 && total ? (value / total * 100).toFixed(0) + '%' : value < 0 ? 'Credit' : '0%'
           const color = value < 0 ? '#bd6670' : OVERVIEW_CHART_COLORS[index % OVERVIEW_CHART_COLORS.length]
-          return <div className="finance-overview-category-item" key={row.key || row.label}>
+          return <button type="button" className={'finance-overview-category-item' + (activeSlice === row.key ? ' is-active' : '')}
+            key={row.key || row.label} aria-pressed={activeSlice === row.key}
+            onPointerEnter={() => setActiveSlice(row.key)} onPointerLeave={() => setActiveSlice('')}
+            onFocus={() => setActiveSlice(row.key)} onBlur={() => setActiveSlice('')}>
             <i className="finance-overview-category-swatch" style={{ backgroundColor: color }} />
-            <div className="finance-overview-category-copy">
+            <span className="finance-overview-category-copy">
               <strong title={row.label}>{row.label}</strong>
               {row.detail && <small>{row.detail}</small>}
-            </div>
-            <div className="finance-overview-category-value">
+            </span>
+            <span className="finance-overview-category-value">
               <b>{percentage}</b>
               <small>{monitorMoney(value)}</small>
-            </div>
-          </div>
+            </span>
+          </button>
         }) : <p className="monitor-empty">No {mode === 'revenue' ? 'income' : 'expense'} categories for this period.</p>}
       </div>
     </div>}
