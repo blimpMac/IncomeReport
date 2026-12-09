@@ -1753,7 +1753,7 @@ function SofBudgetWorkspace() {
         const unassigned = !base || String(row.sof_key || '').toUpperCase() === 'UNASSIGNED'
         const key = unassigned ? 'UNASSIGNED' : base
         const current = groups.get(key) || {
-          key, base, unassigned, project: '', income:0, materials:0, labor:0, overhead:0,
+          key, base, displayBase:baseMatch?.[0] || base, unassigned, project: '', income:0, materials:0, labor:0, overhead:0,
         }
         current.income += Number(row.revenue || 0)
         current.materials += Number(row.materials || 0)
@@ -1769,7 +1769,7 @@ function SofBudgetWorkspace() {
       if (!match) continue
       const base = String(Number(match[0]))
       const current = groups.get(base) || {
-        key:base, base, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
+        key:base, base, displayBase:raw, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
       }
       if (!current.project && ref.project_name) current.project = ref.project_name
       groups.set(base,current)
@@ -1778,7 +1778,7 @@ function SofBudgetWorkspace() {
     for (const base of Object.keys(drafts)) {
       if (!/^\\d+$/.test(base)) continue
       if (!groups.has(base)) groups.set(base, {
-        key:base, base, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
+        key:base, base, displayBase:base, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
       })
     }
 
@@ -1917,7 +1917,7 @@ function SofBudgetWorkspace() {
               <th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th>
             </tr></thead>
             <tbody>{visibleRows.map(row => <tr key={row.key}>
-              <td className="sof-sheet-sof">{row.unassigned ? 'N/A' : 'SOF ' + row.base}</td>
+              <td className="sof-sheet-sof">{row.unassigned ? 'N/A' : 'SOF ' + (row.displayBase || row.base)}</td>
               <td>{progressInput(row)}</td>
               <td>{formatAmount(row.income)}</td>
               <td>{row.unassigned ? <span className="sof-sheet-na">N/A</span> : moneyInput(row,'materials','Estimated materials for SOF '+row.base)}</td>
