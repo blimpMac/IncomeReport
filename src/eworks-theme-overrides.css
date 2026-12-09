@@ -1546,3 +1546,51 @@ html.dark #root .eworks-route-enter .sof-budget-table td:first-child { backgroun
   #root .eworks-route-enter .sof-sheet-controls input[type="search"] { flex:1 1 100%; }
   #root .eworks-route-enter .sof-sheet-totals { gap:6px 12px; }
 }
+
+
+#root .eworks-route-enter .sof-sheet-pagination {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px 16px;
+  border-top:1px solid var(--eworks-line,#dce6e9);
+  background:var(--eworks-surface,#fff);
+  padding:10px 12px;
+  color:var(--eworks-muted,#71828d);
+  font-size:11px;
+}
+#root .eworks-route-enter .sof-sheet-page-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:5px;
+}
+#root .eworks-route-enter .sof-sheet-page-actions button {
+  min-height:29px;
+  border:1px solid var(--eworks-line,#dce6e9);
+  border-radius:7px;
+  background:var(--eworks-surface,#fff);
+  padding:4px 9px;
+  color:var(--eworks-ink,#173243);
+  font-size:11px;
+  font-weight:650;
+}
+#root .eworks-route-enter .sof-sheet-page-actions button:hover:not(:disabled) {
+  border-color:var(--eworks-teal,#0d987b);
+  background:color-mix(in srgb,var(--eworks-teal,#0d987b) 8%,var(--eworks-surface,#fff));
+}
+#root .eworks-route-enter .sof-sheet-page-actions button:disabled {
+  cursor:not-allowed;
+  opacity:.4;
+}
+#root .eworks-route-enter .sof-sheet-page-actions span {
+  padding:0 5px;
+  color:var(--eworks-muted,#71828d);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+@media (max-width:560px) {
+  #root .eworks-route-enter .sof-sheet-pagination { align-items:flex-start; }
+  #root .eworks-route-enter .sof-sheet-page-actions { width:100%; justify-content:space-between; }
+}
