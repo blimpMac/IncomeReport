@@ -1776,7 +1776,7 @@ function SofBudgetWorkspace() {
     }
 
     for (const base of Object.keys(drafts)) {
-      if (!/^\\d+$/.test(base)) continue
+      if (!/^\d+$/.test(base)) continue
       if (!groups.has(base)) groups.set(base, {
         key:base, base, displayBase:base, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
       })
