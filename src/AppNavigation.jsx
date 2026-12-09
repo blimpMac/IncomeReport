@@ -70,7 +70,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
   )
   const [open, setOpen] = useState(false)
   const [sidebarHovered, setSidebarHovered] = useState(false)
-  const collapsed = false // Keep the desktop navigation expanded, matching the supplied E-WORKS reference.
+  const collapsed = true
   const [theme, setTheme] = useState(initialTheme)
   const navigationDropdownRef = useRef(null)
   const activeItem = useMemo(() => NAV_ITEMS.find(item => item.id === active) || NAV_ITEMS[0], [active])
@@ -162,7 +162,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
           <Icon name="menu" size={20} />
         </button>
         <a href="#/dashboard" className="eworks-brand-link" aria-label="E-WORKS financial monitor">
-          <span className="eworks-brand-mark">EW</span>
+          <span className="eworks-brand-mark">E</span>
           <span className="eworks-brand-copy">
             <strong>E-WORKS</strong>
             <small>Financial workspace</small>

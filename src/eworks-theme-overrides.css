@@ -1051,3 +1051,57 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
   .eworks-dropdown-trigger { transition: none !important; }
   .eworks-dropdown-panel { animation: none !important; }
 }
+
+
+/* E-WORKS UI polish: retain the current palette, navigation, and panel behavior.
+   These rules adjust spacing, geometry, and interaction feedback only. */
+#root .eworks-route-enter .app-page-main,
+#root .eworks-route-enter .app-page-main > * {
+  min-width: 0;
+}
+#root .eworks-route-enter .app-page-main :is(h1, h2, h3) {
+  line-height: 1.25;
+  text-wrap: balance;
+}
+#root .eworks-route-enter .app-page-main :is(.finance-visual-card, .monitor-metric, .monitor-grid > section, .monitor-sof-panel) {
+  border-radius: .95rem;
+  box-shadow: 0 3px 12px rgba(18, 43, 59, .045);
+}
+#root .eworks-route-enter .app-page-main .monitor-sof-cost-details > div {
+  border-radius: .75rem;
+  padding: .8rem .9rem;
+}
+#root .eworks-route-enter .app-page-main :is(input, select, textarea) {
+  border-radius: .7rem;
+}
+#root .eworks-route-enter .app-page-main button:not(:disabled) {
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+#root .eworks-route-enter .app-page-main button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+#root .eworks-route-enter .app-page-main button:not(:disabled):active {
+  transform: translateY(0);
+}
+
+/* Preserve the existing floating side menu and its hover/click open-close logic. */
+#root aside.global-hover-nav {
+  border-radius: 1rem !important;
+}
+#root aside.global-hover-nav .global-hover-nav-handle {
+  min-height: 3.15rem;
+}
+#root aside.global-hover-nav .global-hover-nav-panel {
+  padding: 1rem;
+}
+#root aside.global-hover-nav nav button {
+  min-height: 2.8rem !important;
+  border-radius: .7rem !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root .eworks-route-enter .app-page-main button:not(:disabled) {
+    transition: none !important;
+  }
+}
+
