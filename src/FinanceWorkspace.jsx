@@ -115,7 +115,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
       </div>
       <div className="finance-overview-legend" role="group" aria-label="Toggle chart series">
         {[
-          ['income','Income'],['expenses','Expenses'],['net','Net profit'],
+          ['income','Revenue'],['expenses','Delivery cost'],['net','Gross profit'],
         ].map(([key,label]) => <button type="button" key={key}
           className={!visibleSeries[key] ? 'is-muted' : ''}
           aria-pressed={visibleSeries[key]}
@@ -182,7 +182,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               onFocus={() => focusMonth(index)}
               onBlur={() => setHoveredIndex(-1)}
             >
-              <title>{monthName(row.month)} · Income {monitorMoney(revenue)} · Expenses {monitorMoney(expenses)} · Net {monitorMoney(net)}</title>
+              <title>{monthName(row.month)} · Revenue {monitorMoney(revenue)} · Delivery cost {monitorMoney(expenses)} · Gross profit {monitorMoney(net)}</title>
               {visibleSeries.income && revenueHeight > 0 && <rect
                 x={cx - barWidth - 2}
                 y={revenueTop}
@@ -230,9 +230,9 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
       </div>
       {hoveredIndex >= 0 && data[hoveredIndex] && <div className="finance-overview-tooltip" style={{ left: tooltipLeft + 'px' }}>
         <b>{monthName(data[hoveredIndex].month)}</b>
-        <div><span>Income</span><strong>{monitorMoney(data[hoveredIndex].revenue)}</strong></div>
-        <div><span>Expenses</span><strong>{monitorMoney(data[hoveredIndex].total_cost)}</strong></div>
-        <div><span>Net</span><strong>{monitorMoney(data[hoveredIndex].gross_profit)}</strong></div>
+        <div><span>Revenue</span><strong>{monitorMoney(data[hoveredIndex].revenue)}</strong></div>
+        <div><span>Delivery cost</span><strong>{monitorMoney(data[hoveredIndex].total_cost)}</strong></div>
+        <div><span>Gross profit</span><strong>{monitorMoney(data[hoveredIndex].gross_profit)}</strong></div>
       </div>}
     </div> : <p className="monitor-empty">No monthly data for this selection.</p>}
   </section>
@@ -263,7 +263,7 @@ function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel 
         <p>{periodLabel} · {mode === 'revenue' ? 'Revenue by SOF / project' : 'Expenses by cost type'}</p>
       </div>
       <div className="finance-overview-segmented" role="group" aria-label="Category type">
-        <button type="button" aria-pressed={mode === 'revenue'} onClick={() => onModeChange('revenue')}>Income</button>
+        <button type="button" aria-pressed={mode === 'revenue'} onClick={() => onModeChange('revenue')}>Revenue</button>
         <button type="button" aria-pressed={mode === 'cost'} onClick={() => onModeChange('cost')}>Expenses</button>
       </div>
     </div>
@@ -287,7 +287,7 @@ function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel 
             onPointerLeave={() => setActiveSlice('')}
           />)}
           <text className="finance-overview-donut-total" x="21" y="20.5" textAnchor="middle">{activeSlice ? compactChartMoney(positiveRows.find(row => row.key === activeSlice)?.value) : compactChartMoney(total)}</text>
-          <text className="finance-overview-donut-caption" x="21" y="26" textAnchor="middle">{activeSlice ? (positiveRows.find(row => row.key === activeSlice)?.label || 'SELECTED').slice(0,11).toUpperCase() : mode === 'revenue' ? 'INCOME' : 'COSTS'}</text>
+          <text className="finance-overview-donut-caption" x="21" y="26" textAnchor="middle">{activeSlice ? (positiveRows.find(row => row.key === activeSlice)?.label || 'SELECTED').slice(0,11).toUpperCase() : mode === 'revenue' ? 'REVENUE' : 'COSTS'}</text>
         </svg>
       </div>
       <div className="finance-overview-category-list">
