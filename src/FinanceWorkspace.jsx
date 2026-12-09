@@ -1775,6 +1775,13 @@ function SofBudgetWorkspace() {
       groups.set(base,current)
     }
 
+    for (const base of Object.keys(drafts)) {
+      if (!/^\\d+$/.test(base)) continue
+      if (!groups.has(base)) groups.set(base, {
+        key:base, base, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
+      })
+    }
+
     return [...groups.values()].sort((a,b) => {
       if (a.unassigned) return 1
       if (b.unassigned) return -1
