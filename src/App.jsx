@@ -582,7 +582,7 @@ function SofCostMonitoring() {
       materials: acc.materials + Number(row.materials || 0),
       labor: acc.labor + Number(row.labor || 0),
       overhead: acc.overhead + Number(row.overhead || 0),
-      total: acc.total + Number(row.total_cost ?? (Number(row.materials || 0) + Number(row.labor || 0) + Number(row.overhead || 0) + Number(row.other_cost || 0))),
+      total: acc.total + Number(row.materials || 0) + Number(row.labor || 0) + Number(row.overhead || 0),
     }), { income:0, materials:0, labor:0, overhead:0, total:0 })
     const ref = references.find(row => {
       const raw = row.sof_base ?? row.sof_key ?? row.sof_number ?? ''
@@ -643,7 +643,7 @@ function SofCostMonitoring() {
         <td className="px-3 py-3 whitespace-nowrap">{money(row.materials)}</td>
         <td className="px-3 py-3 whitespace-nowrap">{money(row.labor)}</td>
         <td className="px-3 py-3 whitespace-nowrap">{money(row.overhead)}</td>
-        <td className="px-3 py-3 whitespace-nowrap font-semibold" title="Includes any QuickBooks Other / unmapped cost categories">{money(row.total)}</td>
+        <td className="px-3 py-3 whitespace-nowrap font-semibold" title="Sum of QuickBooks Materials, Labor, and Overhead">{money(row.total)}</td>
         <td className={`px-3 py-3 whitespace-nowrap font-semibold ${row.variance < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(row.variance)}</td>
       </tr>} />}
       {!loading && !filtered.length && <div className="p-8 text-center text-sm text-slate-500">No SOFs found. Import a QuickBooks export or sync project references first.</div>}
