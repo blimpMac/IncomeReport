@@ -65,7 +65,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
     Number(row.total_cost || 0),
     Number(row.gross_profit || 0),
   ]))
-  const lowest = Math.min(0, ...data.map(row => Number(row.gross_profit || 0)))
+  const lowest = Math.min(0, ...data.flatMap(row => [Number(row.revenue || 0), Number(row.total_cost || 0), Number(row.gross_profit || 0)]))
   const rawStep = Math.max(1, (highest - lowest) / 4)
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)))
   const normalizedStep = rawStep / magnitude
@@ -213,7 +213,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               cy={y(net)}
               r={hoveredIndex === index ? 4 : 2.8}
               fill="var(--finance-ink)"
-              stroke="var(--finance-surface, #fff)"
+              stroke="var(--eworks-surface, #fff)"
               strokeWidth="1"
               pointerEvents="none"
             />
