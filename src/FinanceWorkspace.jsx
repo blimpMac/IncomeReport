@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { money, number, normalizeSof, shortDate, supabase } from './lib.js'
 
 const monthName = value => value ? new Date(`${value}-01T00:00:00`).toLocaleDateString('en-PH', { month: 'short', year: 'numeric' }) : '—'
@@ -30,6 +30,290 @@ const projectNameForSof = (row, references) => {
   const ref = references.find(item => sofKey && String(item.sof_key || '').trim() === sofKey)
     || references.find(item => sofBase && String(item.sof_base || '').trim() === sofBase)
   return String(ref?.project_name || '').replace(/\s+/g, ' ').trim()
+}
+
+
+const OVERVIEW_CHART_COLORS = ['#16876f', '#477b9a', '#5b6cf9', '#23b7a4', '#f3a24f', '#ef6b73']
+
+function compactChartMoney(value) {
+  const amount = Number(value || 0)
+  const absolute = Math.abs(amount)
+  const divisor = absolute >= 1e9 ? 1e9 : absolute >= 1e6 ? 1e6 : absolute >= 1e3 ? 1e3 : 1
+  const suffix = divisor === 1e9 ? 'B' : divisor === 1e6 ? 'M' : divisor === 1e3 ? 'k' : ''
+  return (amount < 0 ? '-₱' : '₱') + (absolute / divisor).toLocaleString('en-PH', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: suffix ? 1 : 0,
+  }) + suffix
+}
+
+function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
+  const [hoveredIndex, setHoveredIndex] = useState(-1)
+  const [tooltipLeft, setTooltipLeft] = useState(0)
+  const [visibleSeries, setVisibleSeries] = useState({ income:true, expenses:true, net:true })
+  const shellRef = useRef(null)
+  const data = rows || []
+  const width = Math.max(720, data.length * 62 + 80)
+  const height = 292
+  const left = 60
+  const right = 16
+  const top = 18
+  const bottom = showYear ? 48 : 38
+  const plotWidth = width - left - right
+  const plotHeight = height - top - bottom
+  const groupWidth = data.length ? plotWidth / data.length : plotWidth
+  const highest = Math.max(0, ...data.flatMap(row => [
+    Number(row.revenue || 0),
+    Number(row.total_cost || 0),
+    Number(row.gross_profit || 0),
+  ]))
+  const lowest = Math.min(0, ...data.flatMap(row => [Number(row.revenue || 0), Number(row.total_cost || 0), Number(row.gross_profit || 0)]))
+  const rawStep = Math.max(1, (highest - lowest) / 4)
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)))
+  const normalizedStep = rawStep / magnitude
+  const step = (normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 2.5 ? 2.5 : normalizedStep <= 5 ? 5 : 10) * magnitude
+  const yMin = Math.floor(lowest / step) * step
+  const calculatedMax = Math.ceil(highest / step) * step
+  const yMax = calculatedMax <= yMin ? yMin + step : calculatedMax
+  const y = value => top + ((yMax - value) / (yMax - yMin)) * plotHeight
+  const zeroY = y(0)
+  const tickCount = Math.max(1, Math.round((yMax - yMin) / step))
+  const ticks = Array.from({ length: tickCount + 1 }, (_, index) => yMin + index * step)
+  const barWidth = Math.min(16, Math.max(5, groupWidth * 0.25))
+  const netPoints = data.map((row, index) => {
+    const cx = left + groupWidth * (index + 0.5)
+    return cx + ',' + y(Number(row.gross_profit || 0))
+  }).join(' ')
+
+  const updateHover = event => {
+    const svgRect = event.currentTarget.getBoundingClientRect()
+    if (!svgRect.width || !data.length) return
+    const viewX = ((event.clientX - svgRect.left) / svgRect.width) * width
+    const index = Math.floor((viewX - left) / groupWidth)
+    if (index < 0 || index >= data.length) {
+      setHoveredIndex(-1)
+      return
+    }
+    setHoveredIndex(index)
+    const shellRect = shellRef.current?.getBoundingClientRect()
+    if (shellRect) {
+      const halfTip = Math.min(112, Math.max(0, shellRect.width / 2 - 8))
+      setTooltipLeft(Math.max(halfTip, Math.min(shellRect.width - halfTip, event.clientX - shellRect.left)))
+    }
+  }
+
+  const focusMonth = index => {
+    setHoveredIndex(index)
+    const shellWidth = shellRef.current?.clientWidth || 0
+    setTooltipLeft(shellWidth / 2)
+  }
+
+  return <section className="finance-overview-card">
+    <div className="finance-overview-heading">
+      <div>
+        <h2>Monthly income vs expenses</h2>
+        <p>Revenue, delivery costs, and gross profit · {yearLabel}</p>
+      </div>
+      <div className="finance-overview-legend" role="group" aria-label="Toggle chart series">
+        {[
+          ['income','Revenue'],['expenses','Delivery cost'],['net','Gross profit'],
+        ].map(([key,label]) => <button type="button" key={key}
+          className={!visibleSeries[key] ? 'is-muted' : ''}
+          aria-pressed={visibleSeries[key]}
+          onClick={() => setVisibleSeries(current => ({...current,[key]:!current[key]}))}>
+          <i className={key} />{label}
+        </button>)}
+      </div>
+    </div>
+    {loading ? <p className="monitor-empty">Loading monthly totals…</p> : data.length ? <div className="finance-overview-chart-shell" ref={shellRef}>
+      <div className="finance-overview-chart-scroll">
+        <div className="finance-overview-axis-title">Amount (PHP)</div>
+        <svg
+          className="finance-overview-trend-svg"
+          width={width}
+          height={height}
+          viewBox={'0 0 ' + width + ' ' + height}
+          role="img"
+          aria-label={'Monthly income, expenses, and gross profit for ' + yearLabel}
+          onPointerMove={updateHover}
+          onPointerDown={updateHover}
+          onPointerLeave={() => setHoveredIndex(-1)}
+        >
+          {hoveredIndex >= 0 && <rect
+            x={left + groupWidth * hoveredIndex}
+            y={top}
+            width={groupWidth}
+            height={plotHeight}
+            rx="6"
+            fill="var(--finance-border)"
+            opacity=".28"
+          />}
+          {ticks.map((tick, index) => <g key={'tick-' + index}>
+            <line
+              x1={left}
+              x2={width - right}
+              y1={y(tick)}
+              y2={y(tick)}
+              stroke="var(--finance-border)"
+              strokeWidth="1"
+              strokeDasharray={index === 0 ? undefined : '2 4'}
+            />
+            <text className="finance-overview-axis-label" x={left - 8} y={y(tick) + 4} textAnchor="end">{compactChartMoney(tick)}</text>
+          </g>)}
+          <line x1={left} x2={width - right} y1={zeroY} y2={zeroY} stroke="var(--finance-muted)" strokeWidth="1" opacity=".6" />
+          {data.map((row, index) => {
+            const cx = left + groupWidth * (index + 0.5)
+            const revenue = Number(row.revenue || 0)
+            const expenses = Number(row.total_cost || 0)
+            const net = Number(row.gross_profit || 0)
+            const revenueY = y(revenue)
+            const expenseY = y(expenses)
+            const revenueTop = Math.min(zeroY, revenueY)
+            const expenseTop = Math.min(zeroY, expenseY)
+            const revenueHeight = Math.abs(zeroY - revenueY)
+            const expenseHeight = Math.abs(zeroY - expenseY)
+            const date = new Date(row.month + '-01T00:00:00')
+            const monthText = date.toLocaleDateString('en-PH', { month: 'short' })
+            const yearText = date.getFullYear()
+            return <g
+              key={row.month}
+              tabIndex={0}
+              role="img"
+              aria-label={monthName(row.month) + ': income ' + monitorMoney(revenue) + ', expenses ' + monitorMoney(expenses) + ', net ' + monitorMoney(net)}
+              onFocus={() => focusMonth(index)}
+              onBlur={() => setHoveredIndex(-1)}
+            >
+              <title>{monthName(row.month)} · Revenue {monitorMoney(revenue)} · Delivery cost {monitorMoney(expenses)} · Gross profit {monitorMoney(net)}</title>
+              {visibleSeries.income && revenueHeight > 0 && <rect
+                x={cx - barWidth - 2}
+                y={revenueTop}
+                width={barWidth}
+                height={Math.max(1, revenueHeight)}
+                rx="3"
+                fill={revenue < 0 ? '#bd6670' : '#16876f'}
+              />}
+              {visibleSeries.expenses && expenseHeight > 0 && <rect
+                x={cx + 2}
+                y={expenseTop}
+                width={barWidth}
+                height={Math.max(1, expenseHeight)}
+                rx="3"
+                fill={expenses < 0 ? '#bd6670' : '#477b9a'}
+              />}
+              <text className="finance-overview-month-label" x={cx} y={height - (showYear ? 19 : 10)} textAnchor="middle">{monthText}</text>
+              {showYear && <text className="finance-overview-year-label" x={cx} y={height - 5} textAnchor="middle">{yearText}</text>}
+            </g>
+          })}
+          {visibleSeries.net && data.length > 1 && <polyline
+            points={netPoints}
+            fill="none"
+            stroke="var(--finance-ink)"
+            strokeWidth="2"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />}
+          {visibleSeries.net && data.map((row, index) => {
+            const cx = left + groupWidth * (index + 0.5)
+            const net = Number(row.gross_profit || 0)
+            return <circle
+              key={'net-' + row.month}
+              cx={cx}
+              cy={y(net)}
+              r={hoveredIndex === index ? 4 : 2.8}
+              fill="var(--finance-ink)"
+              stroke="var(--eworks-surface, #fff)"
+              strokeWidth="1"
+              pointerEvents="none"
+            />
+          })}
+        </svg>
+        <div className="finance-overview-axis-footer">Reporting month</div>
+      </div>
+      {hoveredIndex >= 0 && data[hoveredIndex] && <div className="finance-overview-tooltip" style={{ left: tooltipLeft + 'px' }}>
+        <b>{monthName(data[hoveredIndex].month)}</b>
+        <div><span>Revenue</span><strong>{monitorMoney(data[hoveredIndex].revenue)}</strong></div>
+        <div><span>Delivery cost</span><strong>{monitorMoney(data[hoveredIndex].total_cost)}</strong></div>
+        <div><span>Gross profit</span><strong>{monitorMoney(data[hoveredIndex].gross_profit)}</strong></div>
+      </div>}
+    </div> : <p className="monitor-empty">No monthly data for this selection.</p>}
+  </section>
+}
+
+function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel }) {
+  const [activeSlice, setActiveSlice] = useState('')
+  const positiveRows = (rows || []).filter(row => Number(row.value || 0) > 0)
+  const total = positiveRows.reduce((sum, row) => sum + Number(row.value || 0), 0)
+  let cumulative = 0
+  const slices = positiveRows.map((row, index) => {
+    const percentage = total ? Number(row.value) / total * 100 : 0
+    const slice = {
+      ...row,
+      percentage,
+      dash: Math.max(0, percentage - 0.5),
+      offset: 25 - cumulative,
+      color: OVERVIEW_CHART_COLORS[index % OVERVIEW_CHART_COLORS.length],
+    }
+    cumulative += percentage
+    return slice
+  })
+
+  return <section className="finance-overview-card">
+    <div className="finance-overview-heading finance-overview-category-heading">
+      <div>
+        <h2>By category</h2>
+        <p>{periodLabel} · {mode === 'revenue' ? 'Revenue by SOF / project' : 'Expenses by cost type'}</p>
+      </div>
+      <div className="finance-overview-segmented" role="group" aria-label="Category type">
+        <button type="button" aria-pressed={mode === 'revenue'} onClick={() => onModeChange('revenue')}>Revenue</button>
+        <button type="button" aria-pressed={mode === 'cost'} onClick={() => onModeChange('cost')}>Expenses</button>
+      </div>
+    </div>
+    {loading ? <p className="monitor-empty">Loading category totals…</p> : <div className="finance-overview-donut-row">
+      <div className="finance-overview-donut-wrap">
+        <svg className="finance-overview-donut" viewBox="0 0 42 42" role="img" aria-label={mode === 'revenue' ? 'Revenue share by SOF or project' : 'Expense share by cost type'}>
+          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--finance-border)" strokeWidth="6" />
+          {slices.map((slice, index) => <circle
+            key={slice.key || slice.label}
+            cx="21"
+            cy="21"
+            r="15.9155"
+            fill="none"
+            stroke={slice.color}
+            strokeWidth={activeSlice === slice.key ? '8' : '6'}
+            pathLength="100"
+            strokeDasharray={slice.dash + ' ' + (100 - slice.dash)}
+            strokeDashoffset={slice.offset}
+            opacity={!activeSlice || activeSlice === slice.key ? 1 : .35}
+            onPointerEnter={() => setActiveSlice(slice.key)}
+            onPointerLeave={() => setActiveSlice('')}
+          />)}
+          <text className="finance-overview-donut-total" x="21" y="20.5" textAnchor="middle">{activeSlice ? compactChartMoney(positiveRows.find(row => row.key === activeSlice)?.value) : compactChartMoney(total)}</text>
+          <text className="finance-overview-donut-caption" x="21" y="26" textAnchor="middle">{activeSlice ? (positiveRows.find(row => row.key === activeSlice)?.label || 'SELECTED').slice(0,11).toUpperCase() : mode === 'revenue' ? 'REVENUE' : 'COSTS'}</text>
+        </svg>
+      </div>
+      <div className="finance-overview-category-list">
+        {(rows || []).length ? rows.map((row, index) => {
+          const value = Number(row.value || 0)
+          const percentage = value > 0 && total ? (value / total * 100).toFixed(0) + '%' : value < 0 ? 'Credit' : '0%'
+          const color = value < 0 ? '#bd6670' : OVERVIEW_CHART_COLORS[index % OVERVIEW_CHART_COLORS.length]
+          return <button type="button" className={'finance-overview-category-item' + (activeSlice === row.key ? ' is-active' : '')}
+            key={row.key || row.label} aria-pressed={activeSlice === row.key}
+            onPointerEnter={() => setActiveSlice(row.key)} onPointerLeave={() => setActiveSlice('')}
+            onFocus={() => setActiveSlice(row.key)} onBlur={() => setActiveSlice('')}>
+            <i className="finance-overview-category-swatch" style={{ backgroundColor: color }} />
+            <span className="finance-overview-category-copy">
+              <strong title={row.label}>{row.label}</strong>
+              {row.detail && <small>{row.detail}</small>}
+            </span>
+            <span className="finance-overview-category-value">
+              <b>{percentage}</b>
+              <small>{monitorMoney(value)}</small>
+            </span>
+          </button>
+        }) : <p className="monitor-empty">No {mode === 'revenue' ? 'income' : 'expense'} categories for this period.</p>}
+      </div>
+    </div>}
+    {!loading && (rows || []).some(row => Number(row.value || 0) < 0) && <p className="finance-overview-credit-note">Negative balances are shown as credits and are not included in the positive-share ring.</p>}
+  </section>
 }
 
 function useMonths(company = 'Greenlight Power Inc.') {
@@ -100,6 +384,7 @@ function MainDashboard() {
   const [sofSearch, setSofSearch] = useState('')
   const [showAllSofs, setShowAllSofs] = useState(false)
   const [expandedSof, setExpandedSof] = useState('')
+  const [chartCategory, setChartCategory] = useState('costs')
 
   useEffect(() => {
     if (years.length && year !== 'all' && !years.includes(year)) setYear(years[0])
@@ -111,7 +396,7 @@ function MainDashboard() {
     [months, year]
   )
   useEffect(() => {
-    if (month !== '__year_total__' && !yearMonths.includes(month)) setMonth(yearMonths[0] || '')
+    if (!month || (month !== '__year_total__' && !yearMonths.includes(month))) setMonth('__year_total__')
   }, [yearMonths, month])
 
   const selectedMonths = useMemo(() => [...yearMonths].reverse(), [yearMonths])
@@ -163,16 +448,19 @@ function MainDashboard() {
 
   const visibleReports = year === 'all' ? reports : reports.filter(row => row.month.startsWith(year))
   const annualTotal = month === '__year_total__'
-    ? visibleReports.reduce((total, row) => {
-        for (const key of ['revenue', 'total_cost', 'gross_profit', 'transaction_count']) {
-          total[key] = Number(total[key] || 0) + Number(row[key] || 0)
-        }
-        return total
-      }, { revenue: 0, total_cost: 0, gross_profit: 0, transaction_count: 0 })
+    ? (() => {
+        const totals = visibleReports.reduce((total, row) => {
+          for (const key of ['revenue', 'materials', 'labor', 'overhead', 'other_cost', 'transaction_count']) {
+            total[key] = Number(total[key] || 0) + Number(row[key] || 0)
+          }
+          return total
+        }, { revenue: 0, materials: 0, labor: 0, overhead: 0, other_cost: 0, transaction_count: 0 })
+        totals.total_cost = totals.materials + totals.labor + totals.overhead + totals.other_cost
+        totals.gross_profit = totals.revenue - totals.total_cost
+        totals.margin_pct = totals.revenue ? totals.gross_profit / totals.revenue * 100 : 0
+        return totals
+      })()
     : null
-  if (annualTotal) annualTotal.margin_pct = annualTotal.revenue
-    ? annualTotal.gross_profit / annualTotal.revenue * 100
-    : 0
 
   const selected = month === '__year_total__'
     ? (visibleReports.length ? annualTotal : null)
@@ -192,11 +480,14 @@ function MainDashboard() {
     const grouped = new Map()
 
     for (const row of source) {
-      const key = String(row.sof_key || row.sof_label || row.sof_base || 'UNASSIGNED')
+      const sofKey = String(row.sof_key || '').trim()
+      const sofBase = String(row.sof_base || '').trim()
+      const identity = sofKey || sofBase || 'UNASSIGNED'
+      const key = JSON.stringify([identity, sofBase])
       const current = grouped.get(key) || {
-        sof_key: key,
-        sof_base: row.sof_base || '',
-        sof_label: row.sof_label || (row.sof_base ? 'SOF ' + row.sof_base : 'Unassigned / no SOF'),
+        sof_key: sofKey || identity,
+        sof_base: sofBase,
+        sof_label: row.sof_label || (sofBase ? 'SOF ' + sofBase : 'Unassigned / no SOF'),
         transaction_count: 0,
         revenue: 0,
         materials: 0,
@@ -218,7 +509,7 @@ function MainDashboard() {
         row.margin_pct = row.revenue ? row.gross_profit / row.revenue * 100 : null
         return row
       })
-      .sort((a, b) => b.revenue - a.revenue)
+      .sort((a, b) => Math.abs(b.revenue) - Math.abs(a.revenue))
   }, [month, reports, year])
 
   useEffect(() => {
@@ -234,8 +525,8 @@ function MainDashboard() {
           const baseBatch = bases.slice(i, i + 50)
           const keyBatch = keys.slice(i, i + 50)
           const clauses = []
-          if (baseBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name').in('sof_base', baseBatch))
-          if (keyBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name').in('sof_key', keyBatch))
+          if (baseBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,actual_pct,materials_budget,labor_budget,overhead_budget,project_status').in('sof_base', baseBatch))
+          if (keyBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,actual_pct,materials_budget,labor_budget,overhead_budget,project_status').in('sof_key', keyBatch))
           batches.push(...clauses)
         }
         const results = await Promise.all(batches)
@@ -252,6 +543,15 @@ function MainDashboard() {
     return () => { active = false }
   }, [selectedSofRows])
 
+  const projectReferenceForSof = row => {
+    const key = String(row.sof_key || '').trim()
+    const base = String(row.sof_base || '').trim()
+    const exact = projectReferences.find(item => key && String(item.sof_key || '').trim() === key)
+    if (exact) return exact
+    const matches = projectReferences.filter(item => base && String(item.sof_base || '').trim() === base && String(item.sof_number || '').trim() === base)
+    return matches.length === 1 ? matches[0] : null
+  }
+
   const normalizedSearch = sofSearch.trim().toLowerCase()
   const filteredSofRows = normalizedSearch
     ? selectedSofRows.filter(row =>
@@ -263,15 +563,53 @@ function MainDashboard() {
     : filteredSofRows.slice(0, 10)
 
   const chartReports = [...visibleReports].sort((a, b) => a.month.localeCompare(b.month))
-  const trendMax = Math.max(1, ...chartReports.flatMap(row => [Math.abs(Number(row.revenue || 0)), Math.abs(Number(row.total_cost || 0))]))
-  const topRevenueSofs = [...selectedSofRows].filter(row => Number(row.revenue) > 0).sort((a, b) => Number(b.revenue) - Number(a.revenue)).slice(0, 6)
   const costBreakdown = [
     ['Materials', selectedSofRows.reduce((sum, row) => sum + Number(row.materials || 0), 0)],
     ['Labor', selectedSofRows.reduce((sum, row) => sum + Number(row.labor || 0), 0)],
     ['Overhead', selectedSofRows.reduce((sum, row) => sum + Number(row.overhead || 0), 0)],
     ['Other costs', selectedSofRows.reduce((sum, row) => sum + Number(row.other_cost || 0), 0)],
   ]
-  const costMax = Math.max(1, ...costBreakdown.map(([, value]) => Math.abs(value)))
+  const revenueBySof = [...selectedSofRows]
+    .filter(row => Number(row.revenue || 0) !== 0)
+    .sort((a, b) => Math.abs(Number(b.revenue || 0)) - Math.abs(Number(a.revenue || 0)))
+  const revenueBreakdown = revenueBySof.filter(row => Number(row.revenue || 0) > 0).slice(0, 5).map(row => ({
+    key: row.sof_key,
+    label: projectNameForSof(row, projectReferences) || row.sof_label || (row.sof_base ? 'SOF ' + row.sof_base : 'Unassigned'),
+    detail: row.sof_base ? 'SOF ' + row.sof_base : row.sof_label,
+    value: Number(row.revenue || 0),
+  }))
+  const remainingRevenue = revenueBySof.filter(row => Number(row.revenue || 0) > 0).slice(5).reduce((sum, row) => sum + Number(row.revenue || 0), 0)
+  if (remainingRevenue > 0) revenueBreakdown.push({ key: 'other-sofs', label: 'Other SOFs', detail: 'Remaining projects', value: remainingRevenue })
+  const revenueCredits = revenueBySof.filter(row => Number(row.revenue || 0) < 0).reduce((sum, row) => sum + Number(row.revenue || 0), 0)
+  if (revenueCredits < 0) revenueBreakdown.push({ key: 'revenue-credits', label: 'Net credits', detail: 'Negative SOF revenue balances', value: revenueCredits })
+  const costCategoryRows = costBreakdown
+    .filter(([, value]) => Number(value || 0) !== 0)
+    .map(([label, value]) => ({ key: label, label, value: Number(value || 0) }))
+  const overviewCategoryRows = chartCategory === 'revenue'
+    ? revenueBreakdown
+    : costCategoryRows
+
+  const activeSofRows = selectedSofRows.filter(row => String(row.sof_base || '').trim())
+  const transactionCount = selectedSofRows.reduce((sum,row) => sum + Number(row.transaction_count || 0),0)
+  const progressRows = selectedSofRows.map(row => {
+    const reference = projectReferenceForSof(row)
+    return {
+      key:row.sof_key,
+      label:projectNameForSof(row,projectReferences) || row.sof_label || (row.sof_base ? 'SOF '+row.sof_base : 'Unassigned'),
+      sof:row.sof_base ? 'SOF '+row.sof_base : 'Unassigned',
+      progress:reference?.actual_pct == null ? null : Math.max(0,Math.min(100,Number(reference.actual_pct))),
+      status:reference?.project_status || '',
+    }
+  }).filter(row => row.progress != null)
+  const averageProgress = progressRows.length
+    ? progressRows.reduce((sum,row) => sum + row.progress,0) / progressRows.length
+    : null
+  const completedProjects = progressRows.filter(row => row.progress >= 100).length
+  const topCostSofs = [...selectedSofRows]
+    .filter(row => Number(row.total_cost || 0) > 0)
+    .sort((a,b) => Number(b.total_cost || 0) - Number(a.total_cost || 0))
+    .slice(0,5)
+  const projectProgressRows = [...progressRows].sort((a,b) => b.progress-a.progress).slice(0,5)
 
   useEffect(() => {
     setShowAllSofs(false)
@@ -279,15 +617,15 @@ function MainDashboard() {
   }, [month, year, monitorCategory])
 
   return <Shell>
-    <div className="monitor-heading">
+    <div className="monitor-heading dashboard-heading">
       <div>
-        
-        <h1>Financial monitor</h1>
-        <p>Revenue, delivery costs, and profitability by SOF and reporting period.</p>
+        <p className="monitor-eyebrow">E-WORKS · BUSINESS OVERVIEW</p>
+        <h1>Overall dashboard</h1>
+        <p>Company-wide financial performance, project delivery, and cost trends.</p>
       </div>
-      <div className="monitor-period">
+      <div className="monitor-period dashboard-filters">
         <label>Company
-          <select value={company} onChange={event => { setCompany(event.target.value); setYear(''); setMonth('') }}>
+          <select value={company} onChange={event => { setCompany(event.target.value); setYear(''); setMonth('__year_total__') }}>
             {COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
@@ -317,60 +655,77 @@ function MainDashboard() {
 
     {problem && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{problem}</div>}
 
-    <div className="monitor-metrics monitor-metrics-compact">
-      <Metric label="Revenue" value={selected ? monitorMoney(selected.revenue) : '—'} note={selectedPeriodLabel} tone="green" />
-      <Metric label="Total cost" value={selected ? monitorMoney(selected.total_cost) : '—'} note="All SOF delivery costs" tone="blue" />
-      <Metric
-        label="Gross profit"
-        value={selected ? monitorMoney(selected.gross_profit) : '—'}
-        note={selected ? Number(selected.margin_pct || 0).toFixed(1) + '% gross margin' : 'No report data'}
-        tone={Number(selected?.gross_profit || 0) < 0 ? 'red' : 'green'}
+    <div className="dashboard-section-heading">
+      <div><h2>Financial snapshot</h2><p>{selectedPeriodLabel} · {company}</p></div>
+      <a href="#/sofbudget" className="dashboard-action-link">Open per-SOF budget tracker <span aria-hidden="true">↗</span></a>
+    </div>
+    <div className="monitor-metrics dashboard-kpis">
+      <Metric label="Revenue" value={selected ? monitorMoney(selected.revenue) : '—'} note="QuickBooks income" tone="green" />
+      <Metric label="Total delivery cost" value={selected ? monitorMoney(selected.total_cost) : '—'} note="Materials, labor, overhead & other" tone="blue" />
+      <Metric label="Gross profit" value={selected ? monitorMoney(selected.gross_profit) : '—'} note="Revenue less delivery cost" tone={Number(selected?.gross_profit || 0) < 0 ? 'red' : 'green'} />
+      <Metric label="Gross margin" value={selected ? Number(selected.margin_pct || 0).toFixed(1) + '%' : '—'} note="Gross profit as % of revenue" tone={Number(selected?.margin_pct || 0) < 0 ? 'red' : 'green'} />
+      <Metric label="Active SOFs" value={number(activeSofRows.length)} note="SOFs with transactions" tone="blue" />
+      <Metric label="QB transactions" value={number(transactionCount)} note="Transactions in selected period" tone="green" />
+    </div>
+
+    <div className="finance-overview-grid dashboard-charts">
+      <OverviewTrendChart
+        rows={chartReports}
+        loading={loading}
+        yearLabel={year === 'all' ? 'All available years' : year || 'Selected year'}
+        showYear={year === 'all'}
+      />
+      <OverviewCategoryChart
+        rows={overviewCategoryRows}
+        mode={chartCategory}
+        onModeChange={setChartCategory}
+        loading={loading}
+        periodLabel={selectedPeriodLabel}
       />
     </div>
 
-    <div className="finance-visuals">
-      <section className="finance-visual-card">
-        <div className="finance-visual-heading"><h2>Monthly revenue and cost</h2><p>Amounts in Philippine pesos · {year === 'all' ? 'all available years' : year}</p></div>
-        {loading ? <p className="monitor-empty">Loading monthly totals…</p> : chartReports.length ? <>
-          <div className="finance-trend-chart" aria-label={`Monthly revenue and total cost in Philippine pesos for ${year === 'all' ? 'all available years' : year}.`}>
-            {chartReports.map(row => <div className="finance-trend-month" key={row.month}>
-              <div className="finance-trend-bars">
-                <span role="img" className={`finance-trend-bar revenue${Number(row.revenue) < 0 ? ' negative' : ''}`} tabIndex="0" title={`${monthName(row.month)} revenue: ${monitorMoney(row.revenue)}`} aria-label={`${monthName(row.month)} revenue ${monitorMoney(row.revenue)}`} style={{ height: `${Math.max(2, Math.abs(Number(row.revenue || 0)) / trendMax * 100)}%` }} />
-                <span role="img" className={`finance-trend-bar cost${Number(row.total_cost) < 0 ? ' negative' : ''}`} tabIndex="0" title={`${monthName(row.month)} total cost: ${monitorMoney(row.total_cost)}`} aria-label={`${monthName(row.month)} total cost ${monitorMoney(row.total_cost)}`} style={{ height: `${Math.max(2, Math.abs(Number(row.total_cost || 0)) / trendMax * 100)}%` }} />
-              </div><span className="finance-trend-label">{monthName(row.month)}</span>
-            </div>)}
-          </div>
-          <div className="finance-chart-legend"><span><i className="revenue" />Revenue</span><span><i className="cost" />Total cost</span></div>
-        </> : <p className="monitor-empty">No monthly data for this selection.</p>}
-      </section>
-      <section className="finance-visual-card">
-        <div className="finance-visual-heading"><h2>Revenue by SOF</h2><p>{selectedPeriodLabel} · Top 6 SOFs</p></div>
-        {loading ? <p className="monitor-empty">Loading SOF totals…</p> : topRevenueSofs.length ? <div className="finance-rank-chart">
-          {topRevenueSofs.map(row => <div className="finance-rank-row" key={row.sof_key}>
-            <span className="finance-rank-label" title={`${row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}${projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}`}>
-              {row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}{projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}
-            </span>
-            <span className="finance-rank-track"><i title={`${row.sof_label}: ${monitorMoney(row.revenue)} revenue`} style={{ width: `${Math.max(1, Number(row.revenue) / Math.max(1, ...topRevenueSofs.map(item => Number(item.revenue))) * 100)}%` }} /></span>
-            <b>{monitorMoney(row.revenue)}</b>
+    <div className="dashboard-insight-grid">
+      <section className="dashboard-insight-card">
+        <div className="dashboard-card-heading">
+          <div><h2>Project delivery progress</h2><p>Latest recorded completion for SOFs with project references.</p></div>
+          <span className="dashboard-card-count">{number(progressRows.length)} tracked</span>
+        </div>
+        <div className="dashboard-progress-summary">
+          <div><strong>{averageProgress == null ? '—' : averageProgress.toFixed(1) + '%'}</strong><span>Average progress</span></div>
+          <div><strong>{number(completedProjects)}</strong><span>Completed projects</span></div>
+          <div><strong>{number(progressRows.length - completedProjects)}</strong><span>Not yet completed</span></div>
+        </div>
+        {loading ? <p className="monitor-empty">Loading project progress…</p> : projectProgressRows.length ? <div className="dashboard-progress-list">
+          {projectProgressRows.map(row => <div className="dashboard-progress-row" key={row.key}>
+            <div className="dashboard-progress-copy"><span title={row.label}>{row.label}</span><b>{row.progress.toFixed(1)}%</b></div>
+            <div className="dashboard-progress-track"><i style={{width:row.progress+'%'}} /></div>
+            <small>{row.sof}{row.status ? ' · '+row.status : ''}</small>
           </div>)}
-        </div> : <p className="monitor-empty">No revenue by SOF for this period.</p>}
+        </div> : <p className="monitor-empty">No project progress references are available for this period.</p>}
       </section>
-      <section className="finance-visual-card">
-        <div className="finance-visual-heading"><h2>Cost breakdown</h2><p>{selectedPeriodLabel} · Net amount by cost category</p></div>
-        {loading ? <p className="monitor-empty">Loading cost totals…</p> : <div className="finance-rank-chart">
-          {costBreakdown.map(([label, value]) => <div className="finance-rank-row" key={label}>
-            <span className="finance-rank-label">{label}</span>
-            <span className="finance-rank-track"><i className={Number(value) < 0 ? 'negative' : ''} title={`${label}: ${monitorMoney(value)} net cost`} style={{ width: `${Math.max(value ? 1 : 0, Math.abs(value) / costMax * 100)}%` }} /></span>
-            <b className={Number(value) < 0 ? 'finance-negative' : ''}>{monitorMoney(value)}</b>
-          </div>)}
-        </div>}
+
+      <section className="dashboard-insight-card">
+        <div className="dashboard-card-heading">
+          <div><h2>Highest delivery costs</h2><p>SOFs ranked by actual QuickBooks cost.</p></div>
+          <span className="dashboard-card-count">Top {number(topCostSofs.length)}</span>
+        </div>
+        {loading ? <p className="monitor-empty">Loading SOF costs…</p> : topCostSofs.length ? <div className="dashboard-cost-list">
+          {topCostSofs.map((row,index) => {
+            const label = projectNameForSof(row,projectReferences) || row.sof_label || (row.sof_base ? 'SOF '+row.sof_base : 'Unassigned')
+            const max = Math.max(1,...topCostSofs.map(item => Number(item.total_cost || 0)))
+            return <div className="dashboard-cost-row" key={row.sof_key}>
+              <div className="dashboard-cost-copy"><span><i>{index+1}</i>{label}</span><b>{monitorMoney(row.total_cost)}</b></div>
+              <div className="dashboard-cost-track"><i style={{width:(Number(row.total_cost || 0)/max*100)+'%'}} /></div>
+            </div>
+          })}
+        </div> : <p className="monitor-empty">No delivery costs for this period.</p>}
       </section>
     </div>
 
-    <section className="monitor-sof-panel rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
+    <section className="monitor-sof-panel dashboard-sof-panel rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-slate-900">SOF performance</h2>
+          <h2 className="font-semibold text-slate-900">SOF performance overview</h2>
           <p className="mt-1 text-xs text-slate-500">{selectedPeriodLabel} · {number(selectedSofRows.length)} SOFs with transactions</p>
         </div>
         <input
@@ -384,79 +739,45 @@ function MainDashboard() {
       </div>
 
       {loading ? <p className="monitor-empty">Loading SOF performance…</p> : displayedSofRows.length ? <>
-        <div className="mb-2 text-xs text-slate-500">
-          Showing {number(displayedSofRows.length)} of {number(filteredSofRows.length)} matching SOFs
-        </div>
+        <div className="mb-2 text-xs text-slate-500">Showing {number(displayedSofRows.length)} of {number(filteredSofRows.length)} matching SOFs</div>
         <div className="overflow-x-auto">
-          <table className="monitor-sof-table min-w-[680px] w-full text-left">
-            <thead>
-              <tr>
-                <th>SOF / project</th>
-                <th>Revenue</th>
-                <th>Total cost</th>
-                <th>Gross profit</th>
-                <th>Margin</th>
-                <th>Cost details</th>
-              </tr>
-            </thead>
+          <table className="monitor-sof-table dashboard-sof-table min-w-[980px] w-full text-left">
+            <thead><tr>
+              <th>SOF / project</th><th>Progress</th><th>Revenue</th><th>Total cost</th><th>Gross profit</th><th>Margin</th><th>Cost details</th>
+            </tr></thead>
             <tbody>
               {displayedSofRows.map(row => {
                 const isExpanded = expandedSof === row.sof_key
+                const reference = projectReferenceForSof(row)
                 return <React.Fragment key={row.sof_key}>
                   <tr>
-                    <td>
-                        <span className="block max-w-[250px] truncate font-semibold text-slate-700" title={`${row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}${projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}`}>
-                        {row.sof_base ? `SOF ${row.sof_base}` : row.sof_label || 'Unassigned'}{projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}
-                      </span>
+                    <td><span className="block max-w-[250px] truncate font-semibold" title={row.sof_label}>{row.sof_base ? 'SOF '+row.sof_base : row.sof_label || 'Unassigned'}</span>
+                      {projectNameForSof(row,projectReferences) && <small className="block max-w-[250px] truncate">{projectNameForSof(row,projectReferences)}</small>}
                     </td>
+                    <td className="tabular-nums">{reference?.actual_pct == null ? '—' : Number(reference.actual_pct).toFixed(1)+'%'}</td>
                     <td className="tabular-nums">{monitorMoney(row.revenue)}</td>
                     <td className="tabular-nums font-semibold">{monitorMoney(row.total_cost)}</td>
-                    <td className={"tabular-nums font-semibold " + (row.gross_profit < 0 ? 'text-rose-600' : 'text-emerald-700')}>{monitorMoney(row.gross_profit)}</td>
-                    <td className="tabular-nums">{row.margin_pct == null ? '—' : Number(row.margin_pct).toFixed(1) + '%'}</td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => setExpandedSof(value => value === row.sof_key ? '' : row.sof_key)}
-                        aria-expanded={isExpanded}
-                        className="rounded-md px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
-                      >
-                        {isExpanded ? 'Hide costs' : 'View costs'}
-                      </button>
-                    </td>
+                    <td className={'tabular-nums font-semibold '+(row.gross_profit < 0 ? 'dashboard-negative' : 'dashboard-positive')}>{monitorMoney(row.gross_profit)}</td>
+                    <td className="tabular-nums">{row.margin_pct == null ? '—' : Number(row.margin_pct).toFixed(1)+'%'}</td>
+                    <td><button type="button" onClick={() => setExpandedSof(value => value === row.sof_key ? '' : row.sof_key)} aria-expanded={isExpanded} className="dashboard-cost-detail-button">{isExpanded ? 'Hide' : 'View costs'}</button></td>
                   </tr>
-                  {isExpanded && <tr className="bg-slate-50/70">
-                    <td colSpan={6} className="px-3 py-3">
-                      <div className="mb-2 text-xs font-semibold text-slate-600">Cost breakdown for {row.sof_label}</div>
-                      <div className="monitor-sof-cost-details">
-                        {[
-                          ['Materials', row.materials],
-                          ['Labor', row.labor],
-                          ['Overhead', row.overhead],
-                          ['Other', row.other_cost],
-                        ].map(([label, value]) => <div key={label}>
-                          <span>{label}</span>
-                          <b>{monitorMoney(value)}</b>
-                        </div>)}
-                      </div>
-                    </td>
-                  </tr>}
+                  {isExpanded && <tr className="dashboard-expanded-row"><td colSpan={7}>
+                    <div className="monitor-sof-cost-details">
+                      {[['Materials',row.materials],['Labor',row.labor],['Overhead',row.overhead],['Other',row.other_cost]].map(([label,value]) => <div key={label}><span>{label}</span><b>{monitorMoney(value)}</b></div>)}
+                    </div>
+                  </td></tr>}
                 </React.Fragment>
               })}
             </tbody>
           </table>
         </div>
-        {filteredSofRows.length > 10 && !normalizedSearch && <button
-          type="button"
-          onClick={() => setShowAllSofs(value => !value)}
-          className="mt-3 text-xs font-semibold text-emerald-700 hover:text-emerald-900"
-        >
-          {showAllSofs ? 'Show top 10 SOFs' : 'Show all ' + number(filteredSofRows.length) + ' SOFs'}
+        {filteredSofRows.length > 10 && !normalizedSearch && <button type="button" onClick={() => setShowAllSofs(value => !value)} className="mt-3 text-xs font-semibold text-emerald-700 hover:text-emerald-900">
+          {showAllSofs ? 'Show top 10 SOFs' : 'Show all '+number(filteredSofRows.length)+' SOFs'}
         </button>}
       </> : <p className="monitor-empty">{normalizedSearch ? 'No matching SOFs found.' : 'No SOF records for this period.'}</p>}
     </section>
   </Shell>
 }
-
 function Metric({ label, value, note, tone }) {
   return <div className={`monitor-metric ${tone}`}><div className="monitor-metric-label">{label}</div><div className="monitor-metric-value">{value}</div><div className="monitor-metric-note">{note}</div></div>
 }
@@ -1367,8 +1688,319 @@ function TransactionDetails() {
   </Shell>
 }
 
+
+function SofBudgetWorkspace() {
+  const [company, setCompany] = useState('Greenlight Power Inc.')
+  const { months, error: monthsError, loading: monthsLoading } = useMonths(company)
+  const years = [...new Set(months.map(value => value.slice(0,4)))].sort((a,b) => b.localeCompare(a))
+  const [year, setYear] = useState('')
+  const [reports, setReports] = useState([])
+  const [references, setReferences] = useState([])
+  const [saved, setSaved] = useState({})
+  const [drafts, setDrafts] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const PAGE_SIZE = 20
+
+  useEffect(() => {
+    if (years.length && !years.includes(year)) setYear(years[0])
+    if (!years.length) setYear('')
+  }, [months.join('|')])
+
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      setLoading(true)
+      setError('')
+      setMessage('')
+      try {
+        const [referenceResult, estimateResult] = await Promise.all([
+          supabase.from('income_reference_projects')
+            .select('sof_number,sof_key,sof_base,project_name')
+            .limit(5000),
+          supabase.from('income_sof_cost_estimates')
+            .select('sof_base,progress_pct,estimated_materials,estimated_labor,estimated_overhead')
+            .eq('company', company)
+            .limit(5000),
+        ])
+        if (referenceResult.error) throw referenceResult.error
+        if (estimateResult.error) throw estimateResult.error
+        if (!active) return
+        setReferences(referenceResult.data || [])
+        const next = {}
+        for (const row of estimateResult.data || []) {
+          next[String(row.sof_base)] = {
+            progress: String(row.progress_pct ?? ''),
+            materials: String(row.estimated_materials ?? ''),
+            labor: String(row.estimated_labor ?? ''),
+            overhead: String(row.estimated_overhead ?? ''),
+          }
+        }
+        setSaved(next)
+        setDrafts(next)
+      } catch (e) {
+        if (active) setError(e?.message || 'Unable to load saved SOF estimates.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    load()
+    return () => { active = false }
+  }, [company])
+
+  const yearMonths = year ? months.filter(value => value.startsWith(year)) : months
+  useEffect(() => {
+    let active = true
+    const loadActuals = async () => {
+      if (!yearMonths.length) {
+        setReports([])
+        setLoading(false)
+        return
+      }
+      setLoading(true)
+      setError('')
+      try {
+        const next = []
+        for (const m of [...yearMonths].reverse()) {
+          const { data, error: rpcError } = await supabase.rpc('income_financial_monitor_month', {
+            p_month: m + '-01', p_company: company, p_category: 'all',
+          })
+          if (rpcError) throw rpcError
+          next.push({ month:m, sof_rows:data?.sof_rows || [] })
+        }
+        if (active) setReports(next)
+      } catch (e) {
+        if (active) setError(e?.message || 'Unable to load QuickBooks actuals.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    loadActuals()
+    return () => { active = false }
+  }, [company, yearMonths.join('|')])
+
+  const rows = useMemo(() => {
+    const groups = new Map()
+    for (const report of reports.filter(item => !year || item.month.startsWith(year))) {
+      for (const row of report.sof_rows || []) {
+        const rawBase = String(row.sof_base || row.sof_key || '').trim()
+        const baseMatch = rawBase.match(/\d+/)
+        const base = baseMatch ? String(Number(baseMatch[0])) : ''
+        const unassigned = !base || String(row.sof_key || '').toUpperCase() === 'UNASSIGNED'
+        const key = unassigned ? 'UNASSIGNED' : base
+        const current = groups.get(key) || {
+          key, base, displayBase:baseMatch?.[0] || base, unassigned, project: '', income:0, materials:0, labor:0, overhead:0,
+        }
+        current.income += Number(row.revenue || 0)
+        current.materials += Number(row.materials || 0)
+        current.labor += Number(row.labor || 0)
+        current.overhead += Number(row.overhead || 0)
+        groups.set(key,current)
+      }
+    }
+
+    for (const ref of references) {
+      const raw = String(ref.sof_base || ref.sof_key || ref.sof_number || '').trim()
+      const match = raw.match(/\d+/)
+      if (!match) continue
+      const base = String(Number(match[0]))
+      const current = groups.get(base) || {
+        key:base, base, displayBase:raw, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
+      }
+      if (!current.project && ref.project_name) current.project = ref.project_name
+      groups.set(base,current)
+    }
+
+    for (const base of Object.keys(drafts)) {
+      if (!/^\d+$/.test(base)) continue
+      if (!groups.has(base)) groups.set(base, {
+        key:base, base, displayBase:base, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
+      })
+    }
+
+    return [...groups.values()].sort((a,b) => {
+      if (a.unassigned) return 1
+      if (b.unassigned) return -1
+      return Number(a.base)-Number(b.base)
+    }).map(row => {
+      const estimate = drafts[row.key] || {}
+      const estimatedMaterials = row.unassigned ? null : Number(estimate.materials || 0)
+      const estimatedLabor = row.unassigned ? null : Number(estimate.labor || 0)
+      const estimatedOverhead = row.unassigned ? null : Number(estimate.overhead || 0)
+      const estimatedTotal = row.unassigned ? null : estimatedMaterials + estimatedLabor + estimatedOverhead
+      const actualTotal = row.materials + row.labor + row.overhead
+      return {
+        ...row,
+        progress: row.unassigned ? null : estimate.progress,
+        estimatedMaterials, estimatedLabor, estimatedOverhead,
+        estimatedTotal, actualTotal,
+        variance: row.unassigned ? null : estimatedTotal - actualTotal,
+      }
+    })
+  }, [reports, references, year, drafts])
+
+  useEffect(() => { setPage(0) }, [company, year, search])
+
+  const visibleRows = rows.filter(row => {
+    const query = search.trim().toLowerCase()
+    return !query || (row.unassigned ? 'n/a unassigned' : 'sof ' + row.base).includes(query) || String(row.project || '').toLowerCase().includes(query)
+  })
+
+  const pageCount = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE))
+  const pageRows = visibleRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  const firstRow = visibleRows.length ? page * PAGE_SIZE + 1 : 0
+  const lastRow = Math.min((page + 1) * PAGE_SIZE, visibleRows.length)
+
+  const setField = (row, field, value) => {
+    if (row.unassigned) return
+    setDrafts(current => ({ ...current, [row.key]: { ...(current[row.key] || {}), [field]: value } }))
+  }
+
+  const defaultDraft = { progress:'', materials:'', labor:'', overhead:'' }
+  const isDirty = Object.keys(drafts).some(key => {
+    const current = drafts[key] || defaultDraft
+    const previous = saved[key] || defaultDraft
+    return ['progress','materials','labor','overhead'].some(field => String(current[field] ?? '') !== String(previous[field] ?? ''))
+  })
+
+  const save = async () => {
+    const changed = [...new Set([...Object.keys(drafts), ...Object.keys(saved)])].filter(key => {
+      const current = drafts[key] || defaultDraft
+      const previous = saved[key] || defaultDraft
+      return ['progress','materials','labor','overhead'].some(field => String(current[field] ?? '') !== String(previous[field] ?? ''))
+    })
+    if (!changed.length) return
+    setSaving(true); setError(''); setMessage('')
+    const payload = changed.map(base => {
+      const row = drafts[base] || defaultDraft
+      return {
+        company,
+        sof_base:base,
+        progress_pct:Math.min(100,Math.max(0,Number(row.progress || 0))),
+        estimated_materials:Math.max(0,Number(row.materials || 0)),
+        estimated_labor:Math.max(0,Number(row.labor || 0)),
+        estimated_overhead:Math.max(0,Number(row.overhead || 0)),
+      }
+    })
+    const { error: saveError } = await supabase.from('income_sof_cost_estimates')
+      .upsert(payload, { onConflict:'company,sof_base' })
+    if (saveError) setError(saveError.message)
+    else {
+      const next = { ...saved }
+      for (const row of payload) next[row.sof_base] = {
+        progress:String(row.progress_pct), materials:String(row.estimated_materials),
+        labor:String(row.estimated_labor), overhead:String(row.estimated_overhead),
+      }
+      setSaved(next)
+      setDrafts(current => ({ ...current, ...next }))
+      setMessage(changed.length + ' SOF estimate(s) saved.')
+    }
+    setSaving(false)
+  }
+
+  const formatAmount = value => value == null ? 'N/A' : Number(value).toLocaleString('en-PH', { minimumFractionDigits:2, maximumFractionDigits:2 })
+  const moneyInput = (row, field, label) => <input
+    aria-label={label}
+    type="number" min="0" step="0.01"
+    value={drafts[row.key]?.[field] ?? ''}
+    onChange={e => setField(row,field,e.target.value)}
+    className="sof-sheet-input"
+  />
+  const progressInput = row => row.unassigned
+    ? <span className="sof-sheet-na">N/A</span>
+    : <div className="sof-sheet-progress"><input aria-label={'Project progress for SOF '+row.base}
+        type="number" min="0" max="100" step="1"
+        value={drafts[row.key]?.progress ?? ''}
+        onChange={e => setField(row,'progress',e.target.value)}
+        className="sof-sheet-progress-input" /><span>%</span></div>
+
+  const totalIncome = visibleRows.reduce((sum,row) => sum + row.income,0)
+  const totalEstimated = visibleRows.reduce((sum,row) => sum + (row.estimatedTotal || 0),0)
+  const totalActual = visibleRows.reduce((sum,row) => sum + row.actualTotal,0)
+  const totalVariance = visibleRows.reduce((sum,row) => sum + (row.variance || 0),0)
+
+  return <Shell>
+    <div className="sof-sheet-page">
+      <div className="sof-sheet-toolbar">
+        <div>
+          <h1>Per-SOF Budget Tracker</h1>
+          <p>Estimated costs and progress compared with QuickBooks income and actual expenses.</p>
+        </div>
+        <div className="sof-sheet-controls">
+          <label>Company<select value={company} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
+          <label>Year<select value={year} onChange={e => setYear(e.target.value)}><option value="">All years</option>{years.map(value => <option key={value}>{value}</option>)}</select></label>
+          <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF…" aria-label="Search SOF" />
+          <button type="button" className="sof-sheet-save" onClick={save} disabled={!isDirty || saving}>{saving ? 'Saving…' : 'Save estimates'}</button>
+        </div>
+      </div>
+      {message && <div className="sof-sheet-message">{message}</div>}
+      {(error || monthsError) && <div className="sof-sheet-error" role="alert">{error || monthsError}</div>}
+      <section className="sof-sheet-panel">
+        <div className="sof-sheet-panel-heading">
+          <div><h2>SOF Cost Monitoring</h2><p>{year || 'All years'} · {number(visibleRows.length)} rows</p></div>
+          <div className="sof-sheet-totals">
+            <span>Income <b>{formatAmount(totalIncome)}</b></span>
+            <span>Estimated <b>{formatAmount(totalEstimated)}</b></span>
+            <span>Actual <b>{formatAmount(totalActual)}</b></span>
+            <span>Variance <b>{formatAmount(totalVariance)}</b></span>
+          </div>
+        </div>
+        {loading || monthsLoading ? <p className="sof-sheet-loading">Loading SOF actuals…</p> : <div className="sof-sheet-scroll">
+          <table className="sof-budget-table sof-budget-sheet">
+            <colgroup>
+              <col className="sof-col-number"/><col className="sof-col-progress"/><col className="sof-col-income"/>
+              <col className="sof-col-estimate"/><col className="sof-col-estimate"/><col className="sof-col-estimate"/>
+              <col className="sof-col-total"/><col className="sof-col-actual"/><col className="sof-col-actual"/>
+              <col className="sof-col-actual"/><col className="sof-col-total"/><col className="sof-col-variance"/>
+            </colgroup>
+            <thead><tr>
+              <th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th>
+              <th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th>
+              <th>Total Estimated Cost</th><th>Actual Materials</th><th>Actual Labor</th>
+              <th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th>
+            </tr></thead>
+            <tbody>{pageRows.map(row => <tr key={row.key}>
+              <td className="sof-sheet-sof">{row.unassigned ? 'N/A' : 'SOF ' + (row.displayBase || row.base)}</td>
+              <td>{progressInput(row)}</td>
+              <td>{formatAmount(row.income)}</td>
+              <td>{row.unassigned ? <span className="sof-sheet-na">N/A</span> : moneyInput(row,'materials','Estimated materials for SOF '+row.base)}</td>
+              <td>{row.unassigned ? <span className="sof-sheet-na">N/A</span> : moneyInput(row,'labor','Estimated labor for SOF '+row.base)}</td>
+              <td>{row.unassigned ? <span className="sof-sheet-na">N/A</span> : moneyInput(row,'overhead','Estimated overhead for SOF '+row.base)}</td>
+              <td className="sof-sheet-total">{formatAmount(row.estimatedTotal)}</td>
+              <td>{formatAmount(row.materials)}</td><td>{formatAmount(row.labor)}</td><td>{formatAmount(row.overhead)}</td>
+              <td className="sof-sheet-total">{formatAmount(row.actualTotal)}</td>
+              <td className={'sof-sheet-variance' + (row.variance == null ? '' : row.variance < 0 ? ' is-negative' : row.variance > 0 ? ' is-positive' : '')}>{formatAmount(row.variance)}</td>
+            </tr>)}</tbody>
+            <tfoot><tr>
+              <td colSpan="2">TOTAL</td><td>{formatAmount(totalIncome)}</td>
+              <td colSpan="3"></td><td>{formatAmount(totalEstimated)}</td>
+              <td colSpan="3"></td><td>{formatAmount(totalActual)}</td><td>{formatAmount(totalVariance)}</td>
+            </tr></tfoot>
+          </table>
+          {!visibleRows.length && <p className="sof-sheet-empty">No SOF records found for this selection.</p>}
+          {visibleRows.length > 0 && <div className="sof-sheet-pagination">
+            <span>Showing {firstRow.toLocaleString('en-PH')}–{lastRow.toLocaleString('en-PH')} of {visibleRows.length.toLocaleString('en-PH')} SOFs · 20 per page</span>
+            <div className="sof-sheet-page-actions">
+              <button type="button" onClick={() => setPage(0)} disabled={page === 0}>First</button>
+              <button type="button" onClick={() => setPage(value => Math.max(0,value - 1))} disabled={page === 0}>Previous</button>
+              <span>Page {page + 1} of {pageCount}</span>
+              <button type="button" onClick={() => setPage(value => Math.min(pageCount - 1,value + 1))} disabled={page + 1 >= pageCount}>Next</button>
+              <button type="button" onClick={() => setPage(pageCount - 1)} disabled={page + 1 >= pageCount}>Last</button>
+            </div>
+          </div>}
+        </div>}
+      </section>
+    </div>
+  </Shell>
+}
+
 export default function FinanceWorkspace() {
   const page = (location.hash || '#/dashboard').replace(/^#\/?/, '')
+  if (page === 'sofbudget') return <SofBudgetWorkspace />
   if (page === 'projects') return <ProjectAnalysis />
   if (page === 'transactions') return <TransactionDetails />
   if (page === 'budget') return <BudgetDashboard />
