@@ -7,6 +7,7 @@ const NAV_GROUPS = [
       { id: 'dashboard', label: 'Financial monitor', description: 'Revenue, cost and gross profit', icon: 'dashboard' },
       { id: 'projects', label: 'Project analysis', description: 'Project budgets and actual costs', icon: 'projects' },
       { id: 'budget', label: 'Budget dashboard', description: 'Budget usage and remaining funds', icon: 'budget' },
+      { id: 'sofbudget', label: 'Per-SOF budget tracker', description: 'Editable estimates and actual costs', icon: 'report' },
       { id: 'transactions', label: 'All transactions', description: 'Search and review ledger entries', icon: 'transactions' },
     ],
   },

@@ -134,7 +134,7 @@ function WorkspaceRouter({ user, signOut, updateUser, role }) {
   let content
   if (page === 'users' && role === 'superuser') content = <RouteShell active="users"><UserAdministration user={user} /></RouteShell>
   else if (page === 'profile') content = <RouteShell active="profile"><ProfilePage user={user} onUpdated={updateUser} /></RouteShell>
-  else if (['dashboard', 'projects', 'transactions', 'budget'].includes(page)) content = <FinanceWorkspace />
+  else if (['dashboard', 'projects', 'transactions', 'budget', 'sofbudget'].includes(page)) content = <FinanceWorkspace />
   else if (page === 'sof') content = <><SofActions /><SofReport /></>
   else if (page === 'costcompare') content = <CostComparisonPage />
   else if (page === 'upload') content = <RouteShell active="upload"><DataUpload role={role} /></RouteShell>

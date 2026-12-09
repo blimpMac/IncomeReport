@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { money, number, normalizeSof, shortDate, supabase } from './lib.js'
 
 const monthName = value => value ? new Date(`${value}-01T00:00:00`).toLocaleDateString('en-PH', { month: 'short', year: 'numeric' }) : '—'
@@ -30,6 +30,275 @@ const projectNameForSof = (row, references) => {
   const ref = references.find(item => sofKey && String(item.sof_key || '').trim() === sofKey)
     || references.find(item => sofBase && String(item.sof_base || '').trim() === sofBase)
   return String(ref?.project_name || '').replace(/\s+/g, ' ').trim()
+}
+
+
+const OVERVIEW_CHART_COLORS = ['#16876f', '#477b9a', '#5b6cf9', '#23b7a4', '#f3a24f', '#ef6b73']
+
+function compactChartMoney(value) {
+  const amount = Number(value || 0)
+  const absolute = Math.abs(amount)
+  const divisor = absolute >= 1e9 ? 1e9 : absolute >= 1e6 ? 1e6 : absolute >= 1e3 ? 1e3 : 1
+  const suffix = divisor === 1e9 ? 'B' : divisor === 1e6 ? 'M' : divisor === 1e3 ? 'k' : ''
+  return (amount < 0 ? '-₱' : '₱') + (absolute / divisor).toLocaleString('en-PH', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: suffix ? 1 : 0,
+  }) + suffix
+}
+
+function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
+  const [hoveredIndex, setHoveredIndex] = useState(-1)
+  const [tooltipLeft, setTooltipLeft] = useState(0)
+  const shellRef = useRef(null)
+  const data = rows || []
+  const width = Math.max(720, data.length * 62 + 80)
+  const height = 292
+  const left = 60
+  const right = 16
+  const top = 18
+  const bottom = showYear ? 48 : 38
+  const plotWidth = width - left - right
+  const plotHeight = height - top - bottom
+  const groupWidth = data.length ? plotWidth / data.length : plotWidth
+  const highest = Math.max(0, ...data.flatMap(row => [
+    Number(row.revenue || 0),
+    Number(row.total_cost || 0),
+    Number(row.gross_profit || 0),
+  ]))
+  const lowest = Math.min(0, ...data.flatMap(row => [Number(row.revenue || 0), Number(row.total_cost || 0), Number(row.gross_profit || 0)]))
+  const rawStep = Math.max(1, (highest - lowest) / 4)
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)))
+  const normalizedStep = rawStep / magnitude
+  const step = (normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 2.5 ? 2.5 : normalizedStep <= 5 ? 5 : 10) * magnitude
+  const yMin = Math.floor(lowest / step) * step
+  const calculatedMax = Math.ceil(highest / step) * step
+  const yMax = calculatedMax <= yMin ? yMin + step : calculatedMax
+  const y = value => top + ((yMax - value) / (yMax - yMin)) * plotHeight
+  const zeroY = y(0)
+  const tickCount = Math.max(1, Math.round((yMax - yMin) / step))
+  const ticks = Array.from({ length: tickCount + 1 }, (_, index) => yMin + index * step)
+  const barWidth = Math.min(16, Math.max(5, groupWidth * 0.25))
+  const netPoints = data.map((row, index) => {
+    const cx = left + groupWidth * (index + 0.5)
+    return cx + ',' + y(Number(row.gross_profit || 0))
+  }).join(' ')
+
+  const updateHover = event => {
+    const svgRect = event.currentTarget.getBoundingClientRect()
+    if (!svgRect.width || !data.length) return
+    const viewX = ((event.clientX - svgRect.left) / svgRect.width) * width
+    const index = Math.floor((viewX - left) / groupWidth)
+    if (index < 0 || index >= data.length) {
+      setHoveredIndex(-1)
+      return
+    }
+    setHoveredIndex(index)
+    const shellRect = shellRef.current?.getBoundingClientRect()
+    if (shellRect) {
+      const halfTip = Math.min(112, Math.max(0, shellRect.width / 2 - 8))
+      setTooltipLeft(Math.max(halfTip, Math.min(shellRect.width - halfTip, event.clientX - shellRect.left)))
+    }
+  }
+
+  const focusMonth = index => {
+    setHoveredIndex(index)
+    const shellWidth = shellRef.current?.clientWidth || 0
+    setTooltipLeft(shellWidth / 2)
+  }
+
+  return <section className="finance-overview-card">
+    <div className="finance-overview-heading">
+      <div>
+        <h2>Monthly income vs expenses</h2>
+        <p>Revenue, delivery costs, and gross profit · {yearLabel}</p>
+      </div>
+      <div className="finance-overview-legend" aria-label="Chart legend">
+        <span><i className="income" />Income</span>
+        <span><i className="expenses" />Expenses</span>
+        <span><i className="net" />Net</span>
+      </div>
+    </div>
+    {loading ? <p className="monitor-empty">Loading monthly totals…</p> : data.length ? <div className="finance-overview-chart-shell" ref={shellRef}>
+      <div className="finance-overview-chart-scroll">
+        <svg
+          className="finance-overview-trend-svg"
+          width={width}
+          height={height}
+          viewBox={'0 0 ' + width + ' ' + height}
+          role="img"
+          aria-label={'Monthly income, expenses, and gross profit for ' + yearLabel}
+          onPointerMove={updateHover}
+          onPointerDown={updateHover}
+          onPointerLeave={() => setHoveredIndex(-1)}
+        >
+          {hoveredIndex >= 0 && <rect
+            x={left + groupWidth * hoveredIndex}
+            y={top}
+            width={groupWidth}
+            height={plotHeight}
+            rx="6"
+            fill="var(--finance-border)"
+            opacity=".28"
+          />}
+          {ticks.map((tick, index) => <g key={'tick-' + index}>
+            <line
+              x1={left}
+              x2={width - right}
+              y1={y(tick)}
+              y2={y(tick)}
+              stroke="var(--finance-border)"
+              strokeWidth="1"
+              strokeDasharray={index === 0 ? undefined : '2 4'}
+            />
+            <text className="finance-overview-axis-label" x={left - 8} y={y(tick) + 4} textAnchor="end">{compactChartMoney(tick)}</text>
+          </g>)}
+          <line x1={left} x2={width - right} y1={zeroY} y2={zeroY} stroke="var(--finance-muted)" strokeWidth="1" opacity=".6" />
+          {data.map((row, index) => {
+            const cx = left + groupWidth * (index + 0.5)
+            const revenue = Number(row.revenue || 0)
+            const expenses = Number(row.total_cost || 0)
+            const net = Number(row.gross_profit || 0)
+            const revenueY = y(revenue)
+            const expenseY = y(expenses)
+            const revenueTop = Math.min(zeroY, revenueY)
+            const expenseTop = Math.min(zeroY, expenseY)
+            const revenueHeight = Math.abs(zeroY - revenueY)
+            const expenseHeight = Math.abs(zeroY - expenseY)
+            const date = new Date(row.month + '-01T00:00:00')
+            const monthText = date.toLocaleDateString('en-PH', { month: 'short' })
+            const yearText = date.getFullYear()
+            return <g
+              key={row.month}
+              tabIndex={0}
+              role="img"
+              aria-label={monthName(row.month) + ': income ' + monitorMoney(revenue) + ', expenses ' + monitorMoney(expenses) + ', net ' + monitorMoney(net)}
+              onFocus={() => focusMonth(index)}
+              onBlur={() => setHoveredIndex(-1)}
+            >
+              <title>{monthName(row.month)} · Income {monitorMoney(revenue)} · Expenses {monitorMoney(expenses)} · Net {monitorMoney(net)}</title>
+              {revenueHeight > 0 && <rect
+                x={cx - barWidth - 2}
+                y={revenueTop}
+                width={barWidth}
+                height={Math.max(1, revenueHeight)}
+                rx="3"
+                fill={revenue < 0 ? '#bd6670' : '#16876f'}
+              />}
+              {expenseHeight > 0 && <rect
+                x={cx + 2}
+                y={expenseTop}
+                width={barWidth}
+                height={Math.max(1, expenseHeight)}
+                rx="3"
+                fill={expenses < 0 ? '#bd6670' : '#477b9a'}
+              />}
+              <text className="finance-overview-month-label" x={cx} y={height - (showYear ? 19 : 10)} textAnchor="middle">{monthText}</text>
+              {showYear && <text className="finance-overview-year-label" x={cx} y={height - 5} textAnchor="middle">{yearText}</text>}
+            </g>
+          })}
+          {data.length > 1 && <polyline
+            points={netPoints}
+            fill="none"
+            stroke="var(--finance-ink)"
+            strokeWidth="2"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />}
+          {data.map((row, index) => {
+            const cx = left + groupWidth * (index + 0.5)
+            const net = Number(row.gross_profit || 0)
+            return <circle
+              key={'net-' + row.month}
+              cx={cx}
+              cy={y(net)}
+              r={hoveredIndex === index ? 4 : 2.8}
+              fill="var(--finance-ink)"
+              stroke="var(--eworks-surface, #fff)"
+              strokeWidth="1"
+              pointerEvents="none"
+            />
+          })}
+        </svg>
+      </div>
+      {hoveredIndex >= 0 && data[hoveredIndex] && <div className="finance-overview-tooltip" style={{ left: tooltipLeft + 'px' }}>
+        <b>{monthName(data[hoveredIndex].month)}</b>
+        <div><span>Income</span><strong>{monitorMoney(data[hoveredIndex].revenue)}</strong></div>
+        <div><span>Expenses</span><strong>{monitorMoney(data[hoveredIndex].total_cost)}</strong></div>
+        <div><span>Net</span><strong>{monitorMoney(data[hoveredIndex].gross_profit)}</strong></div>
+      </div>}
+    </div> : <p className="monitor-empty">No monthly data for this selection.</p>}
+  </section>
+}
+
+function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel }) {
+  const positiveRows = (rows || []).filter(row => Number(row.value || 0) > 0)
+  const total = positiveRows.reduce((sum, row) => sum + Number(row.value || 0), 0)
+  let cumulative = 0
+  const slices = positiveRows.map((row, index) => {
+    const percentage = total ? Number(row.value) / total * 100 : 0
+    const slice = {
+      ...row,
+      percentage,
+      dash: Math.max(0, percentage - 0.5),
+      offset: 25 - cumulative,
+      color: OVERVIEW_CHART_COLORS[index % OVERVIEW_CHART_COLORS.length],
+    }
+    cumulative += percentage
+    return slice
+  })
+
+  return <section className="finance-overview-card">
+    <div className="finance-overview-heading finance-overview-category-heading">
+      <div>
+        <h2>By category</h2>
+        <p>{periodLabel} · {mode === 'revenue' ? 'Revenue by SOF / project' : 'Expenses by cost type'}</p>
+      </div>
+      <div className="finance-overview-segmented" role="group" aria-label="Category type">
+        <button type="button" aria-pressed={mode === 'revenue'} onClick={() => onModeChange('revenue')}>Income</button>
+        <button type="button" aria-pressed={mode === 'cost'} onClick={() => onModeChange('cost')}>Expenses</button>
+      </div>
+    </div>
+    {loading ? <p className="monitor-empty">Loading category totals…</p> : <div className="finance-overview-donut-row">
+      <div className="finance-overview-donut-wrap">
+        <svg className="finance-overview-donut" viewBox="0 0 42 42" role="img" aria-label={mode === 'revenue' ? 'Revenue share by SOF or project' : 'Expense share by cost type'}>
+          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--finance-border)" strokeWidth="6" />
+          {slices.map((slice, index) => <circle
+            key={slice.key || slice.label}
+            cx="21"
+            cy="21"
+            r="15.9155"
+            fill="none"
+            stroke={slice.color}
+            strokeWidth="6"
+            pathLength="100"
+            strokeDasharray={slice.dash + ' ' + (100 - slice.dash)}
+            strokeDashoffset={slice.offset}
+          />)}
+          <text className="finance-overview-donut-total" x="21" y="20.5" textAnchor="middle">{compactChartMoney(total)}</text>
+          <text className="finance-overview-donut-caption" x="21" y="26" textAnchor="middle">{mode === 'revenue' ? 'INCOME' : 'COSTS'}</text>
+        </svg>
+      </div>
+      <div className="finance-overview-category-list">
+        {(rows || []).length ? rows.map((row, index) => {
+          const value = Number(row.value || 0)
+          const percentage = value > 0 && total ? (value / total * 100).toFixed(0) + '%' : value < 0 ? 'Credit' : '0%'
+          const color = value < 0 ? '#bd6670' : OVERVIEW_CHART_COLORS[index % OVERVIEW_CHART_COLORS.length]
+          return <div className="finance-overview-category-item" key={row.key || row.label}>
+            <i className="finance-overview-category-swatch" style={{ backgroundColor: color }} />
+            <div className="finance-overview-category-copy">
+              <strong title={row.label}>{row.label}</strong>
+              {row.detail && <small>{row.detail}</small>}
+            </div>
+            <div className="finance-overview-category-value">
+              <b>{percentage}</b>
+              <small>{monitorMoney(value)}</small>
+            </div>
+          </div>
+        }) : <p className="monitor-empty">No {mode === 'revenue' ? 'income' : 'expense'} categories for this period.</p>}
+      </div>
+    </div>}
+    {!loading && (rows || []).some(row => Number(row.value || 0) < 0) && <p className="finance-overview-credit-note">Negative balances are shown as credits and are not included in the positive-share ring.</p>}
+  </section>
 }
 
 function useMonths(company = 'Greenlight Power Inc.') {
@@ -100,6 +369,7 @@ function MainDashboard() {
   const [sofSearch, setSofSearch] = useState('')
   const [showAllSofs, setShowAllSofs] = useState(false)
   const [expandedSof, setExpandedSof] = useState('')
+  const [chartCategory, setChartCategory] = useState('revenue')
 
   useEffect(() => {
     if (years.length && year !== 'all' && !years.includes(year)) setYear(years[0])
@@ -163,16 +433,19 @@ function MainDashboard() {
 
   const visibleReports = year === 'all' ? reports : reports.filter(row => row.month.startsWith(year))
   const annualTotal = month === '__year_total__'
-    ? visibleReports.reduce((total, row) => {
-        for (const key of ['revenue', 'total_cost', 'gross_profit', 'transaction_count']) {
-          total[key] = Number(total[key] || 0) + Number(row[key] || 0)
-        }
-        return total
-      }, { revenue: 0, total_cost: 0, gross_profit: 0, transaction_count: 0 })
+    ? (() => {
+        const totals = visibleReports.reduce((total, row) => {
+          for (const key of ['revenue', 'materials', 'labor', 'overhead', 'other_cost', 'transaction_count']) {
+            total[key] = Number(total[key] || 0) + Number(row[key] || 0)
+          }
+          return total
+        }, { revenue: 0, materials: 0, labor: 0, overhead: 0, other_cost: 0, transaction_count: 0 })
+        totals.total_cost = totals.materials + totals.labor + totals.overhead + totals.other_cost
+        totals.gross_profit = totals.revenue - totals.total_cost
+        totals.margin_pct = totals.revenue ? totals.gross_profit / totals.revenue * 100 : 0
+        return totals
+      })()
     : null
-  if (annualTotal) annualTotal.margin_pct = annualTotal.revenue
-    ? annualTotal.gross_profit / annualTotal.revenue * 100
-    : 0
 
   const selected = month === '__year_total__'
     ? (visibleReports.length ? annualTotal : null)
@@ -192,11 +465,14 @@ function MainDashboard() {
     const grouped = new Map()
 
     for (const row of source) {
-      const key = String(row.sof_key || row.sof_label || row.sof_base || 'UNASSIGNED')
+      const sofKey = String(row.sof_key || '').trim()
+      const sofBase = String(row.sof_base || '').trim()
+      const identity = sofKey || sofBase || 'UNASSIGNED'
+      const key = JSON.stringify([identity, sofBase])
       const current = grouped.get(key) || {
-        sof_key: key,
-        sof_base: row.sof_base || '',
-        sof_label: row.sof_label || (row.sof_base ? 'SOF ' + row.sof_base : 'Unassigned / no SOF'),
+        sof_key: sofKey || identity,
+        sof_base: sofBase,
+        sof_label: row.sof_label || (sofBase ? 'SOF ' + sofBase : 'Unassigned / no SOF'),
         transaction_count: 0,
         revenue: 0,
         materials: 0,
@@ -218,7 +494,7 @@ function MainDashboard() {
         row.margin_pct = row.revenue ? row.gross_profit / row.revenue * 100 : null
         return row
       })
-      .sort((a, b) => b.revenue - a.revenue)
+      .sort((a, b) => Math.abs(b.revenue) - Math.abs(a.revenue))
   }, [month, reports, year])
 
   useEffect(() => {
@@ -234,8 +510,8 @@ function MainDashboard() {
           const baseBatch = bases.slice(i, i + 50)
           const keyBatch = keys.slice(i, i + 50)
           const clauses = []
-          if (baseBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name').in('sof_base', baseBatch))
-          if (keyBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name').in('sof_key', keyBatch))
+          if (baseBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,actual_pct,materials_budget,labor_budget,overhead_budget,project_status').in('sof_base', baseBatch))
+          if (keyBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,actual_pct,materials_budget,labor_budget,overhead_budget,project_status').in('sof_key', keyBatch))
           batches.push(...clauses)
         }
         const results = await Promise.all(batches)
@@ -252,6 +528,15 @@ function MainDashboard() {
     return () => { active = false }
   }, [selectedSofRows])
 
+  const projectReferenceForSof = row => {
+    const key = String(row.sof_key || '').trim()
+    const base = String(row.sof_base || '').trim()
+    const exact = projectReferences.find(item => key && String(item.sof_key || '').trim() === key)
+    if (exact) return exact
+    const matches = projectReferences.filter(item => base && String(item.sof_base || '').trim() === base && String(item.sof_number || '').trim() === base)
+    return matches.length === 1 ? matches[0] : null
+  }
+
   const normalizedSearch = sofSearch.trim().toLowerCase()
   const filteredSofRows = normalizedSearch
     ? selectedSofRows.filter(row =>
@@ -263,15 +548,31 @@ function MainDashboard() {
     : filteredSofRows.slice(0, 10)
 
   const chartReports = [...visibleReports].sort((a, b) => a.month.localeCompare(b.month))
-  const trendMax = Math.max(1, ...chartReports.flatMap(row => [Math.abs(Number(row.revenue || 0)), Math.abs(Number(row.total_cost || 0))]))
-  const topRevenueSofs = [...selectedSofRows].filter(row => Number(row.revenue) > 0).sort((a, b) => Number(b.revenue) - Number(a.revenue)).slice(0, 6)
   const costBreakdown = [
     ['Materials', selectedSofRows.reduce((sum, row) => sum + Number(row.materials || 0), 0)],
     ['Labor', selectedSofRows.reduce((sum, row) => sum + Number(row.labor || 0), 0)],
     ['Overhead', selectedSofRows.reduce((sum, row) => sum + Number(row.overhead || 0), 0)],
     ['Other costs', selectedSofRows.reduce((sum, row) => sum + Number(row.other_cost || 0), 0)],
   ]
-  const costMax = Math.max(1, ...costBreakdown.map(([, value]) => Math.abs(value)))
+  const revenueBySof = [...selectedSofRows]
+    .filter(row => Number(row.revenue || 0) !== 0)
+    .sort((a, b) => Math.abs(Number(b.revenue || 0)) - Math.abs(Number(a.revenue || 0)))
+  const revenueBreakdown = revenueBySof.filter(row => Number(row.revenue || 0) > 0).slice(0, 5).map(row => ({
+    key: row.sof_key,
+    label: projectNameForSof(row, projectReferences) || row.sof_label || (row.sof_base ? 'SOF ' + row.sof_base : 'Unassigned'),
+    detail: row.sof_base ? 'SOF ' + row.sof_base : row.sof_label,
+    value: Number(row.revenue || 0),
+  }))
+  const remainingRevenue = revenueBySof.filter(row => Number(row.revenue || 0) > 0).slice(5).reduce((sum, row) => sum + Number(row.revenue || 0), 0)
+  if (remainingRevenue > 0) revenueBreakdown.push({ key: 'other-sofs', label: 'Other SOFs', detail: 'Remaining projects', value: remainingRevenue })
+  const revenueCredits = revenueBySof.filter(row => Number(row.revenue || 0) < 0).reduce((sum, row) => sum + Number(row.revenue || 0), 0)
+  if (revenueCredits < 0) revenueBreakdown.push({ key: 'revenue-credits', label: 'Net credits', detail: 'Negative SOF revenue balances', value: revenueCredits })
+  const costCategoryRows = costBreakdown
+    .filter(([, value]) => Number(value || 0) !== 0)
+    .map(([label, value]) => ({ key: label, label, value: Number(value || 0) }))
+  const overviewCategoryRows = chartCategory === 'revenue'
+    ? revenueBreakdown
+    : costCategoryRows
 
   useEffect(() => {
     setShowAllSofs(false)
@@ -328,43 +629,20 @@ function MainDashboard() {
       />
     </div>
 
-    <div className="finance-visuals">
-      <section className="finance-visual-card">
-        <div className="finance-visual-heading"><h2>Monthly revenue and cost</h2><p>Amounts in Philippine pesos · {year === 'all' ? 'all available years' : year}</p></div>
-        {loading ? <p className="monitor-empty">Loading monthly totals…</p> : chartReports.length ? <>
-          <div className="finance-trend-chart" aria-label={`Monthly revenue and total cost in Philippine pesos for ${year === 'all' ? 'all available years' : year}.`}>
-            {chartReports.map(row => <div className="finance-trend-month" key={row.month}>
-              <div className="finance-trend-bars">
-                <span role="img" className={`finance-trend-bar revenue${Number(row.revenue) < 0 ? ' negative' : ''}`} tabIndex="0" title={`${monthName(row.month)} revenue: ${monitorMoney(row.revenue)}`} aria-label={`${monthName(row.month)} revenue ${monitorMoney(row.revenue)}`} style={{ height: `${Math.max(2, Math.abs(Number(row.revenue || 0)) / trendMax * 100)}%` }} />
-                <span role="img" className={`finance-trend-bar cost${Number(row.total_cost) < 0 ? ' negative' : ''}`} tabIndex="0" title={`${monthName(row.month)} total cost: ${monitorMoney(row.total_cost)}`} aria-label={`${monthName(row.month)} total cost ${monitorMoney(row.total_cost)}`} style={{ height: `${Math.max(2, Math.abs(Number(row.total_cost || 0)) / trendMax * 100)}%` }} />
-              </div><span className="finance-trend-label">{monthName(row.month)}</span>
-            </div>)}
-          </div>
-          <div className="finance-chart-legend"><span><i className="revenue" />Revenue</span><span><i className="cost" />Total cost</span></div>
-        </> : <p className="monitor-empty">No monthly data for this selection.</p>}
-      </section>
-      <section className="finance-visual-card">
-        <div className="finance-visual-heading"><h2>Revenue by SOF</h2><p>{selectedPeriodLabel} · Top 6 SOFs</p></div>
-        {loading ? <p className="monitor-empty">Loading SOF totals…</p> : topRevenueSofs.length ? <div className="finance-rank-chart">
-          {topRevenueSofs.map(row => <div className="finance-rank-row" key={row.sof_key}>
-            <span className="finance-rank-label" title={`${row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}${projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}`}>
-              {row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}{projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}
-            </span>
-            <span className="finance-rank-track"><i title={`${row.sof_label}: ${monitorMoney(row.revenue)} revenue`} style={{ width: `${Math.max(1, Number(row.revenue) / Math.max(1, ...topRevenueSofs.map(item => Number(item.revenue))) * 100)}%` }} /></span>
-            <b>{monitorMoney(row.revenue)}</b>
-          </div>)}
-        </div> : <p className="monitor-empty">No revenue by SOF for this period.</p>}
-      </section>
-      <section className="finance-visual-card">
-        <div className="finance-visual-heading"><h2>Cost breakdown</h2><p>{selectedPeriodLabel} · Net amount by cost category</p></div>
-        {loading ? <p className="monitor-empty">Loading cost totals…</p> : <div className="finance-rank-chart">
-          {costBreakdown.map(([label, value]) => <div className="finance-rank-row" key={label}>
-            <span className="finance-rank-label">{label}</span>
-            <span className="finance-rank-track"><i className={Number(value) < 0 ? 'negative' : ''} title={`${label}: ${monitorMoney(value)} net cost`} style={{ width: `${Math.max(value ? 1 : 0, Math.abs(value) / costMax * 100)}%` }} /></span>
-            <b className={Number(value) < 0 ? 'finance-negative' : ''}>{monitorMoney(value)}</b>
-          </div>)}
-        </div>}
-      </section>
+    <div className="finance-overview-grid">
+      <OverviewTrendChart
+        rows={chartReports}
+        loading={loading}
+        yearLabel={year === 'all' ? 'All available years' : year || 'Selected year'}
+        showYear={year === 'all'}
+      />
+      <OverviewCategoryChart
+        rows={overviewCategoryRows}
+        mode={chartCategory}
+        onModeChange={setChartCategory}
+        loading={loading}
+        periodLabel={selectedPeriodLabel}
+      />
     </div>
 
     <section className="monitor-sof-panel rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
@@ -388,31 +666,35 @@ function MainDashboard() {
           Showing {number(displayedSofRows.length)} of {number(filteredSofRows.length)} matching SOFs
         </div>
         <div className="overflow-x-auto">
-          <table className="monitor-sof-table min-w-[680px] w-full text-left">
+          <table className="monitor-sof-table min-w-[1900px] w-full text-left">
             <thead>
               <tr>
-                <th>SOF / project</th>
-                <th>Revenue</th>
-                <th>Total cost</th>
-                <th>Gross profit</th>
-                <th>Margin</th>
-                <th>Cost details</th>
+                <th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th>
+                <th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th><th>Total Estimated Cost</th>
+                <th>Actual Materials</th><th>Actual Labor</th><th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th><th>Details</th>
               </tr>
             </thead>
             <tbody>
               {displayedSofRows.map(row => {
                 const isExpanded = expandedSof === row.sof_key
+                const reference = projectReferenceForSof(row)
+                const estimatedMaterials = Number(reference?.materials_budget || 0)
+                const estimatedLabor = Number(reference?.labor_budget || 0)
+                const estimatedOverhead = Number(reference?.overhead_budget || 0)
+                const estimatedTotal = estimatedMaterials + estimatedLabor + estimatedOverhead
+                const actualMaterials = Number(row.materials || 0)
+                const actualLabor = Number(row.labor || 0)
+                const actualOverhead = Number(row.overhead || 0)
+                const actualTotal = actualMaterials + actualLabor + actualOverhead
+                const costVariance = actualTotal - estimatedTotal
                 return <React.Fragment key={row.sof_key}>
                   <tr>
-                    <td>
-                        <span className="block max-w-[250px] truncate font-semibold text-slate-700" title={`${row.sof_base ? `SOF ${row.sof_base}` : row.sof_label}${projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}`}>
-                        {row.sof_base ? `SOF ${row.sof_base}` : row.sof_label || 'Unassigned'}{projectNameForSof(row, projectReferences) ? ` - ${projectNameForSof(row, projectReferences)}` : ''}
-                      </span>
-                    </td>
+                    <td><span className="block max-w-[210px] truncate font-semibold text-slate-700" title={row.sof_label}>{row.sof_base ? `SOF ${row.sof_base}` : row.sof_label || 'Unassigned'}</span>{projectNameForSof(row, projectReferences) && <small className="block max-w-[210px] truncate text-slate-500">{projectNameForSof(row, projectReferences)}</small>}</td>
+                    <td className="tabular-nums">{reference?.actual_pct == null ? '—' : Number(reference.actual_pct).toFixed(1) + '%'}</td>
                     <td className="tabular-nums">{monitorMoney(row.revenue)}</td>
-                    <td className="tabular-nums font-semibold">{monitorMoney(row.total_cost)}</td>
-                    <td className={"tabular-nums font-semibold " + (row.gross_profit < 0 ? 'text-rose-600' : 'text-emerald-700')}>{monitorMoney(row.gross_profit)}</td>
-                    <td className="tabular-nums">{row.margin_pct == null ? '—' : Number(row.margin_pct).toFixed(1) + '%'}</td>
+                    <td className="tabular-nums">{monitorMoney(estimatedMaterials)}</td><td className="tabular-nums">{monitorMoney(estimatedLabor)}</td><td className="tabular-nums">{monitorMoney(estimatedOverhead)}</td><td className="tabular-nums font-semibold">{monitorMoney(estimatedTotal)}</td>
+                    <td className="tabular-nums">{monitorMoney(actualMaterials)}</td><td className="tabular-nums">{monitorMoney(actualLabor)}</td><td className="tabular-nums">{monitorMoney(actualOverhead)}</td><td className="tabular-nums font-semibold">{monitorMoney(actualTotal)}</td>
+                    <td className={"tabular-nums font-semibold " + (costVariance > 0 ? 'text-rose-600' : costVariance < 0 ? 'text-emerald-700' : 'text-slate-700')}>{monitorMoney(costVariance)}</td>
                     <td>
                       <button
                         type="button"
@@ -425,8 +707,8 @@ function MainDashboard() {
                     </td>
                   </tr>
                   {isExpanded && <tr className="bg-slate-50/70">
-                    <td colSpan={6} className="px-3 py-3">
-                      <div className="mb-2 text-xs font-semibold text-slate-600">Cost breakdown for {row.sof_label}</div>
+                    <td colSpan={13} className="px-3 py-3">
+                      <div className="mb-2 text-xs font-semibold text-slate-600">Cost breakdown for {row.sof_label} · Cost variance = actual less estimated</div>
                       <div className="monitor-sof-cost-details">
                         {[
                           ['Materials', row.materials],
@@ -445,6 +727,7 @@ function MainDashboard() {
             </tbody>
           </table>
         </div>
+        <p className="mt-2 text-[11px] text-slate-500">Estimated and actual cost variance covers Materials, Labor, and Overhead only. Other costs remain visible in the expandable details and are excluded from this comparison.</p>
         {filteredSofRows.length > 10 && !normalizedSearch && <button
           type="button"
           onClick={() => setShowAllSofs(value => !value)}
@@ -1367,8 +1650,138 @@ function TransactionDetails() {
   </Shell>
 }
 
+
+const SOF_BUDGET_DRAFT_KEY = 'eworks-sof-budget-drafts-v1'
+
+function SofBudgetWorkspace() {
+  const [company, setCompany] = useState('Greenlight Power Inc.')
+  const { months, error: monthsError, loading: monthsLoading } = useMonths(company)
+  const years = [...new Set(months.map(value => value.slice(0,4)))]
+  const [year, setYear] = useState('')
+  const [month, setMonth] = useState('')
+  const [category, setCategory] = useState('all')
+  const [reports, setReports] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [drafts, setDrafts] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(SOF_BUDGET_DRAFT_KEY) || '{}') } catch { return {} }
+  })
+  const [savedAt, setSavedAt] = useState('')
+
+  useEffect(() => {
+    if (years.length && !years.includes(year)) setYear(years[0])
+    if (!years.length) setYear('')
+  }, [months.join('|')])
+
+  const yearMonths = year ? months.filter(value => value.startsWith(year)) : months
+  useEffect(() => {
+    if (!yearMonths.includes(month)) setMonth(yearMonths[0] || '')
+  }, [year, months.join('|')])
+
+  useEffect(() => {
+    let active = true
+    if (!yearMonths.length) { setReports([]); setLoading(false); return () => { active = false } }
+    setLoading(true); setError('')
+    const load = async () => {
+      try {
+        const next = []
+        for (const m of [...yearMonths].reverse()) {
+          const { data, error: rpcError } = await supabase.rpc('income_financial_monitor_month', {
+            p_month: m + '-01', p_company: company, p_category: category,
+          })
+          if (!active) return
+          if (rpcError) throw rpcError
+          next.push({ month:m, ...(data?.report || {}), sof_rows:data?.sof_rows || [] })
+        }
+        if (active) setReports(next)
+      } catch (e) { if (active) setError(e?.message || 'Unable to load SOF actuals.') }
+      finally { if (active) setLoading(false) }
+    }
+    load()
+    return () => { active = false }
+  }, [company, yearMonths.join('|'), category])
+
+  const selectedRows = useMemo(() => {
+    const groups = new Map()
+    for (const report of reports.filter(row => row.month.startsWith(year))) {
+      for (const row of report.sof_rows || []) {
+        const identity = String(row.sof_key || row.sof_base || 'UNASSIGNED').trim()
+        const key = JSON.stringify([identity, String(row.sof_base || '').trim()])
+        const item = groups.get(key) || {
+          sof_key: identity, sof_base: row.sof_base || '', sof_label: row.sof_label || 'Unassigned',
+          revenue:0, materials:0, labor:0, overhead:0, other_cost:0, transaction_count:0,
+        }
+        for (const field of ['revenue','materials','labor','overhead','other_cost','transaction_count']) item[field] += Number(row[field] || 0)
+        groups.set(key,item)
+      }
+    }
+    return [...groups.values()].sort((a,b) => String(a.sof_base).localeCompare(String(b.sof_base),undefined,{numeric:true}) || a.sof_key.localeCompare(b.sof_key))
+  }, [reports,year])
+
+  const visibleRows = selectedRows.filter(row => (row.sof_base + ' ' + row.sof_key + ' ' + row.sof_label).toLowerCase().includes(search.toLowerCase()))
+  const updateDraft = (row, field, value) => {
+    const key = company + '::' + row.sof_key
+    setDrafts(current => {
+      const next = {...current, [key]: {...(current[key] || {}), [field]: value}}
+      try { localStorage.setItem(SOF_BUDGET_DRAFT_KEY, JSON.stringify(next)); setSavedAt(new Date().toLocaleTimeString('en-PH')) }
+      catch { setError('Unable to save local budget inputs in this browser.') }
+      return next
+    })
+  }
+  const getDraft = (row, field) => drafts[company + '::' + row.sof_key]?.[field] ?? ''
+  const total = (row, a, b, c) => Number(getDraft(row,a) || 0)+Number(getDraft(row,b) || 0)+Number(getDraft(row,c) || 0)
+  const input = (row, field, label) => <input aria-label={label} type="number" min="0" step="0.01" value={getDraft(row,field)} onChange={e => updateDraft(row,field,e.target.value)} placeholder="Enter amount" className="sof-budget-input" />
+
+  return <Shell>
+    <div className="monitor-heading">
+      <div><h1>Per-SOF budget tracker</h1><p>Editable estimates and progress alongside actual QuickBooks costs.</p></div>
+      <div className="monitor-period">
+        <label>Company<select value={company} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>Year<select value={year} onChange={e => setYear(e.target.value)}>{years.map(value => <option key={value}>{value}</option>)}</select></label>
+        <label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option value="all">All categories</option><option value="Eworks">Eworks</option><option value="Supply">Supply</option><option value="Service">Service</option><option value="Civil">Civil</option></select></label>
+      </div>
+    </div>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-slate-500">Estimated costs and progress are editable. Inputs are saved in this browser only (not synced to other users/devices).</p>
+      <span className="text-xs text-slate-500">{savedAt ? 'Saved locally at ' + savedAt : 'Local draft autosave enabled'}</span>
+    </div>
+    {(error || monthsError) && <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error || monthsError}</div>}
+    <section className="monitor-sof-panel rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div><h2 className="font-semibold text-slate-900">SOF budget and actuals</h2><p className="mt-1 text-xs text-slate-500">{year || 'Selected year'} · {number(visibleRows.length)} SOFs</p></div>
+        <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF / project" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm sm:w-64"/>
+      </div>
+      {loading || monthsLoading ? <p className="monitor-empty">Loading SOF actuals…</p> : <div className="overflow-x-auto">
+        <table className="sof-budget-table min-w-[1900px] w-full text-left">
+          <thead><tr><th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th><th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th><th>Total Estimated Cost</th><th>Actual Materials</th><th>Actual Labor</th><th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th></tr></thead>
+          <tbody>{visibleRows.map(row => {
+            const est = total(row,'materials','labor','overhead')
+            const actual = Number(row.materials||0)+Number(row.labor||0)+Number(row.overhead||0)
+            const variance = actual-est
+            return <tr key={row.sof_key}>
+              <td><b>{row.sof_base ? 'SOF '+row.sof_base : row.sof_label}</b><small>{row.sof_key !== row.sof_base ? row.sof_key : ''}</small></td>
+              <td><div className="sof-budget-edit"><input type="number" min="0" max="100" step="0.1" value={getDraft(row,'progress')} onChange={e => updateDraft(row,'progress',e.target.value)} placeholder="%" aria-label={'Project progress for '+row.sof_key}/><span>%</span></div></td>
+              <td>{monitorMoney(row.revenue)}</td>
+              <td>{input(row,'materials','Estimated materials for '+row.sof_key)}</td>
+              <td>{input(row,'labor','Estimated labor for '+row.sof_key)}</td>
+              <td>{input(row,'overhead','Estimated overhead for '+row.sof_key)}</td>
+              <td className="font-semibold">{monitorMoney(est)}</td>
+              <td>{monitorMoney(row.materials)}</td><td>{monitorMoney(row.labor)}</td><td>{monitorMoney(row.overhead)}</td>
+              <td className="font-semibold">{monitorMoney(actual)}</td>
+              <td className={variance>0?'text-rose-600 font-semibold':variance<0?'text-emerald-700 font-semibold':'font-semibold'}>{monitorMoney(variance)}</td>
+            </tr>
+          })}</tbody>
+        </table>
+        {!visibleRows.length && <p className="p-8 text-center text-sm text-slate-500">No SOF records found for this selection.</p>}
+      </div>}
+    </section>
+  </Shell>
+}
+
 export default function FinanceWorkspace() {
   const page = (location.hash || '#/dashboard').replace(/^#\/?/, '')
+  if (page === 'sofbudget') return <SofBudgetWorkspace />
   if (page === 'projects') return <ProjectAnalysis />
   if (page === 'transactions') return <TransactionDetails />
   if (page === 'budget') return <BudgetDashboard />

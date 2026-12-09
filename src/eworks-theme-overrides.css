@@ -1051,3 +1051,339 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
   .eworks-dropdown-trigger { transition: none !important; }
   .eworks-dropdown-panel { animation: none !important; }
 }
+
+
+/* E-WORKS UI polish: retain the current palette, navigation, and panel behavior.
+   These rules adjust spacing, geometry, and interaction feedback only. */
+#root .eworks-route-enter .app-page-main,
+#root .eworks-route-enter .app-page-main > * {
+  min-width: 0;
+}
+#root .eworks-route-enter .app-page-main :is(h1, h2, h3) {
+  line-height: 1.25;
+  text-wrap: balance;
+}
+#root .eworks-route-enter .app-page-main :is(.finance-visual-card, .monitor-metric, .monitor-grid > section, .monitor-sof-panel) {
+  border-radius: .95rem;
+  box-shadow: 0 3px 12px rgba(18, 43, 59, .045);
+}
+#root .eworks-route-enter .app-page-main .monitor-sof-cost-details > div {
+  border-radius: .75rem;
+  padding: .8rem .9rem;
+}
+#root .eworks-route-enter .app-page-main :is(input, select, textarea) {
+  border-radius: .7rem;
+}
+#root .eworks-route-enter .app-page-main button:not(:disabled) {
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+#root .eworks-route-enter .app-page-main button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+#root .eworks-route-enter .app-page-main button:not(:disabled):active {
+  transform: translateY(0);
+}
+
+/* Preserve the existing floating side menu and its hover/click open-close logic. */
+#root aside.global-hover-nav {
+  border-radius: 1rem !important;
+}
+#root aside.global-hover-nav .global-hover-nav-handle {
+  min-height: 3.15rem;
+}
+#root aside.global-hover-nav .global-hover-nav-panel {
+  padding: 1rem;
+}
+#root aside.global-hover-nav nav button {
+  min-height: 2.8rem !important;
+  border-radius: .7rem !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root .eworks-route-enter .app-page-main button:not(:disabled) {
+    transition: none !important;
+  }
+}
+
+
+/* Financial Monitor overview charts adapted from the supplied HTML reference.
+   The existing E-WORKS palette is reused; these rules do not recolor other pages. */
+#root .eworks-route-enter .finance-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+  align-items: stretch;
+  gap: 16px;
+  margin-block: 18px;
+}
+#root .eworks-route-enter .finance-overview-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--finance-border, #dce6e8);
+  border-radius: 15px;
+  background: var(--eworks-surface, #fff);
+  color: var(--finance-ink, #122b3b);
+  box-shadow: 0 3px 14px rgba(18, 43, 59, .045);
+}
+.finance-overview-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+}
+.finance-overview-heading h2 {
+  margin: 0;
+  color: var(--finance-ink, #122b3b);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+.finance-overview-heading p {
+  margin: 4px 0 0;
+  color: var(--finance-muted, #647684);
+  font-size: 11px;
+}
+.finance-overview-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--finance-muted, #647684);
+  font-size: 11px;
+}
+.finance-overview-legend span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.finance-overview-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 3px;
+}
+.finance-overview-legend i.income { background: #16876f; }
+.finance-overview-legend i.expenses { background: #477b9a; }
+.finance-overview-legend i.net {
+  width: 14px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--finance-ink, #122b3b);
+}
+.finance-overview-chart-shell { position: relative; min-width: 0; }
+.finance-overview-chart-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.finance-overview-trend-svg {
+  display: block;
+  max-width: none;
+  touch-action: pan-x pan-y;
+}
+.finance-overview-trend-svg text {
+  fill: var(--finance-muted, #647684);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+.finance-overview-trend-svg .finance-overview-month-label {
+  font-size: 10px;
+}
+.finance-overview-trend-svg .finance-overview-year-label {
+  font-size: 9px;
+}
+.finance-overview-trend-svg g[tabindex="0"] { outline: none; }
+.finance-overview-trend-svg g[tabindex="0"]:focus-visible rect {
+  stroke: var(--finance-ink, #122b3b);
+  stroke-width: 1;
+}
+.finance-overview-tooltip {
+  position: absolute;
+  top: 8px;
+  z-index: 4;
+  width: max-content;
+  max-width: min(230px, calc(100% - 16px));
+  padding: 9px 12px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  background: var(--finance-ink, #122b3b);
+  color: var(--finance-bg, #fff);
+  box-shadow: 0 6px 20px rgba(0,0,0,.2);
+  pointer-events: none;
+  transform: translateX(-50%);
+  font-size: 11px;
+}
+.finance-overview-tooltip b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+.finance-overview-tooltip div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.finance-overview-tooltip span { opacity: .72; }
+.finance-overview-tooltip strong { font-weight: 600; white-space: nowrap; }
+.finance-overview-segmented {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--finance-bg, #f2f6f5);
+}
+.finance-overview-segmented button {
+  min-height: 28px;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 11px;
+  background: transparent;
+  color: var(--finance-muted, #647684);
+  font-size: 11px;
+  font-weight: 650;
+}
+.finance-overview-segmented button[aria-pressed="true"] {
+  background: var(--eworks-surface, #fff);
+  color: var(--finance-green, #087f68);
+  box-shadow: 0 1px 4px rgba(18,43,59,.08);
+}
+.finance-overview-donut-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.finance-overview-donut-wrap { display: grid; place-items: center; min-width: 0; }
+.finance-overview-donut { display: block; width: 120px; height: 120px; overflow: visible; }
+.finance-overview-donut-total {
+  fill: var(--finance-ink, #122b3b);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 4.3px;
+  font-weight: 600;
+}
+.finance-overview-donut-caption {
+  fill: var(--finance-muted, #647684);
+  font-family: inherit;
+  font-size: 2.7px;
+  letter-spacing: .08em;
+}
+.finance-overview-category-list {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
+  max-height: 270px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+.finance-overview-category-item {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 9px;
+  min-width: 0;
+}
+.finance-overview-category-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.finance-overview-category-copy { display: grid; min-width: 0; gap: 1px; }
+.finance-overview-category-copy strong {
+  overflow: hidden;
+  color: var(--finance-ink, #122b3b);
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.finance-overview-category-copy small {
+  overflow: hidden;
+  color: var(--finance-muted, #647684);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.finance-overview-category-value {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  min-width: 0;
+}
+.finance-overview-category-value b {
+  color: var(--finance-ink, #122b3b);
+  font-size: 10px;
+  font-weight: 650;
+}
+.finance-overview-category-value small {
+  color: var(--finance-muted, #647684);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.finance-overview-credit-note {
+  margin: 12px 0 0;
+  color: var(--finance-muted, #647684);
+  font-size: 10px;
+  line-height: 1.5;
+}
+html.dark #root .eworks-route-enter .finance-overview-card {
+  border-color: var(--finance-border, #2b414c);
+  background: var(--eworks-surface, #122330);
+  color: var(--finance-ink, #e6eff2);
+  box-shadow: 0 3px 14px rgba(0,0,0,.18);
+}
+html.dark .finance-overview-tooltip {
+  background: #e6eff2;
+  color: #0b1722;
+  border-color: #e6eff2;
+}
+html.dark .finance-overview-segmented button[aria-pressed="true"] {
+  background: #122330;
+  color: #75d3b5;
+}
+@media (max-width: 1060px) {
+  #root .eworks-route-enter .finance-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  #root .eworks-route-enter .finance-overview-card { padding: 14px; }
+  .finance-overview-category-heading { align-items: flex-start; }
+  .finance-overview-donut-row { grid-template-columns: minmax(0, 1fr); }
+  .finance-overview-category-list { max-height: none; }
+  .finance-overview-credit-note { font-size: 9px; }
+}
+
+/* Per-SOF budget and actuals comparison table */
+#root .eworks-route-enter .monitor-sof-table { border-collapse:separate; border-spacing:0; font-size:11px; font-variant-numeric:tabular-nums; }
+#root .eworks-route-enter .monitor-sof-table thead th { position:sticky; top:0; z-index:2; min-width:112px; padding:11px 10px; border-bottom:1px solid var(--finance-border,#dce6e8); background:var(--finance-bg,#f2f6f5); color:var(--finance-muted,#647684); font-size:9px; font-weight:750; line-height:1.35; text-align:right; white-space:normal; }
+#root .eworks-route-enter .monitor-sof-table thead th:first-child,#root .eworks-route-enter .monitor-sof-table tbody td:first-child { position:sticky; left:0; z-index:3; min-width:190px; max-width:210px; text-align:left; background:var(--eworks-surface,#fff); }
+#root .eworks-route-enter .monitor-sof-table thead th:first-child { z-index:4; background:var(--finance-bg,#f2f6f5); }
+#root .eworks-route-enter .monitor-sof-table tbody td { padding:11px 10px; border-bottom:1px solid var(--finance-border,#dce6e8); color:var(--finance-ink,#122b3b); text-align:right; white-space:nowrap; }
+#root .eworks-route-enter .monitor-sof-table tbody td:first-child { text-align:left; }
+#root .eworks-route-enter .monitor-sof-table tbody td:last-child { text-align:center; }
+#root .eworks-route-enter .monitor-sof-table tbody tr:hover td { background:var(--finance-bg,#f2f6f5); }
+html.dark #root .eworks-route-enter .monitor-sof-table tbody td:first-child { background:var(--eworks-surface,#122330); }
+html.dark #root .eworks-route-enter .monitor-sof-table thead th:first-child { background:var(--finance-bg,#0b1722); }
+
+/* Separate per-SOF budget tracker tab */
+#root .eworks-route-enter .sof-budget-table { border-collapse:separate; border-spacing:0; font-size:11px; font-variant-numeric:tabular-nums; }
+#root .eworks-route-enter .sof-budget-table th { position:sticky; top:0; z-index:2; min-width:128px; padding:11px 10px; border-bottom:1px solid var(--finance-border); background:var(--finance-bg); color:var(--finance-muted); font-size:9px; font-weight:750; line-height:1.35; text-align:right; white-space:normal; }
+#root .eworks-route-enter .sof-budget-table th:first-child,#root .eworks-route-enter .sof-budget-table td:first-child { position:sticky; left:0; z-index:3; min-width:180px; max-width:210px; text-align:left; background:#fff; }
+#root .eworks-route-enter .sof-budget-table th:first-child { z-index:4; background:var(--finance-bg); }
+#root .eworks-route-enter .sof-budget-table td { padding:9px 10px; border-bottom:1px solid var(--finance-border); color:var(--finance-ink); text-align:right; white-space:nowrap; }
+#root .eworks-route-enter .sof-budget-table td:first-child { text-align:left; }
+#root .eworks-route-enter .sof-budget-table td:first-child small { display:block; margin-top:2px; color:var(--finance-muted); font-size:9px; }
+.sof-budget-input { width:132px; border:1px solid var(--finance-border); border-radius:7px; padding:7px 8px; background:transparent; color:var(--finance-ink); text-align:right; font-size:11px; }
+.sof-budget-edit { display:flex; align-items:center; gap:4px; }
+.sof-budget-edit input { width:78px; border:1px solid var(--finance-border); border-radius:7px; padding:7px; background:transparent; color:var(--finance-ink); text-align:right; }
+.sof-budget-edit span { color:var(--finance-muted); }
+html.dark #root .eworks-route-enter .sof-budget-table td:first-child { background:var(--finance-bg); }
+
