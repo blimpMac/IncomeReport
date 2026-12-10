@@ -1,0 +1,63 @@
+/* Greenlight brand and focused Wix-inspired polish for the existing E-WORKS shell. */
+.eworks-brand-logo {
+  display: none;
+  width: min(10.5rem, 100%);
+  height: 2.55rem;
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.08));
+}
+.eworks-sidebar[data-expanded="true"] .eworks-brand-mark { display: none; }
+.eworks-sidebar[data-expanded="true"] .eworks-brand-logo { display: block; }
+.eworks-sidebar-brand { gap: .7rem; }
+.eworks-brand-link { flex: 1 1 auto; }
+.eworks-topbar {
+  border-bottom-color: #dbe7e3;
+  box-shadow: 0 2px 16px rgba(12, 49, 43, .045);
+}
+.eworks-nav-link.is-active {
+  background: linear-gradient(100deg, rgba(22, 163, 120, .25), rgba(22, 163, 120, .08));
+  border-color: rgba(112, 220, 183, .28);
+}
+.eworks-theme-toggle, .eworks-signout-button, .eworks-profile-button {
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.eworks-theme-toggle:hover, .eworks-signout-button:hover, .eworks-profile-button:hover {
+  box-shadow: 0 4px 14px rgba(12, 49, 43, .08);
+}
+.sof-budget-health {
+  display: inline-flex;
+  align-items: center;
+  margin-top: .55rem;
+  padding: .28rem .62rem;
+  border: 1px solid #d9e5e1;
+  border-radius: 999px;
+  background: #f6f9f8;
+  color: #536b63;
+  font-size: .7rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.sof-budget-health.is-within {
+  border-color: #b8e4cc;
+  background: #effaf3;
+  color: #167447;
+}
+.sof-budget-health.is-near {
+  border-color: #f3d69b;
+  background: #fff8e8;
+  color: #95620b;
+}
+.sof-budget-health.is-over {
+  border-color: #f2b9b9;
+  background: #fff1f1;
+  color: #b42318;
+}
+.sof-budget-health.is-unavailable {
+  border-color: #d9e1e5;
+  background: #f4f6f7;
+  color: #667781;
+}
+@media (max-width: 640px) {
+  .eworks-brand-logo { width: 8.5rem; height: 2.25rem; }
+}

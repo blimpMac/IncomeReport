@@ -8,6 +8,7 @@ import './hide-source-status.css'
 import './sof-print.css'
 import './sof-badge.css'
 import './cost-comparison.css'
+import './brand-refresh.css'
 
 function openSofPrintDialog() {
   const selectedSof = document.querySelector('main select')?.value || 'Report'
