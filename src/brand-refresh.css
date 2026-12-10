@@ -324,17 +324,23 @@
     vertical-align: top !important;
     line-height: 1.25 !important;
   }
-  #root .eworks-route-enter .sof-sheet-client {
-    display: -webkit-box !important;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden !important;
-  }
+  #root .eworks-route-enter .sof-sheet-client,
   #root .eworks-route-enter .sof-sheet-memo {
-    display: -webkit-box !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    vertical-align: top !important;
+    line-height: 1.25 !important;
+  }
+  #root .eworks-route-enter .sof-sheet-client-copy,
+  #root .eworks-route-enter .sof-sheet-memo-copy {
+    display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    overflow: hidden !important;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
 
