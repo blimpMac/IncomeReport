@@ -163,7 +163,6 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
           <Icon name="menu" size={20} />
         </button>
         <a href="#/dashboard" className="eworks-brand-link" aria-label="E-WORKS financial monitor">
-          <span className="eworks-brand-mark">E</span>
           <img className="eworks-brand-logo" src="/brands/greenlight-power.png" alt="Greenlight Power Inc." />
           <span className="eworks-brand-copy">
             <strong>E-WORKS</strong>
