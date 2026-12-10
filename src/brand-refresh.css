@@ -98,3 +98,71 @@
     font-size: .58rem;
   }
 }
+
+
+/* Per-SOF Budget Tracker: fit the full financial worksheet on desktop screens. */
+@media (min-width: 1000px) {
+  #root .eworks-route-enter .sof-sheet-page,
+  #root .eworks-route-enter .sof-sheet-panel,
+  #root .eworks-route-enter .sof-sheet-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #root .eworks-route-enter .sof-sheet-scroll {
+    overflow-x: hidden !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-number { width: 6%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-progress { width: 8%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-income { width: 9%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-estimate { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-total { width: 9%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-actual { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-variance { width: 12%; }
+  #root .eworks-route-enter table.sof-budget-sheet th,
+  #root .eworks-route-enter table.sof-budget-sheet td {
+    min-width: 0 !important;
+    padding: 5px 3px !important;
+    font-size: 8px !important;
+    line-height: 1.2 !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet thead th {
+    height: 42px;
+    padding: 4px 2px !important;
+    font-size: 8px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet th:first-child,
+  #root .eworks-route-enter table.sof-budget-sheet td:first-child {
+    min-width: 0 !important;
+    max-width: none !important;
+    width: 6%;
+  }
+  #root .eworks-route-enter .sof-sheet-input {
+    height: 27px;
+    padding: 3px 2px !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-progress {
+    gap: 2px;
+  }
+  #root .eworks-route-enter .sof-sheet-progress-input {
+    width: 38px;
+    max-width: calc(100% - 10px);
+    padding: 3px 2px !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-progress span,
+  #root .eworks-route-enter .sof-sheet-na {
+    font-size: 8px !important;
+  }
+}
