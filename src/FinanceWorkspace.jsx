@@ -2019,8 +2019,8 @@ function SofBudgetWorkspace() {
               <td>{formatAmount(row.materials)}</td><td>{formatAmount(row.labor)}</td><td>{formatAmount(row.overhead)}</td>
               <td className="sof-sheet-total">{formatAmount(row.actualTotal)}</td>
               <td className={'sof-sheet-variance' + (row.variance == null ? '' : row.variance < 0 ? ' is-negative' : row.variance > 0 ? ' is-positive' : '')}>{formatAmount(row.variance)}</td>
-              <td className="sof-sheet-client" title={row.projectClient || 'No project client recorded'}>{row.projectClient || '—'}</td>
-              <td className="sof-sheet-memo" title={row.memoDescription || 'No memo recorded'}>{row.memoDescription || '—'}</td>
+              <td className="sof-sheet-client"><span className="sof-sheet-client-copy" title={row.projectClient || 'No project client recorded'}>{row.projectClient || '—'}</span></td>
+              <td className="sof-sheet-memo"><span className="sof-sheet-memo-copy" title={row.memoDescription || 'No memo recorded'}>{row.memoDescription || '—'}</span></td>
             </tr>)}</tbody>
             <tfoot><tr>
               <td colSpan="2">TOTAL</td><td>{formatAmount(totalIncome)}</td>
