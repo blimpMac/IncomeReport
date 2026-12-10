@@ -60,7 +60,15 @@ function compareData(row) {
   const variance = progressBudget - actual
   const variancePct = progressBudget ? variance / progressBudget * 100 : null
   const total = { label:'Total', budget, progressBudget, actual, variance, variancePct, analysis: variance < 0 ? `Overall cost is ${money(Math.abs(variance))} above the progress-based budget.` : `${money(variance)} remains before reaching the progress-based budget.` }
-  return { progress, rows:[...rows,total], total }
+  const utilizationPct = progressBudget > 0 ? actual / progressBudget * 100 : null
+  const status = utilizationPct == null
+    ? 'Budget data unavailable'
+    : utilizationPct >= 100
+      ? 'Over progress budget'
+      : utilizationPct >= 90
+        ? 'Near progress budget'
+        : 'Within progress budget'
+  return { progress, rows:[...rows,total], total, utilizationPct, status }
 }
 
 function Stat({ label, note, value, tone }) {
@@ -72,7 +80,7 @@ function Stat({ label, note, value, tone }) {
 function Panel({ row }) {
   const data = useMemo(() => compareData(row), [row])
   return <section className="cost-comparison-section">
-    <div className="cost-comparison-title"><div><h3>Cost Comparison</h3><p>Project progress & cost analysis</p></div><div className="cost-comparison-brand"><div><span>Total Progress</span><b>{(data.progress*100).toFixed(2)}%</b></div><strong>GREENLIGHT</strong></div></div>
+    <div className="cost-comparison-title"><div><h3>Cost Comparison</h3><p>Project progress & cost analysis</p><span className={`sof-budget-health ${data.status === 'Over progress budget' ? 'is-over' : data.status === 'Near progress budget' ? 'is-near' : data.status === 'Within progress budget' ? 'is-within' : 'is-unavailable'}`} role="status">{data.status}{data.utilizationPct == null ? '' : ` · ${data.utilizationPct.toFixed(1)}% utilized`}</span></div><div className="cost-comparison-brand"><div><span>Total Progress</span><b>{(data.progress*100).toFixed(2)}%</b></div><strong>GREENLIGHT</strong></div></div>
     <div className="cost-stat-grid"><Stat label="Total Project Cost" note="Budgeted" value={data.total.budget} tone="green"/><Stat label="Total Project Cost" note="Budgeted based on progress" value={data.total.progressBudget} tone="blue"/><Stat label="Total Project Cost" note="Actual" value={data.total.actual} tone="green"/><Stat label="Variance" note="Progress budget vs. actual" value={data.total.variance} tone={data.total.variance < 0 ? 'red' : 'blue'}/></div>
     <div className="cost-table-wrap"><table className="cost-table"><thead><tr><th>Account</th><th>BOM</th><th>BOM Based on Progress</th><th>Actual</th><th>Variance</th><th>% on Progress</th><th>Analysis</th></tr></thead><tbody>{data.rows.map(x => <tr key={x.label} className={x.label === 'Total' ? 'cost-total-row' : ''}><td>{x.label}</td><td>{money(x.budget)}</td><td>{money(x.progressBudget)}</td><td>{money(x.actual)}</td><td className={x.variance < 0 ? 'cost-negative' : 'cost-positive'}>{money(x.variance)}</td><td className={x.variancePct != null && x.variancePct < 0 ? 'cost-negative' : ''}>{x.variancePct == null ? '—' : `${x.variancePct.toFixed(2)}%`}</td><td>{x.analysis}</td></tr>)}</tbody></table></div>
   </section>

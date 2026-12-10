@@ -1,0 +1,351 @@
+/* Greenlight brand and focused Wix-inspired polish for the existing E-WORKS shell. */
+.eworks-brand-logo {
+  display: none;
+  width: 5.25rem;
+  height: 2.65rem;
+  flex: 0 0 5.25rem;
+  object-fit: contain;
+  object-position: center;
+}
+.eworks-brand-link {
+  display: none;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: .7rem;
+}
+.eworks-sidebar[data-expanded="true"] .eworks-brand-link {
+  display: flex;
+}
+.eworks-sidebar[data-expanded="true"] .eworks-brand-logo {
+  display: block;
+}
+.eworks-brand-copy {
+  display: grid;
+  gap: .18rem;
+  min-width: 0;
+}
+.eworks-brand-copy strong {
+  color: #fff;
+  font-size: .84rem;
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+.eworks-brand-copy small {
+  color: #99b1bb;
+  font-size: .65rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.eworks-sidebar-brand { gap: .7rem; }
+.eworks-topbar {
+  border-bottom-color: #dbe7e3;
+  box-shadow: 0 2px 16px rgba(12, 49, 43, .045);
+}
+.eworks-nav-link.is-active {
+  background: linear-gradient(100deg, rgba(22, 163, 120, .25), rgba(22, 163, 120, .08));
+  border-color: rgba(112, 220, 183, .28);
+}
+.eworks-theme-toggle, .eworks-signout-button, .eworks-profile-button {
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.eworks-theme-toggle:hover, .eworks-signout-button:hover, .eworks-profile-button:hover {
+  box-shadow: 0 4px 14px rgba(12, 49, 43, .08);
+}
+.sof-budget-health {
+  display: inline-flex;
+  align-items: center;
+  margin-top: .55rem;
+  padding: .28rem .62rem;
+  border: 1px solid #d9e5e1;
+  border-radius: 999px;
+  background: #f6f9f8;
+  color: #536b63;
+  font-size: .7rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.sof-budget-health.is-within {
+  border-color: #b8e4cc;
+  background: #effaf3;
+  color: #167447;
+}
+.sof-budget-health.is-near {
+  border-color: #f3d69b;
+  background: #fff8e8;
+  color: #95620b;
+}
+.sof-budget-health.is-over {
+  border-color: #f2b9b9;
+  background: #fff1f1;
+  color: #b42318;
+}
+.sof-budget-health.is-unavailable {
+  border-color: #d9e1e5;
+  background: #f4f6f7;
+  color: #667781;
+}
+@media (max-width: 640px) {
+  .eworks-sidebar[data-expanded="true"] .eworks-brand-logo {
+    width: 4.5rem;
+    flex-basis: 4.5rem;
+    height: 2.35rem;
+  }
+  .eworks-sidebar[data-expanded="true"] .eworks-brand-copy strong {
+    font-size: .76rem;
+  }
+  .eworks-sidebar[data-expanded="true"] .eworks-brand-copy small {
+    font-size: .58rem;
+  }
+}
+
+
+/* Per-SOF Budget Tracker: fit the full financial worksheet on desktop screens. */
+@media (min-width: 1000px) {
+  #root .eworks-route-enter .sof-sheet-page,
+  #root .eworks-route-enter .sof-sheet-panel,
+  #root .eworks-route-enter .sof-sheet-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #root .eworks-route-enter .sof-sheet-scroll {
+    overflow-x: hidden !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-number { width: 6%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-progress { width: 8%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-income { width: 9%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-estimate { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-total { width: 9%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-actual { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-variance { width: 12%; }
+  #root .eworks-route-enter table.sof-budget-sheet th,
+  #root .eworks-route-enter table.sof-budget-sheet td {
+    min-width: 0 !important;
+    padding: 5px 3px !important;
+    font-size: 8px !important;
+    line-height: 1.2 !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet thead th {
+    height: 42px;
+    padding: 4px 2px !important;
+    font-size: 8px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet th:first-child,
+  #root .eworks-route-enter table.sof-budget-sheet td:first-child {
+    min-width: 0 !important;
+    max-width: none !important;
+    width: 6%;
+  }
+  #root .eworks-route-enter .sof-sheet-input {
+    height: 27px;
+    padding: 3px 2px !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-progress {
+    gap: 2px;
+  }
+  #root .eworks-route-enter .sof-sheet-progress-input {
+    width: 38px;
+    max-width: calc(100% - 10px);
+    padding: 3px 2px !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-progress span,
+  #root .eworks-route-enter .sof-sheet-na {
+    font-size: 8px !important;
+  }
+}
+
+/* Desktop SOF tracker fit-to-screen override (loaded after the shared theme). */
+@media (min-width: 1000px) {
+  #root .eworks-route-enter .sof-sheet-page,
+  #root .eworks-route-enter .sof-sheet-panel,
+  #root .eworks-route-enter .sof-sheet-scroll {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  #root .eworks-route-enter .sof-sheet-scroll {
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+  }
+
+  #root .eworks-route-enter .sof-sheet-scroll > table.sof-budget-sheet {
+    display: table !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  /* All twelve columns share the available desktop width. */
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-number { width: 6%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-progress { width: 8%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-income { width: 9%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-estimate { width: 7.25%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-total { width: 9%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-actual { width: 7.25%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-variance { width: 15.5%; }
+
+  #root .eworks-route-enter table.sof-budget-sheet th,
+  #root .eworks-route-enter table.sof-budget-sheet td {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 5px 3px !important;
+    font-size: clamp(8px, .7vw, 9.5px) !important;
+    line-height: 1.2 !important;
+  }
+
+  #root .eworks-route-enter table.sof-budget-sheet thead th {
+    height: 42px !important;
+    padding: 4px 2px !important;
+    font-size: clamp(8px, .66vw, 9px) !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+
+  #root .eworks-route-enter table.sof-budget-sheet th:first-child,
+  #root .eworks-route-enter table.sof-budget-sheet td:first-child {
+    width: 6% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  #root .eworks-route-enter .sof-sheet-input {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 27px !important;
+    padding: 3px 2px !important;
+    font-size: 8px !important;
+  }
+
+  #root .eworks-route-enter .sof-sheet-progress {
+    min-width: 0 !important;
+    gap: 2px !important;
+  }
+
+  #root .eworks-route-enter .sof-sheet-progress-input {
+    box-sizing: border-box !important;
+    width: min(38px, calc(100% - 10px)) !important;
+    min-width: 0 !important;
+    padding: 3px 2px !important;
+    font-size: 8px !important;
+  }
+}
+
+@media (max-width: 999px) {
+  #root .eworks-route-enter .sof-sheet-scroll {
+    overflow-x: auto !important;
+  }
+}
+
+/* SOF tracker client + memo columns: fit all fourteen columns on desktop. */
+@media (min-width: 1000px) {
+  #root .eworks-route-enter .sof-sheet-scroll {
+    overflow-x: hidden !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-number { width: 5%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-progress { width: 6%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-income { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-estimate { width: 6%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-total { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-actual { width: 6%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-variance { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-client { width: 9%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-memo { width: 16%; }
+
+  #root .eworks-route-enter table.sof-budget-sheet th,
+  #root .eworks-route-enter table.sof-budget-sheet td {
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 4px 3px !important;
+    font-size: clamp(7px, .62vw, 8.5px) !important;
+    line-height: 1.2 !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet thead th {
+    height: 42px !important;
+    padding: 4px 2px !important;
+    font-size: clamp(7px, .58vw, 8px) !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet th:first-child,
+  #root .eworks-route-enter table.sof-budget-sheet td:first-child {
+    width: 5% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  #root .eworks-route-enter .sof-sheet-input {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 25px !important;
+    padding: 2px !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-progress {
+    min-width: 0 !important;
+    gap: 1px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-progress-input {
+    width: min(34px, calc(100% - 8px)) !important;
+    min-width: 0 !important;
+    padding: 2px !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-client,
+  #root .eworks-route-enter .sof-sheet-memo {
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    vertical-align: top !important;
+    line-height: 1.25 !important;
+  }
+  #root .eworks-route-enter .sof-sheet-client,
+  #root .eworks-route-enter .sof-sheet-memo {
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    vertical-align: top !important;
+    line-height: 1.25 !important;
+  }
+  #root .eworks-route-enter .sof-sheet-client-copy,
+  #root .eworks-route-enter .sof-sheet-memo-copy {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 999px) {
+  #root .eworks-route-enter .sof-sheet-scroll {
+    overflow-x: auto !important;
+  }
+}
