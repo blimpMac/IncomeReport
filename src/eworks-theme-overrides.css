@@ -2146,3 +2146,71 @@ html.dark #root .eworks-route-enter .finance-overview-segmented button {
   #root .eworks-route-enter .dashboard-filters { gap:7px; }
   #root .eworks-route-enter .dashboard-filters label { min-width:calc(50% - 4px); }
 }
+
+
+/* Financial Monitor grouped division chart and readable monthly review remarks. */
+#root .eworks-route-enter .finance-division-legend {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px 12px;
+}
+#root .eworks-route-enter .finance-division-legend span {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:var(--eworks-muted,#71828d);
+  font-size:10px;
+  font-weight:650;
+  white-space:nowrap;
+}
+#root .eworks-route-enter .finance-division-legend i {
+  display:inline-block;
+  width:9px;
+  height:9px;
+  border-radius:2px;
+}
+#root .eworks-route-enter .finance-division-bar-svg {
+  display:block;
+  max-width:none;
+}
+#root .eworks-route-enter .management-remark-item {
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  border-color:#d9e4e9;
+  background:#f4f8fa;
+  color:#304a57;
+}
+#root .eworks-route-enter .management-remark-index {
+  flex:0 0 20px;
+  margin-right:0 !important;
+  background:#fff;
+  color:#245f78;
+}
+#root .eworks-route-enter .management-remark-text {
+  min-width:0;
+  color:#304a57;
+}
+html.dark #root .eworks-route-enter .management-remark-item {
+  border-color:#35515e !important;
+  background:#172d39 !important;
+  color:#e6eff2 !important;
+}
+html.dark #root .eworks-route-enter .management-remark-index {
+  background:#0e202b !important;
+  color:#7ddfc2 !important;
+}
+html.dark #root .eworks-route-enter .management-remark-text {
+  color:#e6eff2 !important;
+}
+@media (max-width:700px) {
+  #root .eworks-route-enter .finance-overview-heading {
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  #root .eworks-route-enter .finance-division-legend {
+    justify-content:flex-start;
+  }
+}
