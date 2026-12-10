@@ -303,12 +303,13 @@ function MonthlyDivisionSofChart({ rows, months, loading, error, periodLabel, sh
             return <g key={row.month}>
               {DIVISION_SERIES.map((series, seriesIndex) => {
                 const value = row.counts[series.key]
-                const barHeight = value > 0 ? Math.max(1, plotHeight * value / yMax) : 0
+                const barHeight = Math.max(1, plotHeight * value / yMax)
+                const barY = value > 0 ? y(value) : y(0) - 1
                 const x = groupLeft + seriesIndex * (barWidth + gap)
-                return barHeight > 0 ? <rect key={series.key} x={x} y={y(value)}
+                return <rect key={series.key} x={x} y={barY}
                   width={barWidth} height={barHeight} rx="2.5" fill={series.color}>
                   <title>{monthName(row.month)} · {series.label}: {number(value)} SOFs / projects</title>
-                </rect> : null
+                </rect>
               })}
               <text className="finance-overview-month-label" x={left + groupWidth * (index + .5)}
                 y={height - (showYear ? 19 : 10)} textAnchor="middle">{monthText}</text>
