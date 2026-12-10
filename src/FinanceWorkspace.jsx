@@ -110,12 +110,12 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
   return <section className="finance-overview-card">
     <div className="finance-overview-heading">
       <div>
-        <h2>Revenue vs delivery cost</h2>
-        <p>Monthly revenue, delivery cost, and gross profit · {yearLabel}</p>
+        <h2>Revenue vs total cost</h2>
+        <p>Monthly revenue, total cost, and gross profit · {yearLabel}</p>
       </div>
       <div className="finance-overview-legend" role="group" aria-label="Toggle chart series">
         {[
-          ['income','Revenue'],['expenses','Delivery cost'],['net','Gross profit'],
+          ['income','Revenue'],['expenses','Total cost'],['net','Gross profit'],
         ].map(([key,label]) => <button type="button" key={key}
           className={!visibleSeries[key] ? 'is-muted' : ''}
           aria-pressed={visibleSeries[key]}
@@ -133,7 +133,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
           height={height}
           viewBox={'0 0 ' + width + ' ' + height}
           role="img"
-          aria-label={'Monthly revenue, delivery cost, and gross profit for ' + yearLabel}
+          aria-label={'Monthly revenue, total cost, and gross profit for ' + yearLabel}
           onPointerMove={updateHover}
           onPointerDown={updateHover}
           onPointerLeave={() => setHoveredIndex(-1)}
@@ -178,11 +178,11 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               key={row.month}
               tabIndex={0}
               role="img"
-              aria-label={monthName(row.month) + ': revenue ' + monitorMoney(revenue) + ', delivery cost ' + monitorMoney(expenses) + ', gross profit ' + monitorMoney(net)}
+              aria-label={monthName(row.month) + ': revenue ' + monitorMoney(revenue) + ', total cost ' + monitorMoney(expenses) + ', gross profit ' + monitorMoney(net)}
               onFocus={() => focusMonth(index)}
               onBlur={() => setHoveredIndex(-1)}
             >
-              <title>{monthName(row.month)} · Revenue {monitorMoney(revenue)} · Delivery cost {monitorMoney(expenses)} · Gross profit {monitorMoney(net)}</title>
+              <title>{monthName(row.month)} · Revenue {monitorMoney(revenue)} · Total cost {monitorMoney(expenses)} · Gross profit {monitorMoney(net)}</title>
               {visibleSeries.income && revenueHeight > 0 && <rect
                 x={cx - barWidth - 2}
                 y={revenueTop}
@@ -231,10 +231,95 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
       {hoveredIndex >= 0 && data[hoveredIndex] && <div className="finance-overview-tooltip" style={{ left: tooltipLeft + 'px' }}>
         <b>{monthName(data[hoveredIndex].month)}</b>
         <div><span>Revenue</span><strong>{monitorMoney(data[hoveredIndex].revenue)}</strong></div>
-        <div><span>Delivery cost</span><strong>{monitorMoney(data[hoveredIndex].total_cost)}</strong></div>
+        <div><span>Total cost</span><strong>{monitorMoney(data[hoveredIndex].total_cost)}</strong></div>
         <div><span>Gross profit</span><strong>{monitorMoney(data[hoveredIndex].gross_profit)}</strong></div>
       </div>}
     </div> : <p className="monitor-empty">No monthly data for this selection.</p>}
+  </section>
+}
+
+
+const DIVISION_SERIES = [
+  { key:'Supply', label:'Supply', color:'#16876f' },
+  { key:'Eworks', label:'E-WORKS', color:'#477b9a' },
+  { key:'Civilworks', label:'Civil Works', color:'#5b6cf9' },
+  { key:'Service', label:'Service', color:'#f3a24f' },
+]
+
+function MonthlyDivisionSofChart({ rows, months, loading, error, periodLabel, showYear }) {
+  const countsByMonth = new Map()
+  for (const row of rows || []) {
+    const key = String(row.month || '').slice(0, 7)
+    if (!key) continue
+    if (!countsByMonth.has(key)) countsByMonth.set(key, {})
+    countsByMonth.get(key)[row.division] = Number(row.sof_count || 0)
+  }
+  const data = (months || []).map(month => ({
+    month,
+    counts: Object.fromEntries(DIVISION_SERIES.map(series => [series.key, Number(countsByMonth.get(month)?.[series.key] || 0)])),
+  }))
+  const width = Math.max(760, data.length * 82 + 80)
+  const height = 276
+  const left = 48
+  const right = 18
+  const top = 18
+  const bottom = showYear ? 48 : 38
+  const plotWidth = width - left - right
+  const plotHeight = height - top - bottom
+  const groupWidth = data.length ? plotWidth / data.length : plotWidth
+  const highest = Math.max(0, ...data.flatMap(row => DIVISION_SERIES.map(series => row.counts[series.key])))
+  const yMax = Math.max(4, Math.ceil(highest / 4) * 4)
+  const y = value => top + ((yMax - value) / yMax) * plotHeight
+  const ticks = Array.from({ length: 5 }, (_, index) => yMax * index / 4)
+  const clusterWidth = Math.min(62, groupWidth * 0.78)
+  const gap = 3
+  const barWidth = Math.max(3, (clusterWidth - gap * (DIVISION_SERIES.length - 1)) / DIVISION_SERIES.length)
+
+  return <section className="finance-overview-card">
+    <div className="finance-overview-heading">
+      <div><h2>Monthly SOFs by division</h2><p>Distinct SOFs / projects per month · {periodLabel}</p></div>
+      <div className="finance-division-legend" aria-label="Division chart legend">
+        {DIVISION_SERIES.map(series => <span key={series.key}><i style={{ background:series.color }} />{series.label}</span>)}
+      </div>
+    </div>
+    {loading ? <p className="monitor-empty">Loading monthly division counts…</p>
+      : error ? <p className="monitor-empty" role="alert">Unable to load monthly division counts: {error}</p>
+      : data.length ? <div className="finance-overview-chart-scroll">
+        <div className="finance-overview-axis-title">Number of SOFs / projects</div>
+        <svg className="finance-division-bar-svg" width={width} height={height}
+          viewBox={'0 0 ' + width + ' ' + height} role="img"
+          aria-label={'Monthly distinct SOF counts for Supply, E-WORKS, Civil Works, and Service · ' + periodLabel}>
+          {ticks.map((tick, index) => <g key={'division-tick-' + index}>
+            <line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)}
+              stroke="var(--finance-border)" strokeWidth="1" strokeDasharray={index === 0 ? undefined : '2 4'} />
+            <text className="finance-overview-axis-label" x={left - 8} y={y(tick) + 4} textAnchor="end">{Math.round(tick)}</text>
+          </g>)}
+          <line x1={left} x2={width - right} y1={y(0)} y2={y(0)} stroke="var(--finance-muted)" strokeWidth="1" opacity=".6" />
+          {data.map((row, index) => {
+            const groupLeft = left + groupWidth * index + (groupWidth - clusterWidth) / 2
+            const date = new Date(row.month + '-01T00:00:00')
+            const monthText = date.toLocaleDateString('en-PH', { month:'short' })
+            const yearText = date.getFullYear()
+            return <g key={row.month}>
+              {DIVISION_SERIES.map((series, seriesIndex) => {
+                const value = row.counts[series.key]
+                const barHeight = Math.max(1, plotHeight * value / yMax)
+                const barY = value > 0 ? y(value) : y(0) - 1
+                const x = groupLeft + seriesIndex * (barWidth + gap)
+                return <rect key={series.key} x={x} y={barY}
+                  width={barWidth} height={barHeight} rx="2.5" fill={series.color}>
+                  <title>{monthName(row.month)} · {series.label}: {number(value)} SOFs / projects</title>
+                </rect>
+              })}
+              <text className="finance-overview-month-label" x={left + groupWidth * (index + .5)}
+                y={height - (showYear ? 19 : 10)} textAnchor="middle">{monthText}</text>
+              {showYear && <text className="finance-overview-year-label" x={left + groupWidth * (index + .5)}
+                y={height - 5} textAnchor="middle">{yearText}</text>}
+            </g>
+          })}
+        </svg>
+        <div className="finance-overview-axis-footer">Reporting month</div>
+      </div> : <p className="monitor-empty">No monthly SOF counts are available for this selection.</p>}
   </section>
 }
 
@@ -331,7 +416,12 @@ function useMonths(company = 'Greenlight Power Inc.') {
       setError('')
       try {
         const uploads = []
-        const pageSize = 1000
+        const pageSize = 100
+  const parseManualBudgetAmount = value => value === '' ? 0 : Number(String(value).replace(/[$,\s]/g, ''))
+  const manualMaterialsTotal = parseManualBudgetAmount(manualBudget.materials)
+  const manualLaborTotal = parseManualBudgetAmount(manualBudget.labor)
+  const manualOverheadTotal = parseManualBudgetAmount(manualBudget.overhead)
+  const manualBudgetTotal = manualMaterialsTotal + manualLaborTotal + manualOverheadTotal0
         for (let offset = 0; ; offset += pageSize) {
           const { data, error: queryError } = await supabase.from('income_qb_uploads')
             .select('detected_min_date,detected_max_date,status')
@@ -381,9 +471,9 @@ function MainDashboard() {
   const [reports, setReports] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [sofSearch, setSofSearch] = useState('')
-  const [showAllSofs, setShowAllSofs] = useState(false)
-  const [expandedSof, setExpandedSof] = useState('')
+  const [divisionCountRows, setDivisionCountRows] = useState([])
+  const [divisionCountLoading, setDivisionCountLoading] = useState(false)
+  const [divisionCountError, setDivisionCountError] = useState('')
   const [chartCategory, setChartCategory] = useState('costs')
 
   useEffect(() => {
@@ -400,6 +490,41 @@ function MainDashboard() {
   }, [yearMonths, month])
 
   const selectedMonths = useMemo(() => [...yearMonths].reverse(), [yearMonths])
+
+  const divisionMonths = useMemo(
+    () => month === '__year_total__' ? selectedMonths : month ? [month] : selectedMonths,
+    [month, selectedMonths]
+  )
+
+  useEffect(() => {
+    let active = true
+    if (!divisionMonths.length) {
+      setDivisionCountRows([])
+      setDivisionCountError('')
+      setDivisionCountLoading(false)
+      return () => { active = false }
+    }
+    const startDate = divisionMonths[0] + '-01'
+    const [lastYear, lastMonth] = divisionMonths[divisionMonths.length - 1].split('-').map(Number)
+    const endDate = new Date(Date.UTC(lastYear, lastMonth, 1)).toISOString().slice(0, 10)
+    setDivisionCountLoading(true)
+    setDivisionCountError('')
+    supabase.rpc('income_monthly_division_sof_counts', {
+      p_start_date: startDate, p_end_date: endDate, p_company: company,
+    }).then(({ data, error: queryError }) => {
+      if (!active) return
+      if (queryError) throw queryError
+      setDivisionCountRows(data || [])
+    }).catch(queryError => {
+      if (active) {
+        setDivisionCountRows([])
+        setDivisionCountError(queryError?.message || 'Unable to load monthly SOF counts.')
+      }
+    }).finally(() => {
+      if (active) setDivisionCountLoading(false)
+    })
+    return () => { active = false }
+  }, [divisionMonths, company])
 
   useEffect(() => {
     let active = true
@@ -552,16 +677,6 @@ function MainDashboard() {
     return matches.length === 1 ? matches[0] : null
   }
 
-  const normalizedSearch = sofSearch.trim().toLowerCase()
-  const filteredSofRows = normalizedSearch
-    ? selectedSofRows.filter(row =>
-        `${row.sof_label} ${row.sof_key} ${row.sof_base} ${projectNameForSof(row, projectReferences)}`.toLowerCase().includes(normalizedSearch)
-      )
-    : selectedSofRows
-  const displayedSofRows = showAllSofs || normalizedSearch
-    ? filteredSofRows
-    : filteredSofRows.slice(0, 10)
-
   const chartReports = [...visibleReports].sort((a, b) => a.month.localeCompare(b.month))
   const costBreakdown = [
     ['Materials', selectedSofRows.reduce((sum, row) => sum + Number(row.materials || 0), 0)],
@@ -611,11 +726,6 @@ function MainDashboard() {
     .slice(0,5)
   const projectProgressRows = [...progressRows].sort((a,b) => b.progress-a.progress).slice(0,5)
 
-  useEffect(() => {
-    setShowAllSofs(false)
-    setExpandedSof('')
-  }, [month, year, monitorCategory])
-
   return <Shell>
     <div className="monitor-heading dashboard-heading">
       <div>
@@ -661,8 +771,8 @@ function MainDashboard() {
     </div>
     <div className="monitor-metrics dashboard-kpis">
       <Metric label="Revenue" value={selected ? monitorMoney(selected.revenue) : '—'} note="QuickBooks income" tone="green" />
-      <Metric label="Total delivery cost" value={selected ? monitorMoney(selected.total_cost) : '—'} note="Materials, labor, overhead & other" tone="blue" />
-      <Metric label="Gross profit" value={selected ? monitorMoney(selected.gross_profit) : '—'} note="Revenue less delivery cost" tone={Number(selected?.gross_profit || 0) < 0 ? 'red' : 'green'} />
+      <Metric label="Total cost" value={selected ? monitorMoney(selected.total_cost) : '—'} note="Materials, labor, overhead & other" tone="blue" />
+      <Metric label="Gross profit" value={selected ? monitorMoney(selected.gross_profit) : '—'} note="Revenue less total cost" tone={Number(selected?.gross_profit || 0) < 0 ? 'red' : 'green'} />
       <Metric label="Gross margin" value={selected ? Number(selected.margin_pct || 0).toFixed(1) + '%' : '—'} note="Gross profit as % of revenue" tone={Number(selected?.margin_pct || 0) < 0 ? 'red' : 'green'} />
       <Metric label="Active SOFs" value={number(activeSofRows.length)} note="SOFs with transactions" tone="blue" />
       <Metric label="QuickBooks transactions" value={number(transactionCount)} note="Transactions in selected period" tone="green" />
@@ -706,7 +816,7 @@ function MainDashboard() {
 
       <section className="dashboard-insight-card">
         <div className="dashboard-card-heading">
-          <div><h2>Highest delivery costs</h2><p>SOFs ranked by actual QuickBooks cost.</p></div>
+          <div><h2>Highest total costs</h2><p>SOFs ranked by actual QuickBooks total cost.</p></div>
           <span className="dashboard-card-count">Top {number(topCostSofs.length)}</span>
         </div>
         {loading ? <p className="monitor-empty">Loading SOF costs…</p> : topCostSofs.length ? <div className="dashboard-cost-list">
@@ -718,64 +828,13 @@ function MainDashboard() {
               <div className="dashboard-cost-track"><i style={{width:(Number(row.total_cost || 0)/max*100)+'%'}} /></div>
             </div>
           })}
-        </div> : <p className="monitor-empty">No delivery costs for this period.</p>}
+        </div> : <p className="monitor-empty">No total costs for this period.</p>}
       </section>
     </div>
 
-    <section className="monitor-sof-panel dashboard-sof-panel rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-slate-900">SOF performance overview</h2>
-          <p className="mt-1 text-xs text-slate-500">{selectedPeriodLabel} · {number(selectedSofRows.length)} SOFs with transactions</p>
-        </div>
-        <input
-          type="search"
-          value={sofSearch}
-          onChange={event => { setSofSearch(event.target.value); setShowAllSofs(false) }}
-          placeholder="Search SOF or project"
-          aria-label="Search SOF or project"
-          className="monitor-sof-search w-full sm:w-64 rounded-lg border border-slate-200 px-3 py-2 text-sm"
-        />
-      </div>
-
-      {loading ? <p className="monitor-empty">Loading SOF performance…</p> : displayedSofRows.length ? <>
-        <div className="mb-2 text-xs text-slate-500">Showing {number(displayedSofRows.length)} of {number(filteredSofRows.length)} matching SOFs</div>
-        <div className="overflow-x-auto">
-          <table className="monitor-sof-table dashboard-sof-table min-w-[980px] w-full text-left">
-            <thead><tr>
-              <th>SOF / project</th><th>Progress</th><th>Revenue</th><th>Total cost</th><th>Gross profit</th><th>Margin</th><th>Cost details</th>
-            </tr></thead>
-            <tbody>
-              {displayedSofRows.map(row => {
-                const isExpanded = expandedSof === row.sof_key
-                const reference = projectReferenceForSof(row)
-                return <React.Fragment key={row.sof_key}>
-                  <tr>
-                    <td><span className="block max-w-[250px] truncate font-semibold" title={row.sof_label}>{row.sof_base ? 'SOF '+row.sof_base : row.sof_label || 'Unassigned'}</span>
-                      {projectNameForSof(row,projectReferences) && <small className="block max-w-[250px] truncate">{projectNameForSof(row,projectReferences)}</small>}
-                    </td>
-                    <td className="tabular-nums">{reference?.actual_pct == null ? '—' : Number(reference.actual_pct).toFixed(1)+'%'}</td>
-                    <td className="tabular-nums">{monitorMoney(row.revenue)}</td>
-                    <td className="tabular-nums font-semibold">{monitorMoney(row.total_cost)}</td>
-                    <td className={'tabular-nums font-semibold '+(row.gross_profit < 0 ? 'dashboard-negative' : 'dashboard-positive')}>{monitorMoney(row.gross_profit)}</td>
-                    <td className="tabular-nums">{row.margin_pct == null ? '—' : Number(row.margin_pct).toFixed(1)+'%'}</td>
-                    <td><button type="button" onClick={() => setExpandedSof(value => value === row.sof_key ? '' : row.sof_key)} aria-expanded={isExpanded} className="dashboard-cost-detail-button">{isExpanded ? 'Hide' : 'View costs'}</button></td>
-                  </tr>
-                  {isExpanded && <tr className="dashboard-expanded-row"><td colSpan={7}>
-                    <div className="monitor-sof-cost-details">
-                      {[['Materials',row.materials],['Labor',row.labor],['Overhead',row.overhead],['Other',row.other_cost]].map(([label,value]) => <div key={label}><span>{label}</span><b>{monitorMoney(value)}</b></div>)}
-                    </div>
-                  </td></tr>}
-                </React.Fragment>
-              })}
-            </tbody>
-          </table>
-        </div>
-        {filteredSofRows.length > 10 && !normalizedSearch && <button type="button" onClick={() => setShowAllSofs(value => !value)} className="mt-3 text-xs font-semibold text-emerald-700 hover:text-emerald-900">
-          {showAllSofs ? 'Show top 10 SOFs' : 'Show all '+number(filteredSofRows.length)+' SOFs'}
-        </button>}
-      </> : <p className="monitor-empty">{normalizedSearch ? 'No matching SOFs found.' : 'No SOF records for this period.'}</p>}
-    </section>
+    <MonthlyDivisionSofChart rows={divisionCountRows} months={divisionMonths}
+      loading={divisionCountLoading} error={divisionCountError}
+      periodLabel={selectedPeriodLabel} showYear={year === 'all'} />
   </Shell>
 }
 function Metric({ label, value, note, tone }) {
@@ -1150,7 +1209,7 @@ function BudgetDashboard() {
   const [manualOpen, setManualOpen] = useState(false)
   const [manualSaving, setManualSaving] = useState(false)
   const [manualSuccess, setManualSuccess] = useState('')
-  const [manualBudget, setManualBudget] = useState({ sof: '', project: '', client: '', amount: '', cost: '' })
+  const [manualBudget, setManualBudget] = useState({ sof: '', project: '', client: '', amount: '', materials: '', labor: '', overhead: '' })
   const [exportType, setExportType] = useState('year')
   const [exportYear, setExportYear] = useState(years.includes(String(new Date().getFullYear())) ? String(new Date().getFullYear()) : years.at(-1) || '')
   const [exportMonth, setExportMonth] = useState(months[0] || '')
@@ -1273,8 +1332,8 @@ function BudgetDashboard() {
         ['All-time Budget Utilization (%)',utilization],['Projects Exceeding Budget (all-time)',overBudget],
         ['Budgeted Projects',projects.length],['Transactions exported in selected period',all.length],
         ['Net Expenses in selected export period',all.reduce((sum,row)=>sum+Number(row.debit||0)-Number(row.credit||0),0)],
-        [],['Project','SOF','Allocated Budget','Actual Cost','Remaining Budget','Utilization (%)','Status'],
-        ...projects.map(p=>[p.project_name,p.project_key,Number(p.allocated_budget||0),Number(p.actual_cost||0),Number(p.allocated_budget||0)-Number(p.actual_cost||0),Number(p.allocated_budget||0)?Number(p.actual_cost||0)/Number(p.allocated_budget||0)*100:0,Number(p.actual_cost||0)>Number(p.allocated_budget||0)?'Over budget':'Within budget'])
+        [],['Project','SOF','Materials Budget','Labor Budget','Overhead Budget','Allocated Budget','Actual Cost','Remaining Budget','Utilization (%)','Status'],
+        ...projects.map(p=>[p.project_name,p.project_key,Number(p.materials_budget||0),Number(p.labor_budget||0),Number(p.overhead_budget||0),Number(p.allocated_budget||0),Number(p.actual_cost||0),Number(p.allocated_budget||0)-Number(p.actual_cost||0),Number(p.allocated_budget||0)?Number(p.actual_cost||0)/Number(p.allocated_budget||0)*100:0,Number(p.actual_cost||0)>Number(p.allocated_budget||0)?'Over budget':'Within budget'])
       ]
       XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet(summary),'Budget Summary')
       const grouped=new Map()
@@ -1294,10 +1353,15 @@ function BudgetDashboard() {
     const sof = normalizeSof(manualBudget.sof)
     const projectName = manualBudget.project.trim()
     const clientName = manualBudget.client.trim()
-    const amount = manualBudget.amount === '' ? 0 : Number(manualBudget.amount.replace(/[$,\s]/g, ''))
-    const projectCost = manualBudget.cost === '' ? 0 : Number(manualBudget.cost.replace(/[$,\s]/g, ''))
-    if (!sof.key || !sof.base || !projectName || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(projectCost) || projectCost <= 0) {
-      setError('Enter a valid SOF number, project name, and project cost greater than zero. Amounts must be zero or greater.')
+    const amount = parseManualBudgetAmount(manualBudget.amount)
+    const materialsBudget = manualMaterialsTotal
+    const laborBudget = manualLaborTotal
+    const overheadBudget = manualOverheadTotal
+    const projectCost = materialsBudget + laborBudget + overheadBudget
+    if (!sof.key || !sof.base || !projectName || !Number.isFinite(amount) || amount < 0
+      || ![materialsBudget, laborBudget, overheadBudget].every(value => Number.isFinite(value) && value >= 0)
+      || projectCost <= 0) {
+      setError('Enter a valid SOF number, project name, and non-negative Materials, Labor, and Overhead budgets. Their combined total must be greater than zero.')
       return
     }
     setManualSaving(true); setError(''); setManualSuccess('')
@@ -1315,9 +1379,12 @@ function BudgetDashboard() {
         client_name: clientName || null,
         contract_value: amount,
         final_contract_value: amount,
+        materials_budget: materialsBudget,
+        labor_budget: laborBudget,
+        overhead_budget: overheadBudget,
         total_cost_budget: projectCost,
         source_sheet: 'MANUAL BUDGET',
-        source_cells: [sof.label, clientName, projectName, amount, projectCost, marker],
+        source_cells: [sof.label, clientName, projectName, amount, materialsBudget, laborBudget, overheadBudget, projectCost, marker],
         source_file_id: `manual-budget:${sof.key}`,
         source_modified_at: now,
         source_updated_at: now,
@@ -1335,7 +1402,7 @@ function BudgetDashboard() {
       const { data, error: refreshError } = await supabase.rpc('income_budget_projects', { p_company: company })
       if (refreshError) throw refreshError
       setProjects(data || [])
-      setManualBudget({ sof: '', project: '', client: '', amount: '', cost: '' })
+      setManualBudget({ sof: '', project: '', client: '', amount: '', materials: '', labor: '', overhead: '' })
       setManualSuccess(`Budget saved for ${sof.label}.`)
     } catch (saveError) {
       setError(saveError?.message || 'Unable to save the manual project budget.')
@@ -1350,36 +1417,42 @@ function BudgetDashboard() {
     try {
       const XLSX = await import('xlsx')
       const { data: references, error: referenceError } = await supabase.from('income_reference_projects')
-        .select('sof_key,sof_number,project_name,client_name,contract_value,final_contract_value,total_cost_budget,source_updated_at,id')
+        .select('sof_key,sof_number,project_name,client_name,contract_value,final_contract_value,materials_budget,labor_budget,overhead_budget,total_cost_budget,source_updated_at,id')
         .order('source_updated_at', { ascending: false }).order('id', { ascending: false }).limit(5000)
       if (referenceError) throw referenceError
       const byKey = new Map()
       for (const reference of references || []) {
         if (reference.sof_key && !byKey.has(String(reference.sof_key))) byKey.set(String(reference.sof_key), reference)
       }
-      const headings = ['DATE', 'S.O #', 'REV. LEVEL', 'CLIENT', 'PROJECT NAME', 'AMOUNT', 'M.U %', 'PROFIT', 'TOTAL AMOUNT', 'PROJECT COST']
+      const headings = ['DATE', 'S.O #', 'REV. LEVEL', 'CLIENT', 'PROJECT NAME', 'AMOUNT', 'M.U %', 'PROFIT', 'TOTAL AMOUNT', 'MATERIALS BUDGET', 'LABOR BUDGET', 'OVERHEAD BUDGET', 'PROJECT COST']
       const values = projects.map(project => {
         const ref = byKey.get(String(project.project_key))
         const totalAmount = Number(ref?.final_contract_value || ref?.contract_value || project.contract_value || 0)
-        const projectCost = Number(project.allocated_budget || ref?.total_cost_budget || 0)
+        const materialsBudget = Number(project.materials_budget ?? ref?.materials_budget ?? 0)
+        const laborBudget = Number(project.labor_budget ?? ref?.labor_budget ?? 0)
+        const overheadBudget = Number(project.overhead_budget ?? ref?.overhead_budget ?? 0)
+        const projectCost = Number(project.allocated_budget || ref?.total_cost_budget || materialsBudget + laborBudget + overheadBudget)
         const profit = totalAmount > 0 ? totalAmount - projectCost : 0
         const markup = totalAmount > 0 ? profit / totalAmount : 0
-        return ['', ref?.sof_number || project.project_key, '', ref?.client_name || '', ref?.project_name || project.project_name || '', totalAmount, markup, profit, totalAmount, projectCost]
+        return ['', ref?.sof_number || project.project_key, '', ref?.client_name || '', ref?.project_name || project.project_name || '', totalAmount, markup, profit, totalAmount, materialsBudget, laborBudget, overheadBudget, projectCost]
       })
       const totalLine = values.reduce((totals, row) => {
         totals.amount += Number(row[5] || 0)
         totals.profit += Number(row[7] || 0)
         totals.total += Number(row[8] || 0)
-        totals.cost += Number(row[9] || 0)
+        totals.materials += Number(row[9] || 0)
+        totals.labor += Number(row[10] || 0)
+        totals.overhead += Number(row[11] || 0)
+        totals.cost += Number(row[12] || 0)
         return totals
-      }, { amount: 0, profit: 0, total: 0, cost: 0 })
-      values.push(['', '', '', '', 'TOTAL', totalLine.amount, totalLine.amount ? totalLine.profit / totalLine.amount : 0, totalLine.profit, totalLine.total, totalLine.cost])
+      }, { amount: 0, profit: 0, total: 0, materials: 0, labor: 0, overhead: 0, cost: 0 })
+      values.push(['', '', '', '', 'TOTAL', totalLine.amount, totalLine.amount ? totalLine.profit / totalLine.amount : 0, totalLine.profit, totalLine.total, totalLine.materials, totalLine.labor, totalLine.overhead, totalLine.cost])
       const sheet = XLSX.utils.aoa_to_sheet([headings, ...values])
-      sheet['!cols'] = [{ wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 32 }, { wch: 48 }, { wch: 17 }, { wch: 11 }, { wch: 17 }, { wch: 17 }, { wch: 17 }]
-      sheet['!autofilter'] = { ref: `A1:J${values.length + 1}` }
+      sheet['!cols'] = [{ wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 32 }, { wch: 48 }, { wch: 17 }, { wch: 11 }, { wch: 17 }, { wch: 17 }, { wch: 17 }, { wch: 17 }, { wch: 17 }, { wch: 17 }]
+      sheet['!autofilter'] = { ref: `A1:M${values.length + 1}` }
       sheet['!freeze'] = { xSplit: 0, ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft', state: 'frozen' }
       for (let row = 2; row <= values.length + 1; row += 1) {
-        for (const col of ['F', 'H', 'I', 'J']) {
+        for (const col of ['F', 'H', 'I', 'J', 'K', 'L', 'M']) {
           const cell = sheet[`${col}${row}`]
           if (cell) cell.z = '#,##0.00;[Red](#,##0.00);-'
         }
@@ -1405,18 +1478,25 @@ function BudgetDashboard() {
     {error&&<div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     {exportSuccess&&<div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{exportSuccess}</div>}
     {manualSuccess&&<div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{manualSuccess}</div>}
-    <Card title="Manual project budget" note="Add or update a project allocation by SOF. Project cost feeds the budget dashboard and budget sample export.">
+    <Card title="Manual project budget" note="Add or update a project allocation by SOF. Materials, Labor, and Overhead are summed automatically for budget monitoring and exports.">
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setManualOpen(value => !value)} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">{manualOpen ? 'Close manual entry' : 'Add budget manually'}</button>
         <button type="button" onClick={exportBudgetRegister} disabled={exportingRegister || loading || !projects.length} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{exportingRegister ? 'Preparing XLSX…' : 'Export Budget Sample XLSX'}</button>
       </div>
-      {manualOpen && <form onSubmit={addManualBudget} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 xl:grid-cols-5">
+      {manualOpen && <form onSubmit={addManualBudget} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 xl:grid-cols-4">
         <label className="text-xs font-semibold text-slate-600">S.O #<input required value={manualBudget.sof} onChange={event => setManualBudget(current => ({ ...current, sof: event.target.value }))} placeholder="252" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
         <label className="text-xs font-semibold text-slate-600">Project name<input required value={manualBudget.project} onChange={event => setManualBudget(current => ({ ...current, project: event.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
         <label className="text-xs font-semibold text-slate-600">Client<input value={manualBudget.client} onChange={event => setManualBudget(current => ({ ...current, client: event.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
         <label className="text-xs font-semibold text-slate-600">Total amount<input inputMode="decimal" value={manualBudget.amount} onChange={event => setManualBudget(current => ({ ...current, amount: event.target.value }))} placeholder="Optional" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
-        <label className="text-xs font-semibold text-slate-600">Project cost / budget<input required inputMode="decimal" value={manualBudget.cost} onChange={event => setManualBudget(current => ({ ...current, cost: event.target.value }))} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
-        <div className="flex items-end xl:col-span-5"><button type="submit" disabled={manualSaving} className="rounded-lg bg-[#173b68] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{manualSaving ? 'Saving budget…' : 'Save project budget'}</button></div>
+        <label className="text-xs font-semibold text-slate-600">Materials budget<input required type="number" min="0" step="0.01" value={manualBudget.materials} onChange={event => setManualBudget(current => ({ ...current, materials: event.target.value }))} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
+        <label className="text-xs font-semibold text-slate-600">Labor budget<input required type="number" min="0" step="0.01" value={manualBudget.labor} onChange={event => setManualBudget(current => ({ ...current, labor: event.target.value }))} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
+        <label className="text-xs font-semibold text-slate-600">Overhead budget<input required type="number" min="0" step="0.01" value={manualBudget.overhead} onChange={event => setManualBudget(current => ({ ...current, overhead: event.target.value }))} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
+        <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2.5">
+          <span className="block text-[10px] font-bold uppercase tracking-wide text-emerald-800">Total project cost / budget</span>
+          <strong className="mt-1 block text-base tabular-nums text-emerald-900">{money(manualBudgetTotal)}</strong>
+          <span className="text-[10px] text-emerald-800">Materials + Labor + Overhead</span>
+        </div>
+        <div className="flex items-end xl:col-span-4"><button type="submit" disabled={manualSaving} className="rounded-lg bg-[#173b68] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{manualSaving ? 'Saving budget…' : 'Save project budget'}</button></div>
       </form>}
     </Card>
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -1451,8 +1531,8 @@ function BudgetDashboard() {
       </div>
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{number(rows.length)} loaded rows · {number(projects.length)} budgeted projects</span>{hasMore&&<button type="button" onClick={()=>loadRows(false)} disabled={loadingMore} className="rounded-lg border border-slate-300 px-3 py-2 font-semibold text-slate-700 disabled:opacity-50">Load more</button>}</div>
     </Card>
-    <Card title="Project budget register" note="Actual cost is matched by SOF to the latest available reference budget. Projects without a non-zero allocated budget are excluded from budget totals.">
-      <div className="overflow-x-auto"><table className="w-full min-w-[800px] text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{['Project','SOF','Allocated budget','Actual cost','Remaining','Utilization','Status'].map(h=><th key={h} className="px-3 py-3 text-left">{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{projects.map(p=>{const left=Number(p.allocated_budget||0)-Number(p.actual_cost||0);const pctValue=Number(p.allocated_budget||0)?Number(p.actual_cost||0)/Number(p.allocated_budget||0)*100:0;return <tr key={p.project_key}><td className="px-3 py-3 font-medium">{p.project_name||'Unnamed project'}</td><td className="px-3 py-3">{p.project_key}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.allocated_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.actual_cost)}</td><td className={`px-3 py-3 text-right tabular-nums ${left<0?'text-rose-700':'text-emerald-700'}`}>{money(left)}</td><td className="px-3 py-3 text-right tabular-nums">{pctValue.toFixed(1)}%</td><td className="px-3 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${left<0?'bg-rose-50 text-rose-700':pctValue>=80?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-700'}`}>{left<0?'Over budget':pctValue>=80?'Near limit':'Within budget'}</span></td></tr>})}</tbody></table></div>
+    <Card title="Project budget register" note="Budget components are shown separately. Actual cost is matched by SOF to QuickBooks transactions.">
+      <div className="overflow-x-auto"><table className="w-full min-w-[1180px] text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{['Project','SOF','Materials budget','Labor budget','Overhead budget','Total budget','Actual cost','Remaining','Utilization','Status'].map(h=><th key={h} className="px-3 py-3 text-left">{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{projects.map(p=>{const left=Number(p.allocated_budget||0)-Number(p.actual_cost||0);const pctValue=Number(p.allocated_budget||0)?Number(p.actual_cost||0)/Number(p.allocated_budget||0)*100:0;return <tr key={p.project_key}><td className="px-3 py-3 font-medium">{p.project_name||'Unnamed project'}</td><td className="px-3 py-3">{p.project_key}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.materials_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.labor_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.overhead_budget)}</td><td className="px-3 py-3 text-right font-semibold tabular-nums">{money(p.allocated_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.actual_cost)}</td><td className={`px-3 py-3 text-right tabular-nums ${left<0?'text-rose-700':'text-emerald-700'}`}>{money(left)}</td><td className="px-3 py-3 text-right tabular-nums">{pctValue.toFixed(1)}%</td><td className="px-3 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${left<0?'bg-rose-50 text-rose-700':pctValue>=80?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-700'}`}>{left<0?'Over budget':pctValue>=80?'Near limit':'Within budget'}</span></td></tr>})}</tbody></table></div>
     </Card>
   </Shell>
 }

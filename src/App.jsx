@@ -228,7 +228,7 @@ function RemarksPanel({ report, sofRows, title = 'Management remarks' }) {
   const items = expandedRemarks(report, sofRows)
   return <Card className="p-5">
     <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="font-semibold">{title}</h2><p className="mt-1 text-xs text-slate-500">Exceptions, concentration risks, and month-end actions</p></div><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-600">{items.length} insights</span></div>
-    <div className="space-y-2.5">{items.map((x, i) => <div key={i} className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5 text-sm leading-6 text-slate-600"><span className="mr-2 inline-grid h-5 w-5 place-items-center rounded-full bg-white text-[11px] font-bold text-indigo-600 shadow-sm">{i + 1}</span>{x}</div>)}</div>
+    <div className="space-y-2.5">{items.map((x, i) => <div key={i} className="management-remark-item rounded-lg border p-3.5 text-sm leading-6"><span className="management-remark-index mr-2 inline-grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold shadow-sm">{i + 1}</span><span className="management-remark-text">{x}</span></div>)}</div>
   </Card>
 }
 

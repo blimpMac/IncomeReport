@@ -1063,13 +1063,9 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
   line-height: 1.25;
   text-wrap: balance;
 }
-#root .eworks-route-enter .app-page-main :is(.finance-visual-card, .monitor-metric, .monitor-grid > section, .monitor-sof-panel) {
+#root .eworks-route-enter .app-page-main :is(.finance-visual-card, .monitor-metric, .monitor-grid > section) {
   border-radius: .95rem;
   box-shadow: 0 3px 12px rgba(18, 43, 59, .045);
-}
-#root .eworks-route-enter .app-page-main .monitor-sof-cost-details > div {
-  border-radius: .75rem;
-  padding: .8rem .9rem;
 }
 #root .eworks-route-enter .app-page-main :is(input, select, textarea) {
   border-radius: .7rem;
@@ -1360,18 +1356,6 @@ html.dark .finance-overview-segmented button[aria-pressed="true"] {
   .finance-overview-category-list { max-height: none; }
   .finance-overview-credit-note { font-size: 9px; }
 }
-
-/* Per-SOF budget and actuals comparison table */
-#root .eworks-route-enter .monitor-sof-table { border-collapse:separate; border-spacing:0; font-size:11px; font-variant-numeric:tabular-nums; }
-#root .eworks-route-enter .monitor-sof-table thead th { position:sticky; top:0; z-index:2; min-width:112px; padding:11px 10px; border-bottom:1px solid var(--finance-border,#dce6e8); background:var(--finance-bg,#f2f6f5); color:var(--finance-muted,#647684); font-size:9px; font-weight:750; line-height:1.35; text-align:right; white-space:normal; }
-#root .eworks-route-enter .monitor-sof-table thead th:first-child,#root .eworks-route-enter .monitor-sof-table tbody td:first-child { position:sticky; left:0; z-index:3; min-width:190px; max-width:210px; text-align:left; background:var(--eworks-surface,#fff); }
-#root .eworks-route-enter .monitor-sof-table thead th:first-child { z-index:4; background:var(--finance-bg,#f2f6f5); }
-#root .eworks-route-enter .monitor-sof-table tbody td { padding:11px 10px; border-bottom:1px solid var(--finance-border,#dce6e8); color:var(--finance-ink,#122b3b); text-align:right; white-space:nowrap; }
-#root .eworks-route-enter .monitor-sof-table tbody td:first-child { text-align:left; }
-#root .eworks-route-enter .monitor-sof-table tbody td:last-child { text-align:center; }
-#root .eworks-route-enter .monitor-sof-table tbody tr:hover td { background:var(--finance-bg,#f2f6f5); }
-html.dark #root .eworks-route-enter .monitor-sof-table tbody td:first-child { background:var(--eworks-surface,#122330); }
-html.dark #root .eworks-route-enter .monitor-sof-table thead th:first-child { background:var(--finance-bg,#0b1722); }
 
 /* Separate per-SOF budget tracker tab */
 #root .eworks-route-enter .sof-budget-table { border-collapse:separate; border-spacing:0; font-size:11px; font-variant-numeric:tabular-nums; }
@@ -1736,41 +1720,8 @@ html.dark #root .eworks-route-enter .sof-budget-table td:first-child { backgroun
   border-radius:6px; background:var(--eworks-canvas,#f3f7f8);
   color:var(--eworks-muted,#71828d); font-size:9px; font-style:normal; font-weight:800;
 }
-#root .eworks-route-enter .dashboard-sof-panel {
-  margin-top:2px; border-color:var(--eworks-line,#dce6e9) !important;
-  background:var(--eworks-surface,#fff) !important; color:var(--eworks-ink,#173243) !important;
-}
-#root .eworks-route-enter .dashboard-sof-panel h2 { color:var(--eworks-ink,#173243) !important; font-size:14px; }
-#root .eworks-route-enter .dashboard-sof-panel p,
-#root .eworks-route-enter .dashboard-sof-panel .text-slate-500 { color:var(--eworks-muted,#71828d) !important; }
-#root .eworks-route-enter table.dashboard-sof-table { min-width:980px !important; }
-#root .eworks-route-enter table.dashboard-sof-table thead th {
-  min-width:110px; padding:10px 11px; background:var(--eworks-canvas,#f3f7f8) !important;
-  color:var(--eworks-muted,#71828d) !important; font-size:9px; font-weight:800;
-}
-#root .eworks-route-enter table.dashboard-sof-table tbody td {
-  padding:11px; border-bottom:1px solid var(--eworks-line,#dce6e9);
-  color:var(--eworks-ink,#173243); font-size:11px; white-space:nowrap;
-}
-#root .eworks-route-enter table.dashboard-sof-table tbody td:first-child {
-  min-width:230px; max-width:260px; text-align:left;
-}
-#root .eworks-route-enter table.dashboard-sof-table td small { color:var(--eworks-muted,#71828d); font-size:9px; }
-#root .eworks-route-enter .dashboard-cost-detail-button {
-  border:1px solid var(--eworks-line,#dce6e9); border-radius:7px; padding:5px 8px;
-  color:var(--eworks-teal,#0d987b); font-size:10px; font-weight:700;
-}
-#root .eworks-route-enter .dashboard-cost-detail-button:hover {
-  background:color-mix(in srgb,var(--eworks-teal,#0d987b) 8%,var(--eworks-surface,#fff));
-}
-#root .eworks-route-enter .dashboard-expanded-row td {
-  background:var(--eworks-canvas,#f3f7f8) !important;
-}
-#root .eworks-route-enter .dashboard-negative { color:#d8787d !important; }
-#root .eworks-route-enter .dashboard-positive { color:var(--eworks-teal,#0d987b) !important; }
 html.dark #root .eworks-route-enter .dashboard-kpis .monitor-metric,
-html.dark #root .eworks-route-enter .dashboard-insight-card,
-html.dark #root .eworks-route-enter .dashboard-sof-panel {
+html.dark #root .eworks-route-enter .dashboard-insight-card {
   background:var(--eworks-surface,#122330) !important;
   border-color:var(--eworks-line,#2b414c) !important;
 }
@@ -2020,35 +1971,6 @@ html.dark #root .eworks-route-enter .finance-overview-segmented button {
 #root .eworks-route-enter .dashboard-cost-copy i {
   width:17px; height:17px; flex-basis:17px; font-size:8px;
 }
-#root .eworks-route-enter .dashboard-sof-panel {
-  margin:0 !important;
-  padding:13px !important;
-  border-radius:11px !important;
-}
-#root .eworks-route-enter .dashboard-sof-panel > div:first-child { margin-bottom:8px !important; }
-#root .eworks-route-enter .dashboard-sof-panel h2 { font-size:12px !important; }
-#root .eworks-route-enter .dashboard-sof-panel p { margin-top:2px !important; font-size:9px !important; }
-#root .eworks-route-enter .dashboard-sof-panel .monitor-sof-search {
-  height:32px;
-  padding:5px 9px;
-  font-size:10px;
-}
-#root .eworks-route-enter .dashboard-sof-panel .mb-2 { margin-bottom:5px !important; font-size:9px; }
-#root .eworks-route-enter table.dashboard-sof-table thead th {
-  padding:8px 9px;
-  font-size:8px;
-}
-#root .eworks-route-enter table.dashboard-sof-table tbody td {
-  padding:8px 9px;
-  font-size:10px;
-}
-#root .eworks-route-enter .dashboard-cost-detail-button {
-  padding:4px 7px;
-  font-size:9px;
-}
-#root .eworks-route-enter .dashboard-expanded-row .monitor-sof-cost-details > div {
-  padding:7px 8px;
-}
 #root .eworks-route-enter .dashboard-action-link {
   min-height:29px;
   padding:4px 8px;
@@ -2145,4 +2067,133 @@ html.dark #root .eworks-route-enter .finance-overview-segmented button {
   #root .eworks-route-enter .dashboard-heading > div:first-child { min-width:0; }
   #root .eworks-route-enter .dashboard-filters { gap:7px; }
   #root .eworks-route-enter .dashboard-filters label { min-width:calc(50% - 4px); }
+}
+
+
+/* Financial Monitor grouped division chart and readable monthly review remarks. */
+#root .eworks-route-enter .finance-division-legend {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px 12px;
+}
+#root .eworks-route-enter .finance-division-legend span {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:var(--eworks-muted,#71828d);
+  font-size:10px;
+  font-weight:650;
+  white-space:nowrap;
+}
+#root .eworks-route-enter .finance-division-legend i {
+  display:inline-block;
+  width:9px;
+  height:9px;
+  border-radius:2px;
+}
+#root .eworks-route-enter .finance-division-bar-svg {
+  display:block;
+  max-width:none;
+}
+#root .eworks-route-enter .management-remark-item {
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  border-color:#d9e4e9;
+  background:#f4f8fa;
+  color:#304a57;
+}
+#root .eworks-route-enter .management-remark-index {
+  flex:0 0 20px;
+  margin-right:0 !important;
+  background:#fff;
+  color:#245f78;
+}
+#root .eworks-route-enter .management-remark-text {
+  min-width:0;
+  color:#304a57;
+}
+html.dark #root .eworks-route-enter .management-remark-item {
+  border-color:#35515e !important;
+  background:#172d39 !important;
+  color:#e6eff2 !important;
+}
+html.dark #root .eworks-route-enter .management-remark-index {
+  background:#0e202b !important;
+  color:#7ddfc2 !important;
+}
+html.dark #root .eworks-route-enter .management-remark-text {
+  color:#e6eff2 !important;
+}
+@media (max-width:700px) {
+  #root .eworks-route-enter .finance-overview-heading {
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  #root .eworks-route-enter .finance-division-legend {
+    justify-content:flex-start;
+  }
+}
+
+
+/* Keep the Greenlight mark and E-WORKS wordmark from colliding in the
+   expanded desktop navigation rail. The hamburger keeps its own reserved
+   column; the logo and copy share only the remaining available width. */
+@media screen and (min-width: 1280px) {
+  .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-sidebar-brand,
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-sidebar-brand {
+    box-sizing: border-box;
+    min-width: 0;
+    padding-right: .65rem !important;
+    overflow: hidden;
+  }
+
+  .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-link,
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-link {
+    display: flex !important;
+    flex: 1 1 0%;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    gap: .45rem;
+    overflow: hidden;
+  }
+
+  .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-logo,
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-logo {
+    display: block;
+    width: 3.65rem;
+    height: 2.15rem;
+    flex: 0 0 3.65rem;
+    object-fit: contain;
+  }
+
+  .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-copy,
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-copy {
+    display: grid !important;
+    flex: 1 1 0%;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: normal;
+  }
+
+  .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-copy strong,
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-copy strong {
+    font-size: .72rem;
+    letter-spacing: .07em;
+    white-space: nowrap;
+  }
+
+  .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-copy small,
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-copy small {
+    font-size: .48rem;
+    letter-spacing: .03em;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
