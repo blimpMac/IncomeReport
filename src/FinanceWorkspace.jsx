@@ -417,11 +417,6 @@ function useMonths(company = 'Greenlight Power Inc.') {
       try {
         const uploads = []
         const pageSize = 100
-  const parseManualBudgetAmount = value => value === '' ? 0 : Number(String(value).replace(/[$,\s]/g, ''))
-  const manualMaterialsTotal = parseManualBudgetAmount(manualBudget.materials)
-  const manualLaborTotal = parseManualBudgetAmount(manualBudget.labor)
-  const manualOverheadTotal = parseManualBudgetAmount(manualBudget.overhead)
-  const manualBudgetTotal = manualMaterialsTotal + manualLaborTotal + manualOverheadTotal0
         for (let offset = 0; ; offset += pageSize) {
           const { data, error: queryError } = await supabase.from('income_qb_uploads')
             .select('detected_min_date,detected_max_date,status')
@@ -1210,6 +1205,11 @@ function BudgetDashboard() {
   const [manualSaving, setManualSaving] = useState(false)
   const [manualSuccess, setManualSuccess] = useState('')
   const [manualBudget, setManualBudget] = useState({ sof: '', project: '', client: '', amount: '', materials: '', labor: '', overhead: '' })
+  const parseManualBudgetAmount = value => value === '' ? 0 : Number(String(value).replace(/[$,\s]/g, ''))
+  const manualMaterialsTotal = parseManualBudgetAmount(manualBudget.materials)
+  const manualLaborTotal = parseManualBudgetAmount(manualBudget.labor)
+  const manualOverheadTotal = parseManualBudgetAmount(manualBudget.overhead)
+  const manualBudgetTotal = manualMaterialsTotal + manualLaborTotal + manualOverheadTotal
   const [exportType, setExportType] = useState('year')
   const [exportYear, setExportYear] = useState(years.includes(String(new Date().getFullYear())) ? String(new Date().getFullYear()) : years.at(-1) || '')
   const [exportMonth, setExportMonth] = useState(months[0] || '')
