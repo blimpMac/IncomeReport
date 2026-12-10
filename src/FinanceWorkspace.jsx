@@ -1523,7 +1523,7 @@ function TransactionDetails() {
     const load = async () => {
       try {
         let query = supabase.from('income_all_transactions')
-          .select('id,company,division,type,transaction_date,name,sof_base,sof_label,memo,account,debit,credit,balance,category')
+          .select('id,company,division,project_group,type,transaction_date,name,sof_base,sof_label,memo,account,debit,credit,balance,category')
           .eq('company', company)
           .order('transaction_date', { ascending: false })
           .order('id', { ascending: false })
@@ -1576,7 +1576,7 @@ function TransactionDetails() {
       const batchSize = 1000
       for (let offset = 0; ; offset += batchSize) {
         let query = supabase.from('income_all_transactions')
-          .select('id,company,division,type,transaction_date,name,sof_base,sof_label,memo,account,debit,credit,balance,category')
+          .select('id,company,division,project_group,type,transaction_date,name,sof_base,sof_label,memo,account,debit,credit,balance,category')
           .eq('company', company)
           .order('transaction_date', { ascending: false })
           .order('id', { ascending: false })
@@ -1592,13 +1592,13 @@ function TransactionDetails() {
         exported.push(...batch)
         if (batch.length < batchSize) break
       }
-      const headers = ['COMPANY','DIVISION','TYPE','DATE','CLIENT','SOF #','MEMO OR DESCRIPTION','ACCOUNT','DEBIT','CREDIT','RUNNING BALANCE','CATEGORY']
+      const headers = ['COMPANY','DIVISION','TYPE','DATE','PROJECT CLIENT','SOF #','MEMO DESC.','ACCOUNT','DEBIT','CREDIT','RUNNING BALANCE','CATEGORY']
       const csvCell = value => {
         const text = value == null ? '' : String(value)
         return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text
       }
       const lines = [headers, ...exported.map(row => [
-        row.company, row.division, row.type, row.transaction_date, row.name,
+        row.company, row.division, row.type, row.transaction_date, row.project_group,
         row.sof_base || row.sof_label, row.memo, row.account, row.debit, row.credit,
         row.balance, row.category,
       ])].map(line => line.map(csvCell).join(','))
@@ -1682,7 +1682,7 @@ function TransactionDetails() {
     {exportSuccess && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{exportSuccess}</div>}
     <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
       <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-slate-900">QuickBooks transaction ledger · {company}</h2><p className="mt-1 text-xs text-slate-500">Actual transaction dates · newest first · 50-row keyset pagination · category retained</p></div><div className="flex items-center gap-2"><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{rows.length} records on this page</span><button type="button" onClick={exportCsv} disabled={exporting || loading} className="rounded-lg bg-[#173b68] px-3 py-2 text-xs font-semibold text-white hover:bg-[#102d50] disabled:cursor-not-allowed disabled:opacity-50">{exporting ? 'Preparing CSV…' : 'Export CSV'}</button></div></div>
-      <div className="overflow-x-auto"><table className="all-transactions-table w-full text-left text-sm"><colgroup><col style={{ width: '6%' }} /><col style={{ width: '10%' }} /><col style={{ width: '9%' }} /><col style={{ width: '14%' }} /><col style={{ width: '7%' }} /><col style={{ width: '21%' }} /><col style={{ width: '12%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /></colgroup><thead className="bg-[#173b68] text-xs uppercase text-white"><tr><th className="px-3 py-3">Details</th>{['TYPE','DATE','CLIENT','SOF #','MEMO OR DESCRIPTION','ACCOUNT','DEBIT','CREDIT','RUNNING BALANCE'].map(x => <th key={x} className="whitespace-normal px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => <React.Fragment key={row.id}><tr className={expandedTransactionId === row.id ? 'bg-emerald-50/60' : ''}><td className="px-3 py-3"><button type="button" aria-expanded={expandedTransactionId === row.id} onClick={() => setExpandedTransactionId(current => current === row.id ? null : row.id)} className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-800">{expandedTransactionId === row.id ? 'Hide' : 'View'}</button></td><td className="px-3 py-3">{row.type || '—'}</td><td className="px-3 py-3">{shortDate(row.transaction_date)}</td><td className="truncate px-3 py-3" title={row.name}>{row.name || '—'}</td><td className="px-3 py-3">{row.sof_base || row.sof_label || '—'}</td><td className="whitespace-normal break-words px-3 py-3"><div className="text-slate-700" title={row.memo}>{row.memo || '—'}</div></td><td className="truncate px-3 py-3" title={row.account}>{row.account || '—'}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.debit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.credit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.balance)}</td></tr>{expandedTransactionId === row.id && <tr className="bg-emerald-50/40"><td colSpan={10} className="px-4 py-4"><div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Company</span><b className="break-words text-sm text-slate-800">{row.company || company}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Division</span><b className="break-words text-sm text-slate-800">{row.division || '—'}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Category</span><b className="break-words text-sm text-slate-800">{row.category || '—'}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Transaction ID</span><b className="break-all text-sm text-slate-800">{row.id}</b></div><div className="sm:col-span-2 lg:col-span-4"><span className="block text-[11px] font-semibold uppercase text-slate-500">Full memo / description</span><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{row.memo || 'No memo recorded.'}</p></div></div></td></tr>}</React.Fragment>)}</tbody></table>{!rows.length && !loading && !error && <div className="p-8 text-center text-sm text-slate-500">No transactions found for these filters. Check whether a QuickBooks upload exists for the selected company.</div>}{loading && <div className="p-5 text-center text-sm text-slate-500">Loading transactions…</div>}</div>
+      <div className="overflow-x-auto"><table className="all-transactions-table w-full text-left text-sm"><colgroup><col style={{ width: '6%' }} /><col style={{ width: '10%' }} /><col style={{ width: '9%' }} /><col style={{ width: '14%' }} /><col style={{ width: '7%' }} /><col style={{ width: '21%' }} /><col style={{ width: '12%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /></colgroup><thead className="bg-[#173b68] text-xs uppercase text-white"><tr><th className="px-3 py-3">Details</th>{['TYPE','DATE','PROJECT CLIENT','SOF #','MEMO DESC.','ACCOUNT','DEBIT','CREDIT','RUNNING BALANCE'].map(x => <th key={x} className="whitespace-normal px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => <React.Fragment key={row.id}><tr className={expandedTransactionId === row.id ? 'bg-emerald-50/60' : ''}><td className="px-3 py-3"><button type="button" aria-expanded={expandedTransactionId === row.id} onClick={() => setExpandedTransactionId(current => current === row.id ? null : row.id)} className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-800">{expandedTransactionId === row.id ? 'Hide' : 'View'}</button></td><td className="px-3 py-3">{row.type || '—'}</td><td className="px-3 py-3">{shortDate(row.transaction_date)}</td><td className="truncate px-3 py-3" title={row.project_group}>{row.project_group || '—'}</td><td className="px-3 py-3">{row.sof_base || row.sof_label || '—'}</td><td className="whitespace-normal break-words px-3 py-3"><div className="text-slate-700" title={row.memo}>{row.memo || '—'}</div></td><td className="truncate px-3 py-3" title={row.account}>{row.account || '—'}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.debit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.credit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.balance)}</td></tr>{expandedTransactionId === row.id && <tr className="bg-emerald-50/40"><td colSpan={10} className="px-4 py-4"><div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Company</span><b className="break-words text-sm text-slate-800">{row.company || company}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Division</span><b className="break-words text-sm text-slate-800">{row.division || '—'}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Category</span><b className="break-words text-sm text-slate-800">{row.category || '—'}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Transaction ID</span><b className="break-all text-sm text-slate-800">{row.id}</b></div><div className="sm:col-span-2 lg:col-span-4"><span className="block text-[11px] font-semibold uppercase text-slate-500">Memo description</span><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{row.memo || 'No memo recorded.'}</p></div></div></td></tr>}</React.Fragment>)}</tbody></table>{!rows.length && !loading && !error && <div className="p-8 text-center text-sm text-slate-500">No transactions found for these filters. Check whether a QuickBooks upload exists for the selected company.</div>}{loading && <div className="p-5 text-center text-sm text-slate-500">Loading transactions…</div>}</div>
       <div className="flex items-center justify-between gap-3 border-t border-slate-100 p-3 text-sm text-slate-500"><span>Page {cursorStack.length + 1} · {rows.length} records shown</span><div className="flex items-center gap-2"><button disabled={!cursorStack.length || loading} onClick={previousPage} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Previous</button><button disabled={!hasMore || loading} onClick={nextPage} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Next 50</button></div></div>
     </div>
   </Shell>
@@ -1720,7 +1720,7 @@ function SofBudgetWorkspace() {
       try {
         const [referenceResult, estimateResult] = await Promise.all([
           supabase.from('income_reference_projects')
-            .select('sof_number,sof_key,sof_base,project_name')
+            .select('sof_number,sof_key,sof_base,project_name,client_name')
             .limit(5000),
           supabase.from('income_sof_cost_estimates')
             .select('sof_base,progress_pct,estimated_materials,estimated_labor,estimated_overhead')
@@ -1766,11 +1766,21 @@ function SofBudgetWorkspace() {
       try {
         const next = []
         for (const m of [...yearMonths].reverse()) {
-          const { data, error: rpcError } = await supabase.rpc('income_financial_monitor_month', {
-            p_month: m + '-01', p_company: company, p_category: 'all',
+          const [financialResult, metadataResult] = await Promise.all([
+            supabase.rpc('income_financial_monitor_month', {
+              p_month: m + '-01', p_company: company, p_category: 'all',
+            }),
+            supabase.rpc('income_sof_metadata_month', {
+              p_month: m + '-01', p_company: company,
+            }),
+          ])
+          if (financialResult.error) throw financialResult.error
+          if (metadataResult.error) throw metadataResult.error
+          next.push({
+            month:m,
+            sof_rows:financialResult.data?.sof_rows || [],
+            metadata_rows:metadataResult.data || [],
           })
-          if (rpcError) throw rpcError
-          next.push({ month:m, sof_rows:data?.sof_rows || [] })
         }
         if (active) setReports(next)
       } catch (e) {
@@ -1785,7 +1795,28 @@ function SofBudgetWorkspace() {
 
   const rows = useMemo(() => {
     const groups = new Map()
+    const metadataBySof = new Map()
+
     for (const report of reports.filter(item => !year || item.month.startsWith(year))) {
+      for (const item of report.metadata_rows || []) {
+        const rawBase = String(item.sof_base || item.sof_key || '').trim()
+        const match = rawBase.match(/\\d+/)
+        const base = match ? String(Number(match[0])) : ''
+        const key = !base || String(item.sof_key || '').toUpperCase() === 'UNASSIGNED' ? 'UNASSIGNED' : base
+        const current = metadataBySof.get(key) || {
+          projectClients:new Set(),
+          memoDescription:'',
+          memoDate:'',
+          memoEntries:0,
+        }
+        if (item.project_client) current.projectClients.add(String(item.project_client).trim())
+        if (item.memo_description && (!current.memoDate || String(item.memo_date || '') >= current.memoDate)) {
+          current.memoDescription = item.memo_description
+          current.memoDate = item.memo_date || ''
+        }
+        current.memoEntries += Number(item.memo_entries || 0)
+        metadataBySof.set(key, current)
+      }
       for (const row of report.sof_rows || []) {
         const rawBase = String(row.sof_base || row.sof_key || '').trim()
         const baseMatch = rawBase.match(/\d+/)
@@ -1793,7 +1824,7 @@ function SofBudgetWorkspace() {
         const unassigned = !base || String(row.sof_key || '').toUpperCase() === 'UNASSIGNED'
         const key = unassigned ? 'UNASSIGNED' : base
         const current = groups.get(key) || {
-          key, base, displayBase:baseMatch?.[0] || base, unassigned, project: '', income:0, materials:0, labor:0, overhead:0,
+          key, base, displayBase:baseMatch?.[0] || base, unassigned, project: '', projectClient:'', memoDescription:'', memoDate:'', memoEntries:0, income:0, materials:0, labor:0, overhead:0,
         }
         current.income += Number(row.revenue || 0)
         current.materials += Number(row.materials || 0)
@@ -1809,17 +1840,29 @@ function SofBudgetWorkspace() {
       if (!match) continue
       const base = String(Number(match[0]))
       const current = groups.get(base) || {
-        key:base, base, displayBase:raw, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
+        key:base, base, displayBase:raw, unassigned:false, project:'', projectClient:'', memoDescription:'', memoDate:'', memoEntries:0, income:0, materials:0, labor:0, overhead:0,
       }
       if (!current.project && ref.project_name) current.project = ref.project_name
+      if (!current.projectClient && ref.client_name) current.projectClient = String(ref.client_name).trim()
       groups.set(base,current)
     }
 
     for (const base of Object.keys(drafts)) {
       if (!/^\d+$/.test(base)) continue
       if (!groups.has(base)) groups.set(base, {
-        key:base, base, displayBase:base, unassigned:false, project:'', income:0, materials:0, labor:0, overhead:0,
+        key:base, base, displayBase:base, unassigned:false, project:'', projectClient:'', memoDescription:'', memoDate:'', memoEntries:0, income:0, materials:0, labor:0, overhead:0,
       })
+    }
+
+    for (const [key, metadata] of metadataBySof) {
+      const current = groups.get(key)
+      if (!current) continue
+      if (!current.projectClient && metadata.projectClients.size) {
+        current.projectClient = [...metadata.projectClients].sort((a,b) => a.localeCompare(b))[0]
+      }
+      current.memoDescription = metadata.memoDescription
+      current.memoDate = metadata.memoDate
+      current.memoEntries = metadata.memoEntries
     }
 
     return [...groups.values()].sort((a,b) => {
@@ -1956,12 +1999,14 @@ function SofBudgetWorkspace() {
               <col className="sof-col-estimate"/><col className="sof-col-estimate"/><col className="sof-col-estimate"/>
               <col className="sof-col-total"/><col className="sof-col-actual"/><col className="sof-col-actual"/>
               <col className="sof-col-actual"/><col className="sof-col-total"/><col className="sof-col-variance"/>
+              <col className="sof-col-client"/><col className="sof-col-memo"/>
             </colgroup>
             <thead><tr>
               <th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th>
               <th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th>
               <th>Total Estimated Cost</th><th>Actual Materials</th><th>Actual Labor</th>
               <th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th>
+              <th>Project Client</th><th>Memo Desc.</th>
             </tr></thead>
             <tbody>{pageRows.map(row => <tr key={row.key}>
               <td className="sof-sheet-sof">{row.unassigned ? 'N/A' : 'SOF ' + (row.displayBase || row.base)}</td>
@@ -1974,11 +2019,13 @@ function SofBudgetWorkspace() {
               <td>{formatAmount(row.materials)}</td><td>{formatAmount(row.labor)}</td><td>{formatAmount(row.overhead)}</td>
               <td className="sof-sheet-total">{formatAmount(row.actualTotal)}</td>
               <td className={'sof-sheet-variance' + (row.variance == null ? '' : row.variance < 0 ? ' is-negative' : row.variance > 0 ? ' is-positive' : '')}>{formatAmount(row.variance)}</td>
+              <td className="sof-sheet-client" title={row.projectClient || 'No project client recorded'}>{row.projectClient || '—'}</td>
+              <td className="sof-sheet-memo" title={row.memoDescription || 'No memo recorded'}>{row.memoDescription || '—'}</td>
             </tr>)}</tbody>
             <tfoot><tr>
               <td colSpan="2">TOTAL</td><td>{formatAmount(totalIncome)}</td>
               <td colSpan="3"></td><td>{formatAmount(totalEstimated)}</td>
-              <td colSpan="3"></td><td>{formatAmount(totalActual)}</td><td>{formatAmount(totalVariance)}</td>
+              <td colSpan="3"></td><td>{formatAmount(totalActual)}</td><td>{formatAmount(totalVariance)}</td><td></td><td></td>
             </tr></tfoot>
           </table>
           {!visibleRows.length && <p className="sof-sheet-empty">No SOF records found for this selection.</p>}

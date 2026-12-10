@@ -255,3 +255,91 @@
     overflow-x: auto !important;
   }
 }
+
+/* SOF tracker client + memo columns: fit all fourteen columns on desktop. */
+@media (min-width: 1000px) {
+  #root .eworks-route-enter .sof-sheet-scroll {
+    overflow-x: hidden !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-number { width: 5%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-progress { width: 6%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-income { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-estimate { width: 6%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-total { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-actual { width: 6%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-variance { width: 7%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-client { width: 9%; }
+  #root .eworks-route-enter table.sof-budget-sheet col.sof-col-memo { width: 16%; }
+
+  #root .eworks-route-enter table.sof-budget-sheet th,
+  #root .eworks-route-enter table.sof-budget-sheet td {
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 4px 3px !important;
+    font-size: clamp(7px, .62vw, 8.5px) !important;
+    line-height: 1.2 !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet thead th {
+    height: 42px !important;
+    padding: 4px 2px !important;
+    font-size: clamp(7px, .58vw, 8px) !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  #root .eworks-route-enter table.sof-budget-sheet th:first-child,
+  #root .eworks-route-enter table.sof-budget-sheet td:first-child {
+    width: 5% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  #root .eworks-route-enter .sof-sheet-input {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 25px !important;
+    padding: 2px !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-progress {
+    min-width: 0 !important;
+    gap: 1px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-progress-input {
+    width: min(34px, calc(100% - 8px)) !important;
+    min-width: 0 !important;
+    padding: 2px !important;
+    font-size: 8px !important;
+  }
+  #root .eworks-route-enter .sof-sheet-client,
+  #root .eworks-route-enter .sof-sheet-memo {
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    vertical-align: top !important;
+    line-height: 1.25 !important;
+  }
+  #root .eworks-route-enter .sof-sheet-client {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden !important;
+  }
+  #root .eworks-route-enter .sof-sheet-memo {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden !important;
+  }
+}
+
+@media (max-width: 999px) {
+  #root .eworks-route-enter .sof-sheet-scroll {
+    overflow-x: auto !important;
+  }
+}
