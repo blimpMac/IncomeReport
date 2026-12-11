@@ -19,13 +19,18 @@ export default function ProfilePage({ user, onUpdated }) {
     setBusy(true)
     setError('')
     setNotice('')
-    const { data, error: updateError } = await supabase.auth.updateUser({
-      data: { ...metadata, full_name: fullName.trim(), department: department.trim() },
-    })
-    setBusy(false)
-    if (updateError) { setError(updateError.message); return }
-    onUpdated?.(data.user)
-    setNotice('Your profile details have been saved.')
+    try {
+      const { data, error: updateError } = await supabase.auth.updateUser({
+        data: { ...metadata, full_name: fullName.trim(), department: department.trim() },
+      })
+      if (updateError) throw updateError
+      onUpdated?.(data.user)
+      setNotice('Your profile details have been saved.')
+    } catch (saveError) {
+      setError(saveError?.message || 'Your profile could not be saved. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return <div className="profile-page">
