@@ -115,10 +115,21 @@ function ResponsiveTableLabels() {
       })
     }
 
-    const observer = new MutationObserver(labelTables)
+    let frame = 0
+    const scheduleLabelTables = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        labelTables()
+      })
+    }
+    const observer = new MutationObserver(scheduleLabelTables)
     observer.observe(root, { childList: true, subtree: true })
     labelTables()
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      if (frame) cancelAnimationFrame(frame)
+    }
   }, [])
   return null
 }
