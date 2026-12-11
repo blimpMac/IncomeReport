@@ -177,6 +177,7 @@ export async function parseMasterWorkbook(file) {
     sourceFileId: `${file.name}:${file.size}:${file.lastModified || 0}`,
     sourceModifiedAt: modifiedAt,
     sheets: book.SheetNames,
+    hasReferenceData: Boolean(referenceSheet),
     ignoredSheets: book.SheetNames.filter(name => !['REFERENCE DATA', 'QB FILE'].includes(name.trim().toUpperCase())),
     references: reference.projects,
     referenceHeaderRow: reference.headerRow,
@@ -184,12 +185,16 @@ export async function parseMasterWorkbook(file) {
   }
 }
 
-export async function syncMasterWorkbook(parsed, onProgress = () => {}) {
+export async function syncMasterWorkbook(parsed, onProgress = () => {}, company = 'Greenlight Power Inc.') {
   if (!supabase) throw new Error('Supabase environment variables are missing.')
   if (!parsed?.qb?.transactions?.length) throw new Error('The QuickBooks preview is incomplete. Choose the file again.')
 
   onProgress(2, 'Uploading QuickBooks transactions')
-  await uploadQuickBooks(parsed.qb, (value) => onProgress(Math.max(2, Math.round(value * 0.82)), 'Uploading QuickBooks transactions'))
+  const uploadId = await uploadQuickBooks(
+    parsed.qb,
+    (value) => onProgress(Math.max(2, Math.round(value * 0.82)), 'Uploading QuickBooks transactions'),
+    company,
+  )
 
   let referenceRows = 0
   if (parsed.references?.length) {
@@ -234,7 +239,9 @@ export async function syncMasterWorkbook(parsed, onProgress = () => {}) {
       p_source_modified_at: parsed.sourceModifiedAt,
       p_confirmation: 'REPLACE_REFERENCE_DATA',
     })
-    if (error) throw error
+    if (error) {
+      throw new Error(`QuickBooks transactions were imported successfully (upload ${uploadId}), but Reference Data could not be updated: ${error.message}. The QuickBooks import is retained; check QB Worksheets before retrying.`)
+    }
     referenceRows = Number(data || rows.length)
   }
   onProgress(100, 'Import complete')
