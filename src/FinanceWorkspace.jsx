@@ -2131,7 +2131,7 @@ function SofBudgetWorkspace() {
         <div className="sof-sheet-controls">
           <label>Company<select value={company} disabled={saving} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
           <label>Year<select value={year} disabled={saving} onChange={e => setYear(e.target.value)}><option value="">All years</option>{years.map(value => <option key={value}>{value}</option>)}</select></label>
-          <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF…" aria-label="Search SOF" />
+          <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF, client, or memo…" aria-label="Search SOF" />
           <button type="button" className="sof-sheet-save" onClick={save} disabled={!isDirty || saving}>{saving ? 'Saving…' : 'Save estimates'}</button>
         </div>
       </div>
