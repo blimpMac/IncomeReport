@@ -1778,7 +1778,9 @@ function SofBudgetWorkspace() {
   const [references, setReferences] = useState([])
   const [saved, setSaved] = useState({})
   const [drafts, setDrafts] = useState({})
-  const [loading, setLoading] = useState(true)
+  const [loadingEstimates, setLoadingEstimates] = useState(true)
+  const [loadingActuals, setLoadingActuals] = useState(true)
+  const loading = loadingEstimates || loadingActuals
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -1794,7 +1796,7 @@ function SofBudgetWorkspace() {
   useEffect(() => {
     let active = true
     const load = async () => {
-      setLoading(true)
+      setLoadingEstimates(true)
       setError('')
       setMessage('')
       try {
@@ -1825,7 +1827,7 @@ function SofBudgetWorkspace() {
       } catch (e) {
         if (active) setError(e?.message || 'Unable to load saved SOF estimates.')
       } finally {
-        if (active) setLoading(false)
+        if (active) setLoadingEstimates(false)
       }
     }
     load()
@@ -1838,10 +1840,10 @@ function SofBudgetWorkspace() {
     const loadActuals = async () => {
       if (!yearMonths.length) {
         setReports([])
-        setLoading(false)
+        setLoadingActuals(false)
         return
       }
-      setLoading(true)
+      setLoadingActuals(true)
       setError('')
       try {
         const next = []
@@ -1866,7 +1868,7 @@ function SofBudgetWorkspace() {
       } catch (e) {
         if (active) setError(e?.message || 'Unable to load QuickBooks actuals.')
       } finally {
-        if (active) setLoading(false)
+        if (active) setLoadingActuals(false)
       }
     }
     loadActuals()
@@ -1909,12 +1911,13 @@ function SofBudgetWorkspace() {
         const unassigned = !base || String(row.sof_key || '').toUpperCase() === 'UNASSIGNED'
         const key = unassigned ? 'UNASSIGNED' : base
         const current = groups.get(key) || {
-          key, base, displayBase:baseMatch?.[0] || base, unassigned, project: '', projectClient:'', memoDescription:'', memoDate:'', memoEntries:0, income:0, materials:0, labor:0, overhead:0,
+          key, base, displayBase:baseMatch?.[0] || base, unassigned, project: '', projectClient:'', memoDescription:'', memoDate:'', memoEntries:0, income:0, materials:0, labor:0, overhead:0, other:0,
         }
         current.income += Number(row.revenue || 0)
         current.materials += Number(row.materials || 0)
         current.labor += Number(row.labor || 0)
         current.overhead += Number(row.overhead || 0)
+        current.other += Number(row.other_cost || 0)
         groups.set(key,current)
       }
     }
@@ -1925,7 +1928,7 @@ function SofBudgetWorkspace() {
       if (!match) continue
       const base = String(Number(match[0]))
       const current = groups.get(base) || {
-        key:base, base, displayBase:raw, unassigned:false, project:'', projectClient:'', memoDescription:'', memoDate:'', memoEntries:0, income:0, materials:0, labor:0, overhead:0,
+        key:base, base, displayBase:raw, unassigned:false, project:'', projectClient:'', memoDescription:'', memoDate:'', memoEntries:0, income:0, materials:0, labor:0, overhead:0, other:0,
       }
       if (!current.project && ref.project_name) current.project = ref.project_name
       if (!current.projectClient && ref.client_name) current.projectClient = String(ref.client_name).trim()
@@ -1935,7 +1938,7 @@ function SofBudgetWorkspace() {
     for (const base of Object.keys(drafts)) {
       if (!/^\d+$/.test(base)) continue
       if (!groups.has(base)) groups.set(base, {
-        key:base, base, displayBase:base, unassigned:false, project:'', projectClient:'', memoDescription:'', memoDate:'', memoEntries:0, income:0, materials:0, labor:0, overhead:0,
+        key:base, base, displayBase:base, unassigned:false, project:'', projectClient:'', memoDescription:'', memoDate:'', memoEntries:0, income:0, materials:0, labor:0, overhead:0, other:0,
       })
     }
 
@@ -1943,9 +1946,11 @@ function SofBudgetWorkspace() {
       const current = groups.get(key)
       if (!current) continue
       if (metadata.projectClients.size) {
+        const classifiedClients = [...metadata.projectClients].filter(value => value && value.toLowerCase() !== 'unclassified')
+        const clientLabels = classifiedClients.length ? classifiedClients : [...metadata.projectClients]
         current.projectClient = [...new Set([
           ...(current.projectClient ? [current.projectClient] : []),
-          ...metadata.projectClients,
+          ...clientLabels,
         ])].sort((a,b) => a.localeCompare(b)).join(' / ')
       }
       current.memoDescription = [...(metadata.memoDescriptions || [])]
@@ -1966,7 +1971,7 @@ function SofBudgetWorkspace() {
       const estimatedLabor = row.unassigned ? null : Number(estimate.labor || 0)
       const estimatedOverhead = row.unassigned ? null : Number(estimate.overhead || 0)
       const estimatedTotal = row.unassigned ? null : estimatedMaterials + estimatedLabor + estimatedOverhead
-      const actualTotal = row.materials + row.labor + row.overhead
+      const actualTotal = row.materials + row.labor + row.overhead + row.other
       return {
         ...row,
         progress: row.unassigned ? null : estimate.progress,
@@ -1981,7 +1986,7 @@ function SofBudgetWorkspace() {
 
   const visibleRows = rows.filter(row => {
     const query = search.trim().toLowerCase()
-    return !query || (row.unassigned ? 'n/a unassigned' : 'sof ' + row.base).includes(query) || String(row.project || '').toLowerCase().includes(query)
+    return !query || (row.unassigned ? 'n/a unassigned' : 'sof ' + row.base).includes(query) || String(row.project || '').toLowerCase().includes(query) || String(row.projectClient || '').toLowerCase().includes(query) || String(row.memoDescription || '').toLowerCase().includes(query)
   })
 
   const pageCount = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE))
@@ -1990,7 +1995,9 @@ function SofBudgetWorkspace() {
   const lastRow = Math.min((page + 1) * PAGE_SIZE, visibleRows.length)
 
   const setField = (row, field, value) => {
-    if (row.unassigned) return
+    if (row.unassigned || saving) return
+    setError('')
+    setMessage('')
     setDrafts(current => ({ ...current, [row.key]: { ...(current[row.key] || {}), [field]: value } }))
   }
 
@@ -2007,23 +2014,47 @@ function SofBudgetWorkspace() {
       const previous = saved[key] || defaultDraft
       return ['progress','materials','labor','overhead'].some(field => String(current[field] ?? '') !== String(previous[field] ?? ''))
     })
-    if (!changed.length) return
-    setSaving(true); setError(''); setMessage('')
-    const payload = changed.map(base => {
-      const row = drafts[base] || defaultDraft
-      return {
-        company,
-        sof_base:base,
-        progress_pct:Math.min(100,Math.max(0,Number(row.progress || 0))),
-        estimated_materials:Math.max(0,Number(row.materials || 0)),
-        estimated_labor:Math.max(0,Number(row.labor || 0)),
-        estimated_overhead:Math.max(0,Number(row.overhead || 0)),
+    if (!changed.length || saving) return
+
+    let payload
+    try {
+      payload = changed.map(base => {
+        const row = drafts[base] || defaultDraft
+        const progress = Number(row.progress || 0)
+        const materials = Number(row.materials || 0)
+        const labor = Number(row.labor || 0)
+        const overhead = Number(row.overhead || 0)
+        if (![progress, materials, labor, overhead].every(Number.isFinite)) {
+          throw new Error(`Enter valid numeric estimates for SOF ${base}.`)
+        }
+        if ([materials, labor, overhead].some(value => value < 0)) {
+          throw new Error(`Estimated costs cannot be negative for SOF ${base}.`)
+        }
+        return {
+          company,
+          sof_base:base,
+          progress_pct:Math.min(100,Math.max(0,progress)),
+          estimated_materials:materials,
+          estimated_labor:labor,
+          estimated_overhead:overhead,
+        }
+      })
+    } catch (validationError) {
+      setError(validationError?.message || 'Check the estimate values before saving.')
+      return
+    }
+
+    setSaving(true)
+    setError('')
+    setMessage('')
+    try {
+      const { data, error: saveError } = await supabase.from('income_sof_cost_estimates')
+        .upsert(payload, { onConflict:'company,sof_base' })
+        .select('sof_base')
+      if (saveError) throw saveError
+      if ((data || []).length !== payload.length) {
+        throw new Error(`Only ${(data || []).length} of ${payload.length} SOF estimates were confirmed as saved. Refresh and verify before continuing.`)
       }
-    })
-    const { error: saveError } = await supabase.from('income_sof_cost_estimates')
-      .upsert(payload, { onConflict:'company,sof_base' })
-    if (saveError) setError(saveError.message)
-    else {
       const next = { ...saved }
       for (const row of payload) next[row.sof_base] = {
         progress:String(row.progress_pct), materials:String(row.estimated_materials),
@@ -2031,17 +2062,21 @@ function SofBudgetWorkspace() {
       }
       setSaved(next)
       setDrafts(current => ({ ...current, ...next }))
-      setMessage(changed.length + ' SOF estimate(s) saved.')
+      setMessage(changed.length + ' SOF estimate(s) saved successfully.')
+    } catch (saveError) {
+      setError(saveError?.message || 'Unable to save SOF estimates. Your unsaved entries have been kept on screen.')
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
-  const formatAmount = value => value == null ? 'N/A' : Number(value).toLocaleString('en-PH', { minimumFractionDigits:2, maximumFractionDigits:2 })
+  const formatAmount = value => value == null || !Number.isFinite(Number(value)) ? 'N/A' : Number(value).toLocaleString('en-PH', { minimumFractionDigits:2, maximumFractionDigits:2 })
   const moneyInput = (row, field, label) => <input
     aria-label={label}
     type="number" min="0" step="0.01"
     value={drafts[row.key]?.[field] ?? ''}
     onChange={e => setField(row,field,e.target.value)}
+    disabled={saving}
     className="sof-sheet-input"
   />
   const progressInput = row => row.unassigned
@@ -2049,6 +2084,7 @@ function SofBudgetWorkspace() {
     : <div className="sof-sheet-progress"><input aria-label={'Project progress for SOF '+row.base}
         type="number" min="0" max="100" step="1"
         value={drafts[row.key]?.progress ?? ''}
+        disabled={saving}
         onChange={e => setField(row,'progress',e.target.value)}
         className="sof-sheet-progress-input" /><span>%</span></div>
 
@@ -2065,8 +2101,8 @@ function SofBudgetWorkspace() {
           <p>Estimated costs and progress compared with QuickBooks income and actual expenses.</p>
         </div>
         <div className="sof-sheet-controls">
-          <label>Company<select value={company} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
-          <label>Year<select value={year} onChange={e => setYear(e.target.value)}><option value="">All years</option>{years.map(value => <option key={value}>{value}</option>)}</select></label>
+          <label>Company<select value={company} disabled={saving} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
+          <label>Year<select value={year} disabled={saving} onChange={e => setYear(e.target.value)}><option value="">All years</option>{years.map(value => <option key={value}>{value}</option>)}</select></label>
           <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF…" aria-label="Search SOF" />
           <button type="button" className="sof-sheet-save" onClick={save} disabled={!isDirty || saving}>{saving ? 'Saving…' : 'Save estimates'}</button>
         </div>
@@ -2096,8 +2132,8 @@ function SofBudgetWorkspace() {
               <th>SOF #</th><th>Project Progress (%)</th><th>INCOME</th>
               <th>Est. Materials</th><th>Est. Labor</th><th>Est. Overhead</th>
               <th>Total Estimated Cost</th><th>Actual Materials</th><th>Actual Labor</th>
-              <th>Actual Overhead</th><th>Total Actual Cost</th><th>Cost Variance</th>
-              <th>Project Client</th><th>Memo Desc.</th>
+              <th>Actual Overhead</th><th>Actual Other</th><th>Total Actual Cost</th><th>Cost Variance</th>
+              <th>Project Client / Vendor</th><th>Memo Desc.</th>
             </tr></thead>
             <tbody>{pageRows.map(row => <tr key={row.key}>
               <td className="sof-sheet-sof">{row.unassigned ? 'N/A' : 'SOF ' + (row.displayBase || row.base)}</td>
@@ -2107,16 +2143,16 @@ function SofBudgetWorkspace() {
               <td>{row.unassigned ? <span className="sof-sheet-na">N/A</span> : moneyInput(row,'labor','Estimated labor for SOF '+row.base)}</td>
               <td>{row.unassigned ? <span className="sof-sheet-na">N/A</span> : moneyInput(row,'overhead','Estimated overhead for SOF '+row.base)}</td>
               <td className="sof-sheet-total">{formatAmount(row.estimatedTotal)}</td>
-              <td>{formatAmount(row.materials)}</td><td>{formatAmount(row.labor)}</td><td>{formatAmount(row.overhead)}</td>
+              <td>{formatAmount(row.materials)}</td><td>{formatAmount(row.labor)}</td><td>{formatAmount(row.overhead)}</td><td>{formatAmount(row.other)}</td>
               <td className="sof-sheet-total">{formatAmount(row.actualTotal)}</td>
               <td className={'sof-sheet-variance' + (row.variance == null ? '' : row.variance < 0 ? ' is-negative' : row.variance > 0 ? ' is-positive' : '')}>{formatAmount(row.variance)}</td>
-              <td className="sof-sheet-client"><span className="sof-sheet-client-copy" title={row.projectClient || 'No project client recorded'}>{row.projectClient || '—'}</span></td>
+              <td className="sof-sheet-client"><span className="sof-sheet-client-copy" title={row.projectClient || 'No project client or vendor recorded'}>{row.projectClient || '—'}</span></td>
               <td className="sof-sheet-memo"><span className="sof-sheet-memo-copy" title={row.memoDescription || 'No memo recorded'}>{row.memoDescription || '—'}</span></td>
             </tr>)}</tbody>
             <tfoot><tr>
               <td colSpan="2">TOTAL</td><td>{formatAmount(totalIncome)}</td>
               <td colSpan="3"></td><td>{formatAmount(totalEstimated)}</td>
-              <td colSpan="3"></td><td>{formatAmount(totalActual)}</td><td>{formatAmount(totalVariance)}</td><td></td><td></td>
+              <td colSpan="4"></td><td>{formatAmount(totalActual)}</td><td>{formatAmount(totalVariance)}</td><td></td><td></td>
             </tr></tfoot>
           </table>
           {!visibleRows.length && <p className="sof-sheet-empty">No SOF records found for this selection.</p>}
