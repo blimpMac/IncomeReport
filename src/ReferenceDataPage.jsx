@@ -206,7 +206,7 @@ export default function ReferenceDataPage() {
     let active = true
     supabase.from('income_reference_projects')
       .select('id,source_row,sof_number,sof_key,sof_base,project_name,client_name,project_owner,project_status,remarks,contract_value,final_contract_value,total_cost_budget,materials_budget,labor_budget,overhead_budget')
-      .limit(2000)
+      .limit(5000)
       .then(({ data, error: queryError }) => {
         if (!active) return
         if (queryError) setError(queryError.message)
@@ -214,6 +214,9 @@ export default function ReferenceDataPage() {
           setReferences(data || [])
           setError('')
         }
+      })
+      .catch(loadError => {
+        if (active) setError(loadError?.message || 'Unable to load Reference Data.')
       })
     return () => { active = false }
   }, [])
