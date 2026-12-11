@@ -617,12 +617,12 @@ function SofCostMonitoring() {
     const values = new Set()
     for (const row of summaries) {
       const raw = row.sof_base ?? row.sof_key ?? row.sof_label ?? ''
-      const match = String(raw).match(/\\d+/)
+      const match = String(raw).match(/\d+/)
       if (match) values.add(String(Number(match[0])))
     }
     for (const row of references) {
       const raw = row.sof_base ?? row.sof_key ?? row.sof_number ?? ''
-      const match = String(raw).match(/\\d+/)
+      const match = String(raw).match(/\d+/)
       if (match) values.add(String(Number(match[0])))
     }
     return [...values].sort((a,b) => Number(a)-Number(b))
@@ -631,7 +631,7 @@ function SofCostMonitoring() {
   const rows = useMemo(() => bases.map(base => {
     const summaryRows = summaries.filter(row => {
       const raw = row.sof_base ?? row.sof_key ?? row.sof_label ?? ''
-      const match = String(raw).match(/\\d+/)
+      const match = String(raw).match(/\d+/)
       return match && String(Number(match[0])) === base
     })
     const actual = summaryRows.reduce((acc, row) => ({
@@ -644,7 +644,7 @@ function SofCostMonitoring() {
     }), { income:0, materials:0, labor:0, overhead:0, other:0, total:0 })
     const ref = references.find(row => {
       const raw = row.sof_base ?? row.sof_key ?? row.sof_number ?? ''
-      const match = String(raw).match(/\\d+/)
+      const match = String(raw).match(/\d+/)
       return match && String(Number(match[0])) === base
     })
     const draft = drafts[base] || { progress_pct:0, estimated_materials:0, estimated_labor:0, estimated_overhead:0 }
