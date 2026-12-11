@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import * as XLSX from 'xlsx'
 import { supabase, money, pct, shortDate } from './lib.js'
 
 const clean = (v) => String(v ?? '').replace(/\s+/g, ' ').trim()
@@ -26,7 +25,8 @@ const sourceDate = (value) => {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })
 }
 
-function exportSofXlsx(row) {
+async function exportSofXlsx(row) {
+  const XLSX = await import('xlsx')
   const contract = num(row.contract_value)
   const budgetCost = num(row.total_cost_budget)
   const budgetGp = contract - budgetCost
@@ -239,7 +239,7 @@ function SofReportBody() {
     setSummaries([])
     Promise.all([
       supabase.rpc('income_sof_summary_by_company', { p_company: company }),
-      supabase.from('income_reference_projects').select('*').limit(1000),
+      supabase.from('income_reference_projects').select('*').limit(5000),
     ]).then(([a, b]) => {
       if (!active) return
       if (a.error || b.error) setError(a.error?.message || b.error?.message)
@@ -259,9 +259,20 @@ function SofReportBody() {
   const row = rows.find(x => String(x.base) === String(selected)) || null
 
   useEffect(() => {
-    const onExport = () => { if (row) exportSofXlsx(row) }
+    let active = true
+    const onExport = async () => {
+      if (!row) return
+      try {
+        await exportSofXlsx(row)
+      } catch (exportError) {
+        if (active) setError(exportError?.message || 'Unable to export the SOF report.')
+      }
+    }
     window.addEventListener('sof-export-xlsx', onExport)
-    return () => window.removeEventListener('sof-export-xlsx', onExport)
+    return () => {
+      active = false
+      window.removeEventListener('sof-export-xlsx', onExport)
+    }
   }, [row])
 
   if (error) return <div className="space-y-3"><div className="flex justify-end"><label className="block min-w-[220px] max-w-full">
