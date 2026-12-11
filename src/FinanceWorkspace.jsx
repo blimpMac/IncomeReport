@@ -1947,11 +1947,15 @@ function SofBudgetWorkspace() {
       if (!current) continue
       if (metadata.projectClients.size) {
         const classifiedClients = [...metadata.projectClients].filter(value => value && value.toLowerCase() !== 'unclassified')
-        const clientLabels = classifiedClients.length ? classifiedClients : [...metadata.projectClients]
-        current.projectClient = [...new Set([
-          ...(current.projectClient ? [current.projectClient] : []),
-          ...clientLabels,
-        ])].sort((a,b) => a.localeCompare(b)).join(' / ')
+        const clientLabels = classifiedClients.length
+          ? classifiedClients
+          : current.projectClient ? [] : [...metadata.projectClients]
+        if (clientLabels.length) {
+          current.projectClient = [...new Set([
+            ...(current.projectClient ? [current.projectClient] : []),
+            ...clientLabels,
+          ])].sort((a,b) => a.localeCompare(b)).join(' / ')
+        }
       }
       current.memoDescription = [...(metadata.memoDescriptions || [])]
         .filter(Boolean)
@@ -2125,7 +2129,7 @@ function SofBudgetWorkspace() {
               <col className="sof-col-number"/><col className="sof-col-progress"/><col className="sof-col-income"/>
               <col className="sof-col-estimate"/><col className="sof-col-estimate"/><col className="sof-col-estimate"/>
               <col className="sof-col-total"/><col className="sof-col-actual"/><col className="sof-col-actual"/>
-              <col className="sof-col-actual"/><col className="sof-col-total"/><col className="sof-col-variance"/>
+              <col className="sof-col-actual"/><col className="sof-col-actual"/><col className="sof-col-total"/><col className="sof-col-variance"/>
               <col className="sof-col-client"/><col className="sof-col-memo"/>
             </colgroup>
             <thead><tr>
