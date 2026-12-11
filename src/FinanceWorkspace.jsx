@@ -641,9 +641,9 @@ function MainDashboard() {
       try {
         const rows = []
         const batches = []
-        for (let i = 0; i < Math.max(bases.length, keys.length); i += 50) {
-          const baseBatch = bases.slice(i, i + 50)
-          const keyBatch = keys.slice(i, i + 50)
+        for (let i = 0; i < Math.max(bases.length, keys.length); i += 200) {
+          const baseBatch = bases.slice(i, i + 200)
+          const keyBatch = keys.slice(i, i + 200)
           const clauses = []
           if (baseBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,actual_pct,materials_budget,labor_budget,overhead_budget,project_status').in('sof_base', baseBatch))
           if (keyBatch.length) clauses.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,actual_pct,materials_budget,labor_budget,overhead_budget,project_status').in('sof_key', keyBatch))
@@ -1049,9 +1049,9 @@ function ProjectAnalysis() {
         const bases = [...new Set(summaryRows.map(row => String(row.sof_base || '').trim()).filter(Boolean))]
         const keys = [...new Set(summaryRows.map(row => String(row.sof_key || '').trim()).filter(Boolean))]
         const referenceRequests = []
-        for (let offset = 0; offset < Math.max(bases.length, keys.length); offset += 50) {
-          const baseBatch = bases.slice(offset, offset + 50)
-          const keyBatch = keys.slice(offset, offset + 50)
+        for (let offset = 0; offset < Math.max(bases.length, keys.length); offset += 200) {
+          const baseBatch = bases.slice(offset, offset + 200)
+          const keyBatch = keys.slice(offset, offset + 200)
           if (baseBatch.length) referenceRequests.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,construction_classification,contract_value,final_contract_value,total_cost_budget').in('sof_base', baseBatch))
           if (keyBatch.length) referenceRequests.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,construction_classification,contract_value,final_contract_value,total_cost_budget').in('sof_key', keyBatch))
         }
@@ -1257,11 +1257,13 @@ function BudgetDashboard() {
     return () => { active = false }
   }, [company])
 
-  const loadRows = async (reset = false) => {
-    if (!projects.length) { setRows([]); setHasMore(false); return }
+  const loadRows = async (reset = false, isCurrent = () => true) => {
+    if (!projects.length) {
+      if (isCurrent()) { setRows([]); setHasMore(false); setLoadingMore(false) }
+      return
+    }
     const pageOffset = reset ? 0 : offset
-    if (reset) setLoadingMore(true); else setLoadingMore(true)
-    setError('')
+    if (isCurrent()) { setLoadingMore(true); setError('') }
     try {
       const exactKeys = projects.map(project => String(project.project_key)).filter(Boolean)
       const baseKeys = projects.map(project => String(project.matched_sof_base || '')).filter(Boolean)
@@ -1277,25 +1279,34 @@ function BudgetDashboard() {
         .range(pageOffset,pageOffset+pageSize)
       const {data,error:queryError}=await query
       if(queryError) throw queryError
+      if (!isCurrent()) return
       const result=data||[]
       setHasMore(result.length>pageSize)
       setRows(current=>reset?result.slice(0,pageSize):[...current,...result.slice(0,pageSize)])
       setOffset(pageOffset+Math.min(result.length,pageSize))
-    } catch(e) { setError(e?.message||'Unable to load budget transactions.') }
-    finally { setLoadingMore(false) }
+    } catch(e) {
+      if (isCurrent()) setError(e?.message||'Unable to load budget transactions.')
+    } finally {
+      if (isCurrent()) setLoadingMore(false)
+    }
   }
 
   useEffect(() => {
+    let active = true
     setRows([])
     setOffset(0)
     setHasMore(false)
-    if (!projects.length) return
+    if (!projects.length) {
+      setLoadingMore(false)
+      return () => { active = false }
+    }
     if (!selectedRange.from || !selectedRange.to || selectedRange.from > selectedRange.to) {
       setError('Select a valid transaction coverage period.')
       setLoadingMore(false)
-      return
+      return () => { active = false }
     }
-    loadRows(true)
+    loadRows(true, () => active)
+    return () => { active = false }
   }, [projects, company, selectedRange.from, selectedRange.to])
 
   const coverage = () => selectedRange
