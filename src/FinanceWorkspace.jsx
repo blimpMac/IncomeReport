@@ -1198,6 +1198,7 @@ function BudgetDashboard() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
+  const rowsRequestRef = useRef(0)
   const [exporting, setExporting] = useState(false)
   const [exportingRegister, setExportingRegister] = useState(false)
   const [exportSuccess, setExportSuccess] = useState('')
@@ -1258,12 +1259,14 @@ function BudgetDashboard() {
   }, [company])
 
   const loadRows = async (reset = false, isCurrent = () => true) => {
+    const requestId = ++rowsRequestRef.current
+    const isRequestCurrent = () => isCurrent() && rowsRequestRef.current === requestId
     if (!projects.length) {
-      if (isCurrent()) { setRows([]); setHasMore(false); setLoadingMore(false) }
+      if (isRequestCurrent()) { setRows([]); setHasMore(false); setLoadingMore(false) }
       return
     }
     const pageOffset = reset ? 0 : offset
-    if (isCurrent()) { setLoadingMore(true); setError('') }
+    if (isRequestCurrent()) { setLoadingMore(true); setError('') }
     try {
       const exactKeys = projects.map(project => String(project.project_key)).filter(Boolean)
       const baseKeys = projects.map(project => String(project.matched_sof_base || '')).filter(Boolean)
@@ -1279,15 +1282,15 @@ function BudgetDashboard() {
         .range(pageOffset,pageOffset+pageSize)
       const {data,error:queryError}=await query
       if(queryError) throw queryError
-      if (!isCurrent()) return
+      if (!isRequestCurrent()) return
       const result=data||[]
       setHasMore(result.length>pageSize)
       setRows(current=>reset?result.slice(0,pageSize):[...current,...result.slice(0,pageSize)])
       setOffset(pageOffset+Math.min(result.length,pageSize))
     } catch(e) {
-      if (isCurrent()) setError(e?.message||'Unable to load budget transactions.')
+      if (isRequestCurrent()) setError(e?.message||'Unable to load budget transactions.')
     } finally {
-      if (isCurrent()) setLoadingMore(false)
+      if (isRequestCurrent()) setLoadingMore(false)
     }
   }
 
@@ -1306,7 +1309,10 @@ function BudgetDashboard() {
       return () => { active = false }
     }
     loadRows(true, () => active)
-    return () => { active = false }
+    return () => {
+      active = false
+      rowsRequestRef.current += 1
+    }
   }, [projects, company, selectedRange.from, selectedRange.to])
 
   const coverage = () => selectedRange
