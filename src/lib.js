@@ -257,17 +257,19 @@ export async function uploadQuickBooks(parsed, onProgress = () => {}, company = 
       onProgress(Math.min(99, Math.round(((i + chunk.length) / parsed.transactions.length) * 100)))
     }
   } catch (error) {
+    const originalMessage = error?.message || 'Upload failed'
+    let statusMessage = ''
     try {
       const failed = await supabase.rpc('income_finalize_qb_upload', {
         p_upload_id: uploadId,
         p_transaction_count: 0,
-        p_error_message: error.message || 'Upload failed',
+        p_error_message: originalMessage,
       })
-      if (failed.error) error.message = `${error.message || 'Upload failed'} (The upload could not be marked as failed: ${failed.error.message})`
+      if (failed.error) statusMessage = ` The upload could not be marked as failed: ${failed.error.message}.`
     } catch (finalizeError) {
-      error.message = `${error.message || 'Upload failed'} (The upload status could not be finalized: ${finalizeError?.message || 'unknown error'})`
+      statusMessage = ` The upload status could not be finalized: ${finalizeError?.message || 'unknown error'}.`
     }
-    throw error
+    throw new Error(originalMessage + statusMessage)
   }
 
   const done = await supabase.rpc('income_finalize_qb_upload', {
