@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import React, { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import AppNavigation from './AppNavigation.jsx'
 import AuthGate from './AuthGate.jsx'
@@ -167,10 +167,39 @@ function AuthenticatedWorkspace({ user, signOut, role }) {
   return <WorkspaceRouter user={profileUser} signOut={signOut} updateUser={setProfileUser} role={role} />
 }
 
+class WorkspaceErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false }
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error, info) {
+    console.error('E-WORKS workspace rendering error:', error, info)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <main className="app-page-main" role="alert" aria-live="assertive">
+        <section className="mx-auto mt-10 max-w-xl rounded-2xl border border-rose-200 bg-white p-6 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-wider text-rose-700">Workspace temporarily unavailable</p>
+          <h1 className="mt-2 text-xl font-semibold text-slate-900">We couldn't display this page.</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-600">Your saved records have not been changed by this display error. Reload E-WORKS to try again. If the problem continues, contact your system administrator.</p>
+          <button type="button" onClick={() => window.location.reload()} className="mt-5 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Reload workspace</button>
+        </section>
+      </main>
+    }
+    return this.props.children
+  }
+}
+
 function RootRouter() {
   return <AuthGate>
     {({ user, signOut, role }) => <AuthenticatedWorkspace key={user.id} user={user} signOut={signOut} role={role} />}
   </AuthGate>
 }
 
-createRoot(document.getElementById('root')).render(<React.StrictMode><RootRouter /></React.StrictMode>)
+createRoot(document.getElementById('root')).render(<React.StrictMode><WorkspaceErrorBoundary><RootRouter /></WorkspaceErrorBoundary></React.StrictMode>)
