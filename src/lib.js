@@ -11,13 +11,26 @@ export const supabase = supabaseUrl && supabaseKey
     })
   : null
 
-export const money = (value) => new Intl.NumberFormat('en-PH', {
-  style: 'currency', currency: 'PHP', maximumFractionDigits: 2,
-}).format(Number(value || 0))
+const moneyFormatter = new Intl.NumberFormat('en-PH', {
+  style: 'currency', currency: 'PHP', minimumFractionDigits: 2, maximumFractionDigits: 2,
+})
+const numberFormatter = new Intl.NumberFormat('en-PH')
 
-export const number = (value) => new Intl.NumberFormat('en-PH').format(Number(value || 0))
+export const money = (value) => {
+  const amount = Number(value ?? 0)
+  return moneyFormatter.format(Number.isFinite(amount) ? amount : 0)
+}
 
-export const pct = (value) => value == null || Number.isNaN(Number(value)) ? '—' : `${Number(value).toFixed(2)}%`
+export const number = (value) => {
+  const amount = Number(value ?? 0)
+  return numberFormatter.format(Number.isFinite(amount) ? amount : 0)
+}
+
+export const pct = (value) => {
+  if (value == null) return '—'
+  const amount = Number(value)
+  return Number.isFinite(amount) ? `${amount.toFixed(2)}%` : '—'
+}
 
 export const shortDate = (value) => {
   if (!value) return '—'
@@ -214,6 +227,11 @@ export async function parseQuickBooksFile(file) {
 
 export async function uploadQuickBooks(parsed, onProgress = () => {}, company = 'Greenlight Power Inc.') {
   if (!supabase) throw new Error('Supabase environment variables are missing.')
+  if (!parsed?.transactions?.length) throw new Error('The QuickBooks file has no valid transactions to upload.')
+  if (!parsed.fileName || !parsed.extension || !parsed.sheetName || !parsed.reportDate || !parsed.minDate || !parsed.maxDate) {
+    throw new Error('The QuickBooks upload preview is incomplete. Choose the file again before importing.')
+  }
+
   const begin = await supabase.rpc('income_begin_qb_upload', {
     p_file_name: parsed.fileName,
     p_file_type: parsed.extension,
@@ -225,6 +243,8 @@ export async function uploadQuickBooks(parsed, onProgress = () => {}, company = 
   })
   if (begin.error) throw begin.error
   const uploadId = begin.data
+  if (!uploadId) throw new Error('Supabase did not return an upload ID. No transactions were imported.')
+
   const chunkSize = 500
   try {
     for (let i = 0; i < parsed.transactions.length; i += chunkSize) {
@@ -234,23 +254,32 @@ export async function uploadQuickBooks(parsed, onProgress = () => {}, company = 
         p_rows: chunk,
       })
       if (error) throw error
-      onProgress(Math.min(100, Math.round(((i + chunk.length) / parsed.transactions.length) * 100)))
+      onProgress(Math.min(99, Math.round(((i + chunk.length) / parsed.transactions.length) * 100)))
     }
-    const done = await supabase.rpc('income_finalize_qb_upload', {
-      p_upload_id: uploadId,
-      p_transaction_count: parsed.transactions.length,
-      p_error_message: null,
-    })
-    if (done.error) throw done.error
-    return uploadId
   } catch (error) {
-    await supabase.rpc('income_finalize_qb_upload', {
-      p_upload_id: uploadId,
-      p_transaction_count: 0,
-      p_error_message: error.message || 'Upload failed',
-    })
+    try {
+      const failed = await supabase.rpc('income_finalize_qb_upload', {
+        p_upload_id: uploadId,
+        p_transaction_count: 0,
+        p_error_message: error.message || 'Upload failed',
+      })
+      if (failed.error) error.message = `${error.message || 'Upload failed'} (The upload could not be marked as failed: ${failed.error.message})`
+    } catch (finalizeError) {
+      error.message = `${error.message || 'Upload failed'} (The upload status could not be finalized: ${finalizeError?.message || 'unknown error'})`
+    }
     throw error
   }
+
+  const done = await supabase.rpc('income_finalize_qb_upload', {
+    p_upload_id: uploadId,
+    p_transaction_count: parsed.transactions.length,
+    p_error_message: null,
+  })
+  if (done.error) {
+    throw new Error(`QuickBooks rows were sent, but Supabase could not confirm that the upload was finalized: ${done.error.message}. Check QB Worksheets before retrying to avoid a duplicate import.`)
+  }
+  onProgress(100)
+  return uploadId
 }
 
 export function buildRemarks(report) {
