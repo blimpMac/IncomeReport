@@ -1880,7 +1880,7 @@ function SofBudgetWorkspace() {
     for (const report of reports.filter(item => !year || item.month.startsWith(year))) {
       for (const item of report.metadata_rows || []) {
         const rawBase = String(item.sof_base || item.sof_key || '').trim()
-        const match = rawBase.match(/\\d+/)
+        const match = rawBase.match(/\d+/)
         const base = match ? String(Number(match[0])) : ''
         const key = !base || String(item.sof_key || '').toUpperCase() === 'UNASSIGNED' ? 'UNASSIGNED' : base
         const current = metadataBySof.get(key) || {
