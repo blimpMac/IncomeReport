@@ -1885,14 +1885,19 @@ function SofBudgetWorkspace() {
         const key = !base || String(item.sof_key || '').toUpperCase() === 'UNASSIGNED' ? 'UNASSIGNED' : base
         const current = metadataBySof.get(key) || {
           projectClients:new Set(),
-          memoDescription:'',
+          memoDescriptions:new Set(),
           memoDate:'',
           memoEntries:0,
         }
         if (item.project_client) current.projectClients.add(String(item.project_client).trim())
-        if (item.memo_description && (!current.memoDate || String(item.memo_date || '') >= current.memoDate)) {
-          current.memoDescription = item.memo_description
-          current.memoDate = item.memo_date || ''
+        if (item.memo_description) {
+          const memoDate = String(item.memo_date || '')
+          if (!current.memoDate || memoDate > current.memoDate) {
+            current.memoDescriptions = new Set([String(item.memo_description).trim()])
+            current.memoDate = memoDate
+          } else if (memoDate === current.memoDate) {
+            current.memoDescriptions.add(String(item.memo_description).trim())
+          }
         }
         current.memoEntries += Number(item.memo_entries || 0)
         metadataBySof.set(key, current)
@@ -1937,10 +1942,16 @@ function SofBudgetWorkspace() {
     for (const [key, metadata] of metadataBySof) {
       const current = groups.get(key)
       if (!current) continue
-      if (!current.projectClient && metadata.projectClients.size) {
-        current.projectClient = [...metadata.projectClients].sort((a,b) => a.localeCompare(b))[0]
+      if (metadata.projectClients.size) {
+        current.projectClient = [...new Set([
+          ...(current.projectClient ? [current.projectClient] : []),
+          ...metadata.projectClients,
+        ])].sort((a,b) => a.localeCompare(b)).join(' / ')
       }
-      current.memoDescription = metadata.memoDescription
+      current.memoDescription = [...(metadata.memoDescriptions || [])]
+        .filter(Boolean)
+        .sort((a,b) => a.localeCompare(b))
+        .join(' / ')
       current.memoDate = metadata.memoDate
       current.memoEntries = metadata.memoEntries
     }
