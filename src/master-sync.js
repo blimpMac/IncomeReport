@@ -232,17 +232,22 @@ export async function syncMasterWorkbook(parsed, onProgress = () => {}, company 
     }
     if (rows.length > 5000) throw new Error('The reference workbook and saved manual budgets exceed the 5,000 project upload limit.')
     onProgress(88, 'Replacing Reference Data')
-    const { data, error } = await supabase.rpc('income_replace_reference_projects', {
-      p_rows: rows,
-      p_file_name: parsed.fileName,
-      p_source_file_id: parsed.sourceFileId,
-      p_source_modified_at: parsed.sourceModifiedAt,
-      p_confirmation: 'REPLACE_REFERENCE_DATA',
-    })
-    if (error) {
-      throw new Error(`QuickBooks transactions were imported successfully (upload ${uploadId}), but Reference Data could not be updated: ${error.message}. The QuickBooks import is retained; check QB Worksheets before retrying.`)
+    let referenceResult
+    try {
+      referenceResult = await supabase.rpc('income_replace_reference_projects', {
+        p_rows: rows,
+        p_file_name: parsed.fileName,
+        p_source_file_id: parsed.sourceFileId,
+        p_source_modified_at: parsed.sourceModifiedAt,
+        p_confirmation: 'REPLACE_REFERENCE_DATA',
+      })
+    } catch (referenceError) {
+      throw new Error(`QuickBooks transactions were imported successfully (upload ${uploadId}), but Reference Data update could not be confirmed: ${referenceError?.message || 'network error'}. The QuickBooks import is retained; check QB Worksheets before retrying.`)
     }
-    referenceRows = Number(data || rows.length)
+    if (referenceResult.error) {
+      throw new Error(`QuickBooks transactions were imported successfully (upload ${uploadId}), but Reference Data could not be updated: ${referenceResult.error.message}. The QuickBooks import is retained; check QB Worksheets before retrying.`)
+    }
+    referenceRows = Number(referenceResult.data || rows.length)
   }
   onProgress(100, 'Import complete')
   return { referenceRows, qbTransactions: parsed.qb.transactions.length }
