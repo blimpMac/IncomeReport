@@ -277,6 +277,10 @@ export default function ReferenceDataPage() {
 
     {(tab === 'master' ? error : summaryError || error) && <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{tab === 'master' ? error : summaryError || error}</div>}
 
+    {tab === 'master' && !references.length && !error && <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+      No Reference Data rows have been imported yet. Upload a workbook with a REFERENCE DATA sheet to populate the project master. QuickBooks transactions and SOF client/vendor details remain available in the financial reports.
+    </div>}
+
     {tab === 'master' ? <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 px-4 py-3"><h2 className="text-sm font-semibold text-slate-900">Reference Master</h2><p className="mt-1 text-xs text-slate-500">Consolidated parent SOFs. VO/variation contract amounts are included in the parent; expand a row to inspect source entries.</p></div>
       <div className="w-full overflow-x-auto">
