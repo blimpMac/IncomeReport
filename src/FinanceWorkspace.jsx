@@ -1858,22 +1858,29 @@ function SofBudgetWorkspace() {
       setError('')
       try {
         const next = []
-        for (const m of [...yearMonths].reverse()) {
-          const [financialResult, metadataResult] = await Promise.all([
-            supabase.rpc('income_financial_monitor_month', {
-              p_month: m + '-01', p_company: company, p_category: 'all',
-            }),
-            supabase.rpc('income_sof_metadata_month', {
-              p_month: m + '-01', p_company: company,
-            }),
-          ])
-          if (financialResult.error) throw financialResult.error
-          if (metadataResult.error) throw metadataResult.error
-          next.push({
-            month:m,
-            sof_rows:financialResult.data?.sof_rows || [],
-            metadata_rows:metadataResult.data || [],
-          })
+        const monthsToLoad = [...yearMonths].reverse()
+        // Limit concurrency to two months (four RPCs) to reduce wait time
+        // without creating the burst that previously caused database timeouts.
+        for (let i = 0; i < monthsToLoad.length; i += 2) {
+          const monthBatch = monthsToLoad.slice(i, i + 2)
+          const batch = await Promise.all(monthBatch.map(async m => {
+            const [financialResult, metadataResult] = await Promise.all([
+              supabase.rpc('income_financial_monitor_month', {
+                p_month: m + '-01', p_company: company, p_category: 'all',
+              }),
+              supabase.rpc('income_sof_metadata_month', {
+                p_month: m + '-01', p_company: company,
+              }),
+            ])
+            if (financialResult.error) throw financialResult.error
+            if (metadataResult.error) throw metadataResult.error
+            return {
+              month:m,
+              sof_rows:financialResult.data?.sof_rows || [],
+              metadata_rows:metadataResult.data || [],
+            }
+          }))
+          next.push(...batch)
         }
         if (active) setReports(next)
       } catch (e) {
