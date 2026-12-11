@@ -13,47 +13,85 @@ export default function UserAdministration({ user }) {
   const [handoffStage, setHandoffStage] = useState('idle')
   const load = useCallback(async () => {
     setError('')
-    const [r, a] = await Promise.all([
-      supabase.from('income_user_requests').select('*').order('created_at', { ascending: false }),
-      supabase.from('income_app_access').select('*').order('created_at', { ascending: false }),
-    ])
-    if (r.error || a.error) { setError(r.error?.message || a.error?.message); return }
-    setRequests(r.data || [])
-    setAccounts(a.data || [])
+    try {
+      const [r, a] = await Promise.all([
+        supabase.from('income_user_requests').select('*').order('created_at', { ascending: false }),
+        supabase.from('income_app_access').select('*').order('created_at', { ascending: false }),
+      ])
+      if (r.error || a.error) throw (r.error || a.error)
+      setRequests(r.data || [])
+      setAccounts(a.data || [])
+    } catch (loadError) {
+      setError(loadError?.message || 'Unable to load user administration records.')
+    }
   }, [])
   useEffect(() => { load() }, [load])
 
   const approve = async request => {
     setBusy(request.user_id); setError(''); setNotice('')
-    const { error: accessError } = await supabase.from('income_app_access').upsert({
-      user_id: request.user_id, role: 'finance', is_active: true,
-      email: request.email, full_name: request.full_name, username: request.username,
-    }, { onConflict: 'user_id' })
-    if (accessError) { setError(accessError.message); setBusy(''); return }
-    const { error: requestError } = await supabase.from('income_user_requests').update({ status: 'approved', updated_at: new Date().toISOString() }).eq('user_id', request.user_id)
-    if (requestError) setError(requestError.message)
-    else setNotice('Account approved and Finance access enabled.')
-    setBusy(''); await load()
+    try {
+      const { error: accessError } = await supabase.from('income_app_access').upsert({
+        user_id: request.user_id, role: 'finance', is_active: true,
+        email: request.email, full_name: request.full_name, username: request.username,
+      }, { onConflict: 'user_id' })
+      if (accessError) throw accessError
+      const { error: requestError } = await supabase.from('income_user_requests')
+        .update({ status: 'approved', updated_at: new Date().toISOString() })
+        .eq('user_id', request.user_id)
+      if (requestError) throw new Error('Finance access was enabled, but the registration status could not be updated: ' + requestError.message)
+      setNotice('Account approved and Finance access enabled.')
+    } catch (actionError) {
+      setError(actionError?.message || 'Unable to approve this account.')
+    } finally {
+      setBusy('')
+      await load()
+    }
   }
   const reject = async request => {
     setBusy(request.user_id); setError(''); setNotice('')
-    const { error: e } = await supabase.from('income_user_requests').update({ status: 'rejected', updated_at: new Date().toISOString() }).eq('user_id', request.user_id)
-    if (e) setError(e.message); else setNotice('Registration rejected.')
-    setBusy(''); await load()
+    try {
+      const { error: actionError } = await supabase.from('income_user_requests')
+        .update({ status: 'rejected', updated_at: new Date().toISOString() })
+        .eq('user_id', request.user_id)
+      if (actionError) throw actionError
+      setNotice('Registration rejected.')
+    } catch (error) {
+      setError(error?.message || 'Unable to reject this registration.')
+    } finally {
+      setBusy('')
+      await load()
+    }
   }
   const toggle = async account => {
     if (account.role === 'superuser') return
     setBusy(account.user_id); setError(''); setNotice('')
-    const { error: e } = await supabase.from('income_app_access').update({ is_active: !account.is_active, updated_at: new Date().toISOString() }).eq('user_id', account.user_id)
-    if (e) setError(e.message); else setNotice(account.is_active ? 'Account access disabled.' : 'Account access restored.')
-    setBusy(''); await load()
+    try {
+      const { error: actionError } = await supabase.from('income_app_access')
+        .update({ is_active: !account.is_active, updated_at: new Date().toISOString() })
+        .eq('user_id', account.user_id)
+      if (actionError) throw actionError
+      setNotice(account.is_active ? 'Account access disabled.' : 'Account access restored.')
+    } catch (error) {
+      setError(error?.message || 'Unable to update this account.')
+    } finally {
+      setBusy('')
+      await load()
+    }
   }
   const remove = async account => {
     if (account.role === 'superuser' || !window.confirm('Remove this account from the E-WORKS access list? The Auth account remains, but will no longer access the workspace.')) return
     setBusy(account.user_id); setError(''); setNotice('')
-    const { error: e } = await supabase.from('income_app_access').delete().eq('user_id', account.user_id)
-    if (e) setError(e.message); else setNotice('Account removed from the access list.')
-    setBusy(''); await load()
+    try {
+      const { error: actionError } = await supabase.from('income_app_access')
+        .delete().eq('user_id', account.user_id)
+      if (actionError) throw actionError
+      setNotice('Account removed from the access list.')
+    } catch (error) {
+      setError(error?.message || 'Unable to remove this account.')
+    } finally {
+      setBusy('')
+      await load()
+    }
   }
 
   const beginHandoff = async () => {
