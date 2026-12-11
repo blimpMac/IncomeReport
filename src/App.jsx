@@ -530,31 +530,44 @@ function SofCostMonitoring() {
   const [err, setErr] = useState('')
   const [message, setMessage] = useState('')
 
-  const load = async () => {
-    if (!supabase) return
-    setLoading(true); setErr(''); setMessage('')
-    const [summaryResult, referenceResult, estimateResult] = await Promise.all([
-      supabase.rpc('income_sof_summary_by_company', { p_company: company }),
-      supabase.from('income_reference_projects').select('id,sof_number,sof_key,sof_base,project_name,actual_pct').limit(5000),
-      supabase.from('income_sof_cost_estimates').select('sof_base,progress_pct,estimated_materials,estimated_labor,estimated_overhead').eq('company', company).limit(5000),
-    ])
-    const queryError = summaryResult.error || referenceResult.error || estimateResult.error
-    if (queryError) { setErr(queryError.message); setLoading(false); return }
-    setSummaries(summaryResult.data || [])
-    setReferences(referenceResult.data || [])
-    const next = {}
-    for (const row of estimateResult.data || []) next[String(row.sof_base)] = {
-      progress_pct: Number(row.progress_pct || 0),
-      estimated_materials: Number(row.estimated_materials || 0),
-      estimated_labor: Number(row.estimated_labor || 0),
-      estimated_overhead: Number(row.estimated_overhead || 0),
+  const load = async (isCurrent = () => true) => {
+    if (!supabase) {
+      if (isCurrent()) { setErr('Supabase environment variables are missing.'); setLoading(false) }
+      return
     }
-    setSaved(next)
-    setDrafts(next)
-    setLoading(false)
+    if (isCurrent()) { setLoading(true); setErr(''); setMessage('') }
+    try {
+      const [summaryResult, referenceResult, estimateResult] = await Promise.all([
+        supabase.rpc('income_sof_summary_by_company', { p_company: company }),
+        supabase.from('income_reference_projects').select('id,sof_number,sof_key,sof_base,project_name,actual_pct').limit(5000),
+        supabase.from('income_sof_cost_estimates').select('sof_base,progress_pct,estimated_materials,estimated_labor,estimated_overhead').eq('company', company).limit(5000),
+      ])
+      const queryError = summaryResult.error || referenceResult.error || estimateResult.error
+      if (queryError) throw queryError
+      if (!isCurrent()) return
+      setSummaries(summaryResult.data || [])
+      setReferences(referenceResult.data || [])
+      const next = {}
+      for (const row of estimateResult.data || []) next[String(row.sof_base)] = {
+        progress_pct: Number(row.progress_pct || 0),
+        estimated_materials: Number(row.estimated_materials || 0),
+        estimated_labor: Number(row.estimated_labor || 0),
+        estimated_overhead: Number(row.estimated_overhead || 0),
+      }
+      setSaved(next)
+      setDrafts(next)
+    } catch (loadError) {
+      if (isCurrent()) setErr(loadError?.message || 'Unable to load SOF cost monitoring data.')
+    } finally {
+      if (isCurrent()) setLoading(false)
+    }
   }
 
-  useEffect(() => { load() }, [company])
+  useEffect(() => {
+    let active = true
+    load(() => active)
+    return () => { active = false }
+  }, [company])
 
   const bases = useMemo(() => {
     const values = new Set()
@@ -582,8 +595,9 @@ function SofCostMonitoring() {
       materials: acc.materials + Number(row.materials || 0),
       labor: acc.labor + Number(row.labor || 0),
       overhead: acc.overhead + Number(row.overhead || 0),
-      total: acc.total + Number(row.materials || 0) + Number(row.labor || 0) + Number(row.overhead || 0),
-    }), { income:0, materials:0, labor:0, overhead:0, total:0 })
+      other: acc.other + Number(row.other_cost || 0),
+      total: acc.total + Number(row.materials || 0) + Number(row.labor || 0) + Number(row.overhead || 0) + Number(row.other_cost || 0),
+    }), { income:0, materials:0, labor:0, overhead:0, other:0, total:0 })
     const ref = references.find(row => {
       const raw = row.sof_base ?? row.sof_key ?? row.sof_number ?? ''
       const match = String(raw).match(/\\d+/)
@@ -600,28 +614,60 @@ function SofCostMonitoring() {
   }, [rows, search])
 
   const setField = (base, field, value) => {
+    if (busy) return
+    setErr('')
+    setMessage('')
     setDrafts(current => ({ ...current, [base]: { ...(current[base] || { progress_pct:0, estimated_materials:0, estimated_labor:0, estimated_overhead:0 }), [field]: value } }))
   }
   const dirty = Object.keys(drafts).some(base => JSON.stringify(drafts[base]) !== JSON.stringify(saved[base] || { progress_pct:0, estimated_materials:0, estimated_labor:0, estimated_overhead:0 }))
   const save = async () => {
-    setBusy(true); setErr(''); setMessage('')
+    if (busy) return
     const changed = bases.filter(base => JSON.stringify(drafts[base] || {}) !== JSON.stringify(saved[base] || {}))
-    const payload = changed.map(base => {
-      const row = drafts[base] || {}
-      return { company, sof_base:base, progress_pct:Number(row.progress_pct || 0), estimated_materials:Number(row.estimated_materials || 0), estimated_labor:Number(row.estimated_labor || 0), estimated_overhead:Number(row.estimated_overhead || 0) }
-    })
-    if (!payload.length) { setBusy(false); return }
-    const { error } = await supabase.from('income_sof_cost_estimates').upsert(payload, { onConflict:'company,sof_base' })
-    if (error) setErr(error.message)
-    else { setSaved(current => ({ ...current, ...Object.fromEntries(payload.map(row => [row.sof_base, { progress_pct:row.progress_pct, estimated_materials:row.estimated_materials, estimated_labor:row.estimated_labor, estimated_overhead:row.estimated_overhead }])) })); setMessage(payload.length + ' SOF estimate(s) saved.') }
-    setBusy(false)
+    if (!changed.length) return
+    let payload
+    try {
+      payload = changed.map(base => {
+        const row = drafts[base] || {}
+        const values = [row.progress_pct, row.estimated_materials, row.estimated_labor, row.estimated_overhead].map(value => Number(value || 0))
+        if (!values.every(Number.isFinite) || values.slice(1).some(value => value < 0)) {
+          throw new Error(`Enter valid non-negative estimates for SOF ${base}.`)
+        }
+        return { company, sof_base:base, progress_pct:Math.min(100,Math.max(0,values[0])), estimated_materials:values[1], estimated_labor:values[2], estimated_overhead:values[3] }
+      })
+    } catch (validationError) {
+      setErr(validationError?.message || 'Check estimate values before saving.')
+      return
+    }
+    setBusy(true); setErr(''); setMessage('')
+    try {
+      const { data, error } = await supabase.from('income_sof_cost_estimates')
+        .upsert(payload, { onConflict:'company,sof_base' })
+        .select('sof_base')
+      if (error) throw error
+      if ((data || []).length !== payload.length) {
+        throw new Error(`Only ${(data || []).length} of ${payload.length} SOF estimates were confirmed as saved.`)
+      }
+      const next = Object.fromEntries(payload.map(row => [row.sof_base, {
+        progress_pct:row.progress_pct,
+        estimated_materials:row.estimated_materials,
+        estimated_labor:row.estimated_labor,
+        estimated_overhead:row.estimated_overhead,
+      }]))
+      setSaved(current => ({ ...current, ...next }))
+      setDrafts(current => ({ ...current, ...next }))
+      setMessage(payload.length + ' SOF estimate(s) saved successfully.')
+    } catch (saveError) {
+      setErr(saveError?.message || 'Unable to save SOF estimates. Your unsaved entries have been kept on screen.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const totals = filtered.reduce((acc,row) => ({ income:acc.income+row.income, estimated:acc.estimated+row.estimated, actual:acc.actual+row.total, variance:acc.variance+row.variance }), {income:0,estimated:0,actual:0,variance:0})
   const inputClass = "w-32 rounded-md border border-slate-300 bg-white px-2.5 py-2 text-right text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-  const currencyInput = (row, field) => <input aria-label={row.sof + ' ' + field} type="number" min="0" step="0.01" value={row[field] ?? 0} onChange={e => setField(row.base,field,e.target.value)} className={inputClass} />
+  const currencyInput = (row, field) => <input aria-label={row.sof + ' ' + field} type="number" min="0" step="0.01" disabled={busy} value={row[field] ?? 0} onChange={e => setField(row.base,field,e.target.value)} className={inputClass} />
   return <>
-    <Header title="SOF Cost Monitoring" sub="Editable estimated costs per SOF, matched with QuickBooks income and actual project expenses." actions={<><label className="block"><span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span><select value={company} onChange={e => setCompany(e.target.value)} className="min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>Greenlight Power Inc.</option><option>Gemcor (Greenmetal Electric)</option></select></label><SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" /><Button secondary onClick={load}>Refresh</Button><Button disabled={!dirty || busy} onClick={save}>{busy ? 'Saving…' : 'Save estimates'}</Button></>} />
+    <Header title="SOF Cost Monitoring" sub="Editable estimated costs per SOF, matched with QuickBooks income and actual project expenses." actions={<><label className="block"><span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span><select value={company} disabled={busy} onChange={e => setCompany(e.target.value)} className="min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>Greenlight Power Inc.</option><option>Gemcor (Greenmetal Electric)</option></select></label><SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" /><Button secondary onClick={load}>Refresh</Button><Button disabled={!dirty || busy} onClick={save}>{busy ? 'Saving…' : 'Save estimates'}</Button></>} />
     <ErrorBox v={err} />
     {message && <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{message}</div>}
     <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -632,9 +678,9 @@ function SofCostMonitoring() {
     </div>
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3"><div><h2 className="font-semibold text-slate-800">SOF estimated vs actual expenses</h2><p className="mt-1 text-xs text-slate-500">Estimated columns are editable. QB actuals and income refresh from imported transactions. Variance = estimated cost less actual cost.</p></div><span className="text-xs text-slate-500">{number(filtered.length)} SOFs</span></div>
-      {loading ? <div className="p-8 text-center text-sm text-slate-500">Loading SOF cost data…</div> : <Table minWidth={1740} heads={['SOF #','Project Progress (%)','INCOME','Est. Materials','Est. Labor','Est. Overhead','Total Estimated Cost','Actual Materials','Actual Labor','Actual Overhead','Total Actual Cost','Cost Variance']} rows={filtered} row={row => <tr key={row.base}>
+      {loading ? <div className="p-8 text-center text-sm text-slate-500">Loading SOF cost data…</div> : <Table minWidth={1740} heads={['SOF #','Project Progress (%)','INCOME','Est. Materials','Est. Labor','Est. Overhead','Total Estimated Cost','Actual Materials','Actual Labor','Actual Overhead','Actual Other','Total Actual Cost','Cost Variance']} rows={filtered} row={row => <tr key={row.base}>
         <td className="px-3 py-3 font-semibold whitespace-nowrap">{row.sof}</td>
-        <td className="px-3 py-3"><div className="flex items-center gap-1"><input aria-label={row.sof + ' project progress'} type="number" min="0" max="100" step="1" value={row.progress_pct ?? 0} onChange={e => setField(row.base,'progress_pct',e.target.value)} className="w-20 rounded-md border border-slate-300 px-2 py-2 text-right text-sm" /><span className="text-xs text-slate-500">%</span></div></td>
+        <td className="px-3 py-3"><div className="flex items-center gap-1"><input aria-label={row.sof + ' project progress'} type="number" min="0" max="100" step="1" disabled={busy} value={row.progress_pct ?? 0} onChange={e => setField(row.base,'progress_pct',e.target.value)} className="w-20 rounded-md border border-slate-300 px-2 py-2 text-right text-sm" /><span className="text-xs text-slate-500">%</span></div></td>
         <td className="px-3 py-3 whitespace-nowrap font-medium">{money(row.income)}</td>
         <td className="px-3 py-3">{currencyInput(row,'estimated_materials')}</td>
         <td className="px-3 py-3">{currencyInput(row,'estimated_labor')}</td>
@@ -643,7 +689,8 @@ function SofCostMonitoring() {
         <td className="px-3 py-3 whitespace-nowrap">{money(row.materials)}</td>
         <td className="px-3 py-3 whitespace-nowrap">{money(row.labor)}</td>
         <td className="px-3 py-3 whitespace-nowrap">{money(row.overhead)}</td>
-        <td className="px-3 py-3 whitespace-nowrap font-semibold" title="Sum of QuickBooks Materials, Labor, and Overhead">{money(row.total)}</td>
+        <td className="px-3 py-3 whitespace-nowrap">{money(row.other)}</td>
+        <td className="px-3 py-3 whitespace-nowrap font-semibold" title="Sum of QuickBooks Materials, Labor, Overhead, and Other">{money(row.total)}</td>
         <td className={`px-3 py-3 whitespace-nowrap font-semibold ${row.variance < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(row.variance)}</td>
       </tr>} />}
       {!loading && !filtered.length && <div className="p-8 text-center text-sm text-slate-500">No SOFs found. Import a QuickBooks export or sync project references first.</div>}
