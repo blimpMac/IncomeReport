@@ -1,15 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
-import FinanceWorkspace from './FinanceWorkspace.jsx'
-import SofReport from './SofReport.jsx'
-import CostComparisonPage from './CostComparisonPage.jsx'
-import DataUpload from './DataUpload.jsx'
-import ReferenceDataPage from './ReferenceDataPage.jsx'
 import AppNavigation from './AppNavigation.jsx'
 import AuthGate from './AuthGate.jsx'
-import ProfilePage from './ProfilePage.jsx'
-import UserAdministration from './UserAdministration.jsx'
+
+const App = lazy(() => import('./App.jsx'))
+const FinanceWorkspace = lazy(() => import('./FinanceWorkspace.jsx'))
+const SofReport = lazy(() => import('./SofReport.jsx'))
+const CostComparisonPage = lazy(() => import('./CostComparisonPage.jsx'))
+const DataUpload = lazy(() => import('./DataUpload.jsx'))
+const ReferenceDataPage = lazy(() => import('./ReferenceDataPage.jsx'))
+const ProfilePage = lazy(() => import('./ProfilePage.jsx'))
+const UserAdministration = lazy(() => import('./UserAdministration.jsx'))
 import './index.css'
 import './hide-source-status.css'
 import './sof-print.css'
@@ -134,6 +135,10 @@ function ResponsiveTableLabels() {
   return null
 }
 
+function RouteLoading() {
+  return <RouteShell active="loading"><div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm" role="status" aria-live="polite">Loading workspace…</div></RouteShell>
+}
+
 function WorkspaceRouter({ user, signOut, updateUser, role }) {
   const [hash, setHash] = useState(location.hash || '#/dashboard')
   useEffect(() => {
@@ -153,7 +158,7 @@ function WorkspaceRouter({ user, signOut, updateUser, role }) {
   else if (page === 'reference') content = <RouteShell active="reference"><div className="reference-route"><ReferenceDataPage /></div></RouteShell>
   else content = <App />
 
-  return <><AppNavigation active={page} user={user} role={role} onProfile={() => { location.hash = '#/profile' }} onSignOut={signOut} /><ResponsiveTableLabels /><div id="eworks-main-content" className="eworks-route-enter" key={page} tabIndex={-1}>{content}</div></>
+  return <><AppNavigation active={page} user={user} role={role} onProfile={() => { location.hash = '#/profile' }} onSignOut={signOut} /><ResponsiveTableLabels /><div id="eworks-main-content" className="eworks-route-enter" key={page} tabIndex={-1}><Suspense fallback={<RouteLoading />}>{content}</Suspense></div></>
 }
 
 function AuthenticatedWorkspace({ user, signOut, role }) {
