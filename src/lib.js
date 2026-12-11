@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
 import Papa from 'papaparse'
-import * as XLSX from 'xlsx'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -219,6 +218,7 @@ export async function parseQuickBooksFile(file) {
   }
 
   const data = await file.arrayBuffer()
+  const XLSX = await import('xlsx')
   const book = XLSX.read(data, { type: 'array', raw: true, cellDates: false })
   const sheetName = book.SheetNames.includes('QB FILE') ? 'QB FILE' : book.SheetNames[0]
   const rows = XLSX.utils.sheet_to_json(book.Sheets[sheetName], { header: 1, raw: true, defval: null })
