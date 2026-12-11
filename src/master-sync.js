@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx'
 import { normalizeSof, parseQuickBooksFile, uploadQuickBooks, supabase } from './lib.js'
 
 const cleanText = (value) => value == null ? '' : String(value).replace(/\s+/g, ' ').trim()
@@ -157,6 +156,7 @@ export async function parseMasterWorkbook(file) {
   let reference = { headerRow: null, projects: [] }
   if (extension !== 'csv') {
     const data = await file.arrayBuffer()
+    const XLSX = await import('xlsx')
     book = XLSX.read(data, { type: 'array', raw: true, cellDates: false })
     referenceSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'REFERENCE DATA')
     const qbSheet = book.SheetNames.find(name => name.trim().toUpperCase() === 'QB FILE')
