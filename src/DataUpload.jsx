@@ -34,6 +34,7 @@ function analyzeDuplicates(transactions = []) {
 
 export default function DataUpload({ role = 'finance' }) {
   const [master, setMaster] = useState(true)
+  const [company, setCompany] = useState('Greenlight Power Inc.')
   const [parsed, setParsed] = useState(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -66,11 +67,11 @@ export default function DataUpload({ role = 'finance' }) {
       const selectedQb = { ...qb, transactions: selectedTransactions }
       if (master) {
         const payload = { ...parsed, qb: selectedQb }
-        const result = await syncMasterWorkbook(payload, (value, text) => { setProgress(value); setStage(text) })
-        setMessage(`Import complete: ${number(result.qbTransactions)} QuickBooks transactions${result.referenceRows ? ` and ${number(result.referenceRows)} Reference Data rows updated` : '. Existing Reference Data was left unchanged.'}`)
+        const result = await syncMasterWorkbook(payload, (value, text) => { setProgress(value); setStage(text) }, company)
+        setMessage(`Import complete for ${company}: ${number(result.qbTransactions)} QuickBooks transactions${result.referenceRows ? ` and ${number(result.referenceRows)} Reference Data rows updated` : '. Existing Reference Data was left unchanged.'}`)
       } else {
-        await uploadQuickBooks(selectedQb, setProgress)
-        setMessage(`${selectedQb.sheetName} imported: ${number(selectedQb.transactions.length)} transactions.`)
+        await uploadQuickBooks(selectedQb, setProgress, company)
+        setMessage(`${selectedQb.sheetName} imported to ${company}: ${number(selectedQb.transactions.length)} transactions.`)
       }
       setReviewOpen(false)
     } catch (e) {
@@ -108,17 +109,27 @@ export default function DataUpload({ role = 'finance' }) {
   return <div className="w-full min-w-0">
     <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
       <div><h1 className="text-2xl font-semibold text-slate-950">QuickBooks Data Upload</h1><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">Import a QuickBooks-generated report directly. Reference Data is optional and is only updated when it is included in the selected workbook.</p></div>
-      <div className="flex flex-wrap gap-2"><button onClick={() => { setMaster(true); setParsed(null); setError(''); setMessage('') }} className={`rounded-lg px-4 py-2 text-sm font-semibold ${master ? 'bg-slate-900 text-white' : 'border bg-white text-slate-600'}`}>QB + optional Reference Data</button><button onClick={() => { setMaster(false); setParsed(null); setError(''); setMessage('') }} className={`rounded-lg px-4 py-2 text-sm font-semibold ${!master ? 'bg-slate-900 text-white' : 'border bg-white text-slate-600'}`}>QuickBooks file only</button></div>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-xs font-semibold text-slate-600">Company
+          <select value={company} disabled={busy} onChange={e => setCompany(e.target.value)} className="mt-1 block min-w-[210px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800">
+            <option value="Greenlight Power Inc.">Greenlight Power Inc.</option>
+            <option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option>
+          </select>
+        </label>
+        <button type="button" disabled={busy} onClick={() => { setMaster(true); setParsed(null); setError(''); setMessage('') }} className={`rounded-lg px-4 py-2 text-sm font-semibold ${master ? 'bg-slate-900 text-white' : 'border bg-white text-slate-600'}`}>QB + optional Reference Data</button>
+        <button type="button" disabled={busy} onClick={() => { setMaster(false); setParsed(null); setError(''); setMessage('') }} className={`rounded-lg px-4 py-2 text-sm font-semibold ${!master ? 'bg-slate-900 text-white' : 'border bg-white text-slate-600'}`}>QuickBooks file only</button>
+      </div>
     </div>
 
     {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
     {message && <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">{message}</div>}
     <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800"><b>Reference Data is optional.</b> Upload a workbook containing QB FILE and, if available, REFERENCE DATA. The reference sheet accepts the standard project register or the budget layout with S.O #, CLIENT, PROJECT NAME, TOTAL AMOUNT, and PROJECT COST; PROJECT COST is used as the allocated budget. If the reference sheet is absent, only QuickBooks transactions are imported; existing reference records are not deleted or replaced.</div>
 
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><label className="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-8 text-center"><input hidden type="file" accept={master ? '.xlsx,.xls,.csv' : '.csv,.xlsx,.xls'} onChange={e => choose(e.target.files?.[0])} /><b>{busy && !parsed ? 'Reading file…' : master ? 'Choose QB workbook (Reference Data optional)' : 'Choose QuickBooks export'}</b><div className="mt-1 text-xs text-slate-500">{master ? 'XLSX/XLS/CSV · QB FILE required · REFERENCE DATA optional' : 'CSV, XLSX or XLS'}</div></label></section>
+    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><label className="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-8 text-center"><input hidden type="file" accept=".xlsx,.xls,.csv" disabled={busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; choose(file) }} /><b>{busy && !parsed ? 'Reading file…' : master ? 'Choose QB workbook (Reference Data optional)' : 'Choose QuickBooks export'}</b><div className="mt-1 text-xs text-slate-500">{master ? 'XLSX/XLS/CSV · QB FILE required · REFERENCE DATA optional' : 'CSV, XLSX or XLS'}</div></label></section>
 
     {parsed && qb && <section className="mt-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Info label="Company" value={company} />
         {master && <Info label="Reference Data" value={parsed.hasReferenceData ? `${number(parsed.references.length)} projects detected` : 'Not included — optional'} />}
         <Info label="Worksheet" value={qb.sheetName} /><Info label="Report date" value={shortDate(qb.reportDate)} /><Info label="QB transactions" value={number(qb.transactions.length)} />
       </div>
