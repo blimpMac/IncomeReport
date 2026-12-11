@@ -244,15 +244,26 @@ function Dashboard() {
     if (!month) return
     const { start, end } = monthBounds(month)
     if (!start || !end) return
-    setR(null); setTx([]); setSofRows([])
-    Promise.all([
-      supabase.rpc('income_monthly_report', { p_month: start }),
-      supabase.from('income_transactions_ready').select('*').gte('transaction_date', start).lt('transaction_date', end).order('transaction_date', { ascending: false }).limit(10),
-      supabase.rpc('income_monthly_sof_summary', { p_month: start }),
-    ]).then(([a, b, c]) => {
-      if (a.error || b.error || c.error) setErr(a.error?.message || b.error?.message || c.error?.message)
-      else { setR(a.data); setTx(b.data || []); setSofRows([...(c.data || [])].sort(compareSof)); setErr('') }
-    })
+    let active = true
+    setR(null); setTx([]); setSofRows([]); setErr('')
+    const load = async () => {
+      try {
+        const [a, b, c] = await Promise.all([
+          supabase.rpc('income_monthly_report', { p_month: start }),
+          supabase.from('income_transactions_ready').select('*').gte('transaction_date', start).lt('transaction_date', end).order('transaction_date', { ascending: false }).limit(10),
+          supabase.rpc('income_monthly_sof_summary', { p_month: start }),
+        ])
+        if (a.error || b.error || c.error) throw (a.error || b.error || c.error)
+        if (!active) return
+        setR(a.data)
+        setTx(b.data || [])
+        setSofRows([...(c.data || [])].sort(compareSof))
+      } catch (loadError) {
+        if (active) setErr(loadError?.message || 'Unable to load the selected dashboard month.')
+      }
+    }
+    load()
+    return () => { active = false }
   }, [month])
   const period = monthLabel(month)
   const grossTone = Number(r?.gross_profit || 0) < 0 ? 'rose' : 'emerald'
@@ -412,13 +423,24 @@ function SofAnalysis() {
   const [page, setPage] = useState(0)
   const [err, setErr] = useState('')
   useEffect(() => {
-    Promise.all([
-      supabase.from('income_sof_summary').select('*').limit(1000),
-      supabase.from('income_reference_projects').select('*').limit(1000),
-    ]).then(([a, b]) => {
-      if (a.error || b.error) setErr(a.error?.message || b.error?.message)
-      else { setSummaries(a.data || []); setReferences(b.data || []); setErr('') }
-    })
+    let active = true
+    const load = async () => {
+      try {
+        const [a, b] = await Promise.all([
+          supabase.from('income_sof_summary').select('*').limit(5000),
+          supabase.from('income_reference_projects').select('*').limit(5000),
+        ])
+        if (a.error || b.error) throw (a.error || b.error)
+        if (!active) return
+        setSummaries(a.data || [])
+        setReferences(b.data || [])
+        setErr('')
+      } catch (loadError) {
+        if (active) setErr(loadError?.message || 'Unable to load SOF analysis data.')
+      }
+    }
+    load()
+    return () => { active = false }
   }, [])
   const rows = useMemo(() => buildSofRegister(summaries, references), [summaries, references])
   const filtered = useMemo(() => {
@@ -453,10 +475,20 @@ function ReferenceData() {
   const [page, setPage] = useState(0)
   const [err, setErr] = useState('')
   useEffect(() => {
-    supabase.from('income_reference_projects').select('*').limit(1000).then(({ data, error }) => {
-      if (error) setErr(error.message)
-      else { setAllRows([...(data || [])].sort(compareSof)); setErr('') }
-    })
+    let active = true
+    const load = async () => {
+      try {
+        const { data, error } = await supabase.from('income_reference_projects').select('*').limit(5000)
+        if (error) throw error
+        if (!active) return
+        setAllRows([...(data || [])].sort(compareSof))
+        setErr('')
+      } catch (loadError) {
+        if (active) setErr(loadError?.message || 'Unable to load Reference Data.')
+      }
+    }
+    load()
+    return () => { active = false }
   }, [])
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -488,13 +520,25 @@ function PagedTable({ kind }) {
   const [page, setPage] = useState(0)
   const [err, setErr] = useState('')
   useEffect(() => {
-    let q
-    if (kind === 'transactions') q = supabase.from('income_transactions_ready').select('*', { count: 'exact' }).order('transaction_date', { ascending: false })
-    if (kind === 'worksheets') q = supabase.from('income_qb_uploads').select('*', { count: 'exact' }).order('report_date', { ascending: false })
-    q.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1).then(({ data, count, error }) => {
-      if (error) setErr(error.message)
-      else { setRows(data || []); setTotal(count || 0); setErr('') }
-    })
+    let active = true
+    const load = async () => {
+      try {
+        let q
+        if (kind === 'transactions') q = supabase.from('income_transactions_ready').select('*', { count: 'exact' }).order('transaction_date', { ascending: false })
+        if (kind === 'worksheets') q = supabase.from('income_qb_uploads').select('*', { count: 'exact' }).order('report_date', { ascending: false })
+        if (!q) throw new Error('Unknown table view.')
+        const { data, count, error } = await q.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1)
+        if (error) throw error
+        if (!active) return
+        setRows(data || [])
+        setTotal(count || 0)
+        setErr('')
+      } catch (loadError) {
+        if (active) setErr(loadError?.message || 'Unable to load the selected records.')
+      }
+    }
+    load()
+    return () => { active = false }
   }, [kind, page])
   let title, sub, heads, row, minWidth = 650
   if (kind === 'transactions') {
