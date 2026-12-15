@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { money, number, normalizeSof, shortDate, supabase } from './lib.js'
+import ProjectSofReport from './ProjectSofReport.jsx'
 
 const monthName = value => value ? new Date(`${value}-01T00:00:00`).toLocaleDateString('en-PH', { month: 'short', year: 'numeric' }) : '—'
 const categoryName = value => {
@@ -955,6 +956,8 @@ function ProjectAnalysis() {
   const [loadingMonth, setLoadingMonth] = useState('')
   const [lastLoadedMonth, setLastLoadedMonth] = useState('')
   const [page, setPage] = useState(0)
+  const [openSof, setOpenSof] = useState('')
+  const [projectSearch, setProjectSearch] = useState('')
   const availableYears = [...new Set(availableMonths.map(value => value.slice(0, 4)))]
   const monthsInYear = availableMonths.filter(value => value.startsWith(selectedYear))
   useEffect(() => {
@@ -1075,6 +1078,7 @@ function ProjectAnalysis() {
           )
           const project = {
             key: String(row.project_key || 'Unassigned'),
+            sofBase: /^\d+$/.test(String(row.sof_base || '')) ? String(row.sof_base) : '',
             label: [row.sof_base ? `SOF ${row.sof_base}` : '', ref?.project_name || row.project_group || row.sof_label || 'Unassigned project'].filter(Boolean).join(' - '),
             categoryLabel: categoryName(row.division || ref?.division || ref?.construction_classification),
             budget: Number(ref?.total_cost_budget || 0),
@@ -1101,8 +1105,9 @@ function ProjectAnalysis() {
     return () => { active = false }
   }, [coverage, startDate, endDate, company, selectedYear, selectedMonth, monthsToLoad, monthsError, monthsAreLoading, periodsLoading])
 
-  const pageCount = Math.max(1, Math.ceil(projects.length / 50))
-  const pageProjects = [...projects].sort((a, b) => a.label.localeCompare(b.label)).slice(page * 50, page * 50 + 50)
+  const filteredProjects = projects.filter(project => !projectSearch.trim() || `${project.label} ${project.sofBase} ${project.key}`.toLowerCase().includes(projectSearch.trim().toLowerCase()))
+  const pageCount = Math.max(1, Math.ceil(filteredProjects.length / 50))
+  const pageProjects = [...filteredProjects].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })).slice(page * 50, page * 50 + 50)
 
   const categories = useMemo(() => {
     const map = new Map()
@@ -1128,9 +1133,11 @@ function ProjectAnalysis() {
   }), { revenue: 0, actual: 0, budget: 0, cogs: 0 }), [projects])
   const variance = totals.budget > 0 ? totals.budget - totals.actual : null
 
+  if (openSof) return <Shell page="projects"><ProjectSofReport key={`${company}-${openSof}`} company={company} base={openSof} onBack={() => setOpenSof('')} /></Shell>
+
   return <Shell page="projects">
     <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review project budgets, actual costs, and income by month, across all dates, or in a 14-day window.</p></div>
+      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review project budgets, actual costs, and income. Click an SOF to open its complete progress and cost monitoring report.</p></div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
         <label className="block text-xs font-semibold text-slate-500">Report period<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="month">Monthly</option><option value="year">Yearly</option><option value="all">All Dates</option><option value="window">14-day window</option></select></label>
@@ -1148,19 +1155,22 @@ function ProjectAnalysis() {
       <Metric label="Net income" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
     </div>
     {loading && !projects.length ? <div className="rounded-xl border border-emerald-100 bg-white p-8 text-center text-sm text-slate-500">{loadingProgress || 'Loading project activity…'}</div> : <div className="space-y-4">
-      <header className="rounded-xl border border-slate-200 bg-white px-4 py-3"><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{projects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, projects.length)} of ${number(projects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></header>
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"><div><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{filteredProjects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, filteredProjects.length)} of ${number(filteredProjects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></div><label className="block min-w-0 text-xs font-semibold text-slate-600">Find SOF or project<input type="search" value={projectSearch} onChange={event => { setProjectSearch(event.target.value); setPage(0) }} placeholder="Search SOF or project…" className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" /></label></header>
       {projects.length > 0 && <Card title="Budget utilization" note={`Actual costs against mapped project budgets · ${rangeLabel}`}>
         <ProjectBars budget={totals.budget} actual={totals.actual} />
         <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${variance != null && variance < 0 ? 'bg-rose-500' : totals.budget > 0 && totals.actual / totals.budget >= .8 ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{width:`${totals.budget > 0 ? Math.min(100, Math.max(0, totals.actual / totals.budget * 100)) : 0}%`}} /></div>
         <div className="mt-3 grid gap-3 text-xs text-slate-500 sm:grid-cols-4"><span>Remaining budget <b className="text-slate-800">{variance == null ? '—' : money(variance)}</b></span><span>Utilization <b className="text-slate-800">{totals.budget > 0 ? `${(totals.actual / totals.budget * 100).toFixed(1)}%` : '—'}</b></span><span>COGS <b className="text-slate-800">{money(totals.cogs)}</b></span><span>Projects <b className="text-slate-800">{number(projects.length)}</b></span></div>
       </Card>}
-      {projects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, projects.length)} of {number(projects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
+      {filteredProjects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, filteredProjects.length)} of {number(filteredProjects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
       {categories.map(category => <section key={category.name} className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 px-4 py-4">
           <div><h2 className="font-semibold text-emerald-950">{category.name}</h2><p className="mt-1 text-xs text-slate-500">{number(category.projects.length)} projects on this page · {rangeLabel}</p></div>
           <div className="flex flex-wrap gap-4 text-right text-xs"><span><b className="block text-emerald-800">{money(category.revenue)}</b>Revenue</span><span><b className="block text-blue-800">{money(category.actual)}</b>Actual cost</span><span><b className="block text-slate-700">{money(category.cogs)}</b>COGS</span></div>
         </div>
-        {category.projects.length ? <div className="divide-y divide-slate-100">{[...category.projects].sort((a, b) => a.label.localeCompare(b.label)).map(project => <details key={project.key} className="group">
+        {category.projects.length ? <div className="divide-y divide-slate-100">{[...category.projects].sort((a, b) => a.label.localeCompare(b.label)).map(project => project.sofBase ? <button key={project.key} type="button" onClick={() => setOpenSof(project.sofBase)} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-4 text-left hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700">
+          <div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700">›</span><div className="min-w-0"><b className="block break-words text-sm text-slate-800">{project.label}</b><span className="text-xs text-slate-500">{number(project.transactionCount)} transactions · Open SOF report</span></div></div>
+          <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-right text-xs sm:grid-cols-4"><span><b className="block text-slate-800">{money(project.revenue)}</b>Revenue</span><span><b className="block text-slate-800">{money(project.actual)}</b>Actual cost</span><span><b className="block text-slate-800">{money(project.cogs)}</b>COGS</span><span><b className={`block ${project.variance != null && project.variance < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{project.variance == null ? '—' : money(project.variance)}</b>Variance</span></div>
+        </button> : <details key={project.key} className="group">
           <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-4 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
             <div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 transition-transform group-open:rotate-90">›</span><div className="min-w-0"><b className="block truncate text-sm text-slate-800">{project.label}</b><span className="text-xs text-slate-500">SOF {project.key} · {number(project.transactionCount)} transactions</span></div></div>
             <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-right text-xs sm:grid-cols-4"><span><b className="block text-slate-800">{money(project.revenue)}</b>Revenue</span><span><b className="block text-slate-800">{money(project.actual)}</b>Actual cost</span><span><b className="block text-slate-800">{money(project.cogs)}</b>COGS</span><span><b className={`block ${project.variance != null && project.variance < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{project.variance == null ? '—' : money(project.variance)}</b>Variance</span></div>
@@ -1180,8 +1190,8 @@ function ProjectAnalysis() {
           </div>
         </details>)}</div> : <div className="px-4 py-4 text-xs text-slate-500">No project transactions recorded for this coverage.</div>}
       </section>)}
-      {!projects.length && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No project transactions found from {rangeLabel}.</div>}
-      {projects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, projects.length)} of {number(projects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
+      {!filteredProjects.length && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{projectSearch.trim() ? 'No matching SOF or project found.' : `No project transactions found from ${rangeLabel}.`}</div>}
+      {filteredProjects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, filteredProjects.length)} of {number(filteredProjects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
     </div>}
   </Shell>
 }
