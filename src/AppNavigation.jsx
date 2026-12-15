@@ -59,6 +59,7 @@ function Icon({ name, size = 19 }) {
     reference: <><ellipse cx="12" cy="5" rx="8.5" ry="3" /><path d="M3.5 5v7c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3V5M3.5 12v7c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3v-7" /></>,
     worksheets: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M9 9v12M15 9v12M3 15h18" /></>,
     menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
+    close: <path d="m6 6 12 12M18 6 6 18" />,
     sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></>,
     moon: <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.8 8.8 0 1 0 20.5 14.2Z" />,
     chevron: <path d="m9 18 6-6-6-6" />,
@@ -76,7 +77,8 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
   const [pinned, setPinned] = useState(initialPin)
   const [sidebarFocused, setSidebarFocused] = useState(false)
   const [theme, setTheme] = useState(initialTheme)
-  const navigationDropdownRef = useRef(null)
+  const mobileCloseRef = useRef(null)
+  const mobileTriggerRef = useRef(null)
   const activeItem = useMemo(() => NAV_ITEMS.find(item => item.id === active) || NAV_ITEMS[0], [active])
   const sidebarPeeked = desktopNavigation && (pinned || sidebarHovered || sidebarFocused)
   const navigationExpanded = !desktopNavigation || sidebarPeeked
@@ -98,19 +100,40 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
 
   useEffect(() => {
     if (desktopNavigation || !open) return
-    const onPointerDown = event => {
-      if (navigationDropdownRef.current && !navigationDropdownRef.current.contains(event.target)) {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const focusFrame = window.requestAnimationFrame(() => mobileCloseRef.current?.focus())
+    const onKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
         setOpen(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const items = [...document.querySelectorAll(
+        '#eworks-sidebar a[href], #eworks-sidebar button:not([disabled])'
+      )].filter(element => element.getClientRects().length > 0)
+      if (!items.length) {
+        event.preventDefault()
+        mobileCloseRef.current?.focus()
+        return
+      }
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
       }
     }
-    const onEscape = event => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onEscape)
+    document.addEventListener('keydown', onKeyDown)
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onEscape)
+      document.body.style.overflow = previousOverflow
+      window.cancelAnimationFrame(focusFrame)
+      document.removeEventListener('keydown', onKeyDown)
+      if (!window.matchMedia('(min-width: 1280px)').matches) mobileTriggerRef.current?.focus()
     }
   }, [desktopNavigation, open])
 
@@ -148,10 +171,12 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
     <a className="eworks-skip-link" href="#eworks-main-content" onClick={event => { const target = document.getElementById('eworks-main-content'); if (target) { event.preventDefault(); target.focus(); target.scrollIntoView({ block: 'start' }) } }}>Skip to main content</a>
     <aside
       id="eworks-sidebar"
-      className={'eworks-sidebar eworks-sidebar-is-collapsed' + (sidebarPeeked ? ' eworks-sidebar-is-peeked' : '') + (desktopNavigation && pinned ? ' eworks-sidebar-is-pinned' : '')}
+      className={'eworks-sidebar eworks-sidebar-is-collapsed' + (sidebarPeeked ? ' eworks-sidebar-is-peeked' : '') + (desktopNavigation && pinned ? ' eworks-sidebar-is-pinned' : '') + (!desktopNavigation && open ? ' eworks-sidebar-is-mobile-open' : '')}
       data-expanded={navigationExpanded ? 'true' : 'false'}
+      data-mobile-open={!desktopNavigation && open ? 'true' : 'false'}
       aria-label="E-WORKS navigation"
-      inert={!desktopNavigation}
+      aria-hidden={!desktopNavigation && !open}
+      inert={!desktopNavigation && !open}
       onMouseEnter={() => {
         if (desktopNavigation) setSidebarHovered(true)
       }}
@@ -160,6 +185,16 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSidebarFocused(false) }}
     >
       <div className="eworks-sidebar-brand">
+        <button
+          ref={mobileCloseRef}
+          type="button"
+          className="eworks-navigation-mobile-close"
+          onClick={() => setOpen(false)}
+          aria-label="Close navigation"
+          title="Close navigation"
+        >
+          <Icon name="close" size={20} />
+        </button>
         <button
           type="button"
           className="eworks-navigation-trigger eworks-navigation-desktop"
@@ -215,43 +250,33 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
       </div>
     </aside>
 
+    {!desktopNavigation && open && <button
+      type="button"
+      className="eworks-mobile-sidebar-backdrop"
+      aria-label="Close navigation"
+      onClick={() => setOpen(false)}
+    />}
+
     <header className="eworks-topbar">
       <div className="eworks-topbar-heading">
-        <div className="eworks-navigation-dropdown" ref={navigationDropdownRef}>
+        <div className="eworks-navigation-dropdown">
           <button
+            ref={mobileTriggerRef}
             type="button"
             className="eworks-dropdown-trigger"
             onClick={() => setOpen(current => !current)}
-            aria-label="Navigation menu"
+            aria-label={open ? 'Close navigation' : 'Open navigation'}
+            title={open ? 'Close navigation' : 'Open navigation'}
             aria-expanded={open}
-            aria-controls="eworks-navigation-dropdown-panel"
+            aria-controls="eworks-sidebar"
           >
-            <Icon name="chevron-down" size={21} />
+            <Icon name={open ? 'close' : 'menu'} size={21} />
           </button>
-          {open && !desktopNavigation && <nav
-            id="eworks-navigation-dropdown-panel"
-            className="eworks-dropdown-panel"
-            aria-label="E-WORKS navigation menu"
-          >
-            {NAV_GROUPS.map(group => {
-              const items = group.items.filter(item => item.id !== 'users' || role === 'superuser')
-              if (!items.length) return null
-              return <section className="eworks-dropdown-group" key={group.label}>
-                <p className="eworks-dropdown-heading">{group.label}</p>
-                {items.map(item => <a
-                  key={item.id}
-                  href={'#/' + item.id}
-                  className={'eworks-dropdown-link' + (active === item.id ? ' is-active' : '')}
-                  aria-current={active === item.id ? 'page' : undefined}
-                  onClick={() => setOpen(false)}
-                >
-                  <span className="eworks-dropdown-icon"><Icon name={item.icon} size={17} /></span>
-                  <span>{item.label}</span>
-                </a>)}
-              </section>
-            })}
-          </nav>}
         </div>
+        <a href="#/dashboard" className="eworks-mobile-brand" aria-label="E-WORKS financial workspace">
+          <img src="/brands/greenlight-power.png" alt="" />
+          <span><strong>E-WORKS</strong><small>Financial workspace</small></span>
+        </a>
         <div className="eworks-topbar-titles">
           <span className="eworks-topbar-context">{activeGroup?.label || 'ACCOUNT'}</span>
           <span className="eworks-topbar-section">{sectionName}</span>
