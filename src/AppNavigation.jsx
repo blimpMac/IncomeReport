@@ -253,7 +253,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
     {!desktopNavigation && open && <button
       type="button"
       className="eworks-mobile-sidebar-backdrop"
-      aria-label="Close navigation"
+      aria-label="Close navigation overlay"
       onClick={() => setOpen(false)}
     />}
 
@@ -265,7 +265,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
             type="button"
             className="eworks-dropdown-trigger"
             onClick={() => setOpen(current => !current)}
-            aria-label={open ? 'Close navigation' : 'Open navigation'}
+            aria-label={open ? 'Close navigation menu' : 'Open navigation'}
             title={open ? 'Close navigation' : 'Open navigation'}
             aria-expanded={open}
             aria-controls="eworks-sidebar"
