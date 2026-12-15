@@ -1002,7 +1002,9 @@ function ProjectAnalysis() {
               const accountName = account.account || 'Unspecified'
               current.accountsByName.set(accountName, Number(current.accountsByName.get(accountName) || 0) + Number(account.value || 0))
             }
-            for (const field of ['division', 'project_group', 'sof_label', 'sof_key', 'sof_base']) if (row[field]) current[field] = row[field]
+            for (const field of ['division', 'sof_key', 'sof_base']) if (row[field]) current[field] = row[field]
+            if (row.project_group && (!current.project_group || /unclassified|unassigned/i.test(current.project_group))) current.project_group = row.project_group
+            if (row.sof_label && (!current.sof_label || row.sof_label.length > current.sof_label.length)) current.sof_label = row.sof_label
             summaryByProject.set(key, current)
           }
         }
@@ -1042,47 +1044,30 @@ function ProjectAnalysis() {
             await requestSummary(from, through)
             setLastLoadedMonth(monthName(month))
             const partialRows = [...summaryByProject.values()].map(row => ({ ...row, accounts: [...row.accountsByName].map(([account, value]) => ({ account, value })) }))
-            setProjects(makeProjects(partialRows, []))
+            setProjects(makeProjects(partialRows))
           }
         }
         if (!active) return
         const summaryRows = [...summaryByProject.values()].map(row => ({ ...row, accounts: [...row.accountsByName].map(([account, value]) => ({ account, value })) }))
         setLoadingMonth('')
-        setLoadingProgress('Loading project names for the loaded SOFs…')
-        const bases = [...new Set(summaryRows.map(row => String(row.sof_base || '').trim()).filter(Boolean))]
-        const keys = [...new Set(summaryRows.map(row => String(row.sof_key || '').trim()).filter(Boolean))]
-        const referenceRequests = []
-        for (let offset = 0; offset < Math.max(bases.length, keys.length); offset += 200) {
-          const baseBatch = bases.slice(offset, offset + 200)
-          const keyBatch = keys.slice(offset, offset + 200)
-          if (baseBatch.length) referenceRequests.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,construction_classification,contract_value,final_contract_value,total_cost_budget').in('sof_base', baseBatch))
-          if (keyBatch.length) referenceRequests.push(supabase.from('income_reference_projects').select('id,sof_base,sof_key,sof_number,project_name,construction_classification,contract_value,final_contract_value,total_cost_budget').in('sof_key', keyBatch))
-        }
-        const referenceResults = await Promise.all(referenceRequests)
-        const referenceFailure = referenceResults.find(result => result.error)
-        if (referenceFailure) throw referenceFailure.error
-        const refs = [...new Map(referenceResults.flatMap(result => result.data || []).map(ref => [ref.id, ref])).values()]
-        const rows = makeProjects(summaryRows, refs)
-        setProjects(rows)
+        setProjects(makeProjects(summaryRows))
       } catch (loadError) {
         if (active) setError(loadError?.message || 'Unable to load project activity for the selected date range.')
       } finally {
         if (active) { setLoading(false); setLoadingProgress(''); setLoadingMonth('') }
       }
     }
-    const makeProjects = (summaryRows, refs) => summaryRows.map(row => {
-          const ref = refs.find(item =>
-            (row.sof_key && item.sof_key === row.sof_key) ||
-            (row.sof_base && String(item.sof_base || '') === String(row.sof_base)) ||
-            (!row.sof_base && !row.sof_key && row.project_group && item.project_name === row.project_group)
-          )
+    const makeProjects = summaryRows => summaryRows.map(row => {
+          const qbLabel = String(row.sof_label || '').trim()
+          const qbGroup = String(row.project_group || '').trim()
+          const base = String(row.sof_base || '').trim()
+          const genericLabel = qbLabel.replace(/[^a-z0-9]/gi, '').toUpperCase() === 'SOF' + base || qbLabel === base
+          const label = qbLabel && !genericLabel ? qbLabel.replace(/^SOF\s*(\d+)/i, 'SOF $1') : [base ? 'SOF ' + base : '', qbGroup && !/^(unclassified|unassigned)$/i.test(qbGroup) ? qbGroup : ''].filter(Boolean).join(' - ') || qbLabel || 'Unassigned project'
           const project = {
             key: String(row.project_key || 'Unassigned'),
             sofBase: /^\d+$/.test(String(row.sof_base || '')) ? String(row.sof_base) : '',
-            label: [row.sof_base ? `SOF ${row.sof_base}` : '', ref?.project_name || row.project_group || row.sof_label || 'Unassigned project'].filter(Boolean).join(' - '),
-            categoryLabel: categoryName(row.division || ref?.division || ref?.construction_classification),
-            budget: Number(ref?.total_cost_budget || 0),
-            contractValue: Number(ref?.final_contract_value || ref?.contract_value || 0),
+            label,
+            categoryLabel: categoryName(row.division),
             revenue: Number(row.revenue || 0),
             materials: Number(row.materials || 0),
             labor: Number(row.labor || 0),
@@ -1096,7 +1081,6 @@ function ProjectAnalysis() {
             ...project,
             actual,
             cogs: project.materials + project.labor,
-            variance: project.budget > 0 ? project.budget - actual : null,
             grossProfit: project.revenue - actual,
             margin: project.revenue > 0 ? (project.revenue - actual) / project.revenue * 100 : null,
           }
@@ -1112,12 +1096,11 @@ function ProjectAnalysis() {
   const categories = useMemo(() => {
     const map = new Map()
     for (const project of pageProjects) {
-      if (!map.has(project.categoryLabel)) map.set(project.categoryLabel, { name: project.categoryLabel, projects: [], revenue: 0, actual: 0, budget: 0, cogs: 0 })
+      if (!map.has(project.categoryLabel)) map.set(project.categoryLabel, { name: project.categoryLabel, projects: [], revenue: 0, actual: 0, cogs: 0 })
       const group = map.get(project.categoryLabel)
       group.projects.push(project)
       group.revenue += project.revenue
       group.actual += project.actual
-      group.budget += project.budget
       group.cogs += project.cogs
     }
     const order = ['Eworks', 'Supply', 'Service', 'Civil', 'Uncategorized']
@@ -1128,16 +1111,14 @@ function ProjectAnalysis() {
   const totals = useMemo(() => projects.reduce((acc, project) => ({
     revenue: acc.revenue + project.revenue,
     actual: acc.actual + project.actual,
-    budget: acc.budget + project.budget,
     cogs: acc.cogs + project.cogs,
-  }), { revenue: 0, actual: 0, budget: 0, cogs: 0 }), [projects])
-  const variance = totals.budget > 0 ? totals.budget - totals.actual : null
+  }), { revenue: 0, actual: 0, cogs: 0 }), [projects])
 
   if (openSof) return <Shell page="projects"><ProjectSofReport key={`${company}-${openSof}`} company={company} base={openSof} onBack={() => setOpenSof('')} /></Shell>
 
-  return <Shell page="projects">
+  return <Shell page="projects"><div className="project-analysis-list">
     <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review project budgets, actual costs, and income. Click an SOF to open its complete progress and cost monitoring report.</p></div>
+      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review QuickBooks revenue, actual costs, and gross profit. Click an SOF to view its complete actual financial report.</p></div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
         <label className="block text-xs font-semibold text-slate-500">Report period<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="month">Monthly</option><option value="year">Yearly</option><option value="all">All Dates</option><option value="window">14-day window</option></select></label>
@@ -1149,18 +1130,13 @@ function ProjectAnalysis() {
     </div>
     {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric label="Project budget" value={money(totals.budget)} note="Mapped project cost budgets" tone="green" />
+      <Metric label="COGS" value={money(totals.cogs)} note="Materials and labor" tone="blue" />
       <Metric label="Actual project cost" value={money(totals.actual)} note="Materials, labor, overhead and other" tone="blue" />
       <Metric label="Income" value={money(totals.revenue)} note={rangeLabel} tone="green" />
-      <Metric label="Net income" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
+      <Metric label="Gross profit / loss" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
     </div>
     {loading && !projects.length ? <div className="rounded-xl border border-emerald-100 bg-white p-8 text-center text-sm text-slate-500">{loadingProgress || 'Loading project activity…'}</div> : <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"><div><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{filteredProjects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, filteredProjects.length)} of ${number(filteredProjects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></div><label className="block min-w-0 text-xs font-semibold text-slate-600">Find SOF or project<input type="search" value={projectSearch} onChange={event => { setProjectSearch(event.target.value); setPage(0) }} placeholder="Search SOF or project…" className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" /></label></header>
-      {projects.length > 0 && <Card title="Budget utilization" note={`Actual costs against mapped project budgets · ${rangeLabel}`}>
-        <ProjectBars budget={totals.budget} actual={totals.actual} />
-        <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${variance != null && variance < 0 ? 'bg-rose-500' : totals.budget > 0 && totals.actual / totals.budget >= .8 ? 'bg-amber-500' : 'bg-emerald-600'}`} style={{width:`${totals.budget > 0 ? Math.min(100, Math.max(0, totals.actual / totals.budget * 100)) : 0}%`}} /></div>
-        <div className="mt-3 grid gap-3 text-xs text-slate-500 sm:grid-cols-4"><span>Remaining budget <b className="text-slate-800">{variance == null ? '—' : money(variance)}</b></span><span>Utilization <b className="text-slate-800">{totals.budget > 0 ? `${(totals.actual / totals.budget * 100).toFixed(1)}%` : '—'}</b></span><span>COGS <b className="text-slate-800">{money(totals.cogs)}</b></span><span>Projects <b className="text-slate-800">{number(projects.length)}</b></span></div>
-      </Card>}
       {filteredProjects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, filteredProjects.length)} of {number(filteredProjects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
       {categories.map(category => <section key={category.name} className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 px-4 py-4">
@@ -1169,16 +1145,14 @@ function ProjectAnalysis() {
         </div>
         {category.projects.length ? <div className="divide-y divide-slate-100">{[...category.projects].sort((a, b) => a.label.localeCompare(b.label)).map(project => project.sofBase ? <button key={project.key} type="button" onClick={() => setOpenSof(project.sofBase)} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-4 text-left hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700">
           <div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700">›</span><div className="min-w-0"><b className="block break-words text-sm text-slate-800">{project.label}</b><span className="text-xs text-slate-500">{number(project.transactionCount)} transactions · Open SOF report</span></div></div>
-          <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-right text-xs sm:grid-cols-4"><span><b className="block text-slate-800">{money(project.revenue)}</b>Revenue</span><span><b className="block text-slate-800">{money(project.actual)}</b>Actual cost</span><span><b className="block text-slate-800">{money(project.cogs)}</b>COGS</span><span><b className={`block ${project.variance != null && project.variance < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{project.variance == null ? '—' : money(project.variance)}</b>Variance</span></div>
+          <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-right text-xs sm:grid-cols-4"><span><b className="block text-slate-800">{money(project.revenue)}</b>Revenue</span><span><b className="block text-slate-800">{money(project.actual)}</b>Actual cost</span><span><b className="block text-slate-800">{money(project.cogs)}</b>COGS</span><span><b className={`block ${project.grossProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(project.grossProfit)}</b>Gross profit / loss</span></div>
         </button> : <details key={project.key} className="group">
           <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-4 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
             <div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 transition-transform group-open:rotate-90">›</span><div className="min-w-0"><b className="block truncate text-sm text-slate-800">{project.label}</b><span className="text-xs text-slate-500">SOF {project.key} · {number(project.transactionCount)} transactions</span></div></div>
-            <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-right text-xs sm:grid-cols-4"><span><b className="block text-slate-800">{money(project.revenue)}</b>Revenue</span><span><b className="block text-slate-800">{money(project.actual)}</b>Actual cost</span><span><b className="block text-slate-800">{money(project.cogs)}</b>COGS</span><span><b className={`block ${project.variance != null && project.variance < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{project.variance == null ? '—' : money(project.variance)}</b>Variance</span></div>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-right text-xs sm:grid-cols-4"><span><b className="block text-slate-800">{money(project.revenue)}</b>Revenue</span><span><b className="block text-slate-800">{money(project.actual)}</b>Actual cost</span><span><b className="block text-slate-800">{money(project.cogs)}</b>COGS</span><span><b className={`block ${project.grossProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(project.grossProfit)}</b>Gross profit / loss</span></div>
           </summary>
           <div className="grid gap-4 border-t border-slate-100 bg-slate-50/60 p-4 lg:grid-cols-2">
             <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-slate-200 bg-white p-3"><p className="text-xs text-slate-500">Actual project cost</p><b className="mt-1 block text-lg text-slate-900">{money(project.actual)}</b></div><div className="rounded-xl border border-slate-200 bg-white p-3"><p className="text-xs text-slate-500">Budget variance</p><b className={`mt-1 block text-lg ${project.variance != null && project.variance < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{project.variance == null ? 'No budget' : money(project.variance)}</b><p className="mt-1 text-[11px] text-slate-400">{project.variance == null ? 'No mapped budget available' : project.variance >= 0 ? 'Under budget' : 'Over budget'}</p></div></div>
-              <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-sm font-semibold text-slate-800">Budget vs actual</h3><ProjectBars budget={project.budget} actual={project.actual} /></div>
               <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-sm font-semibold text-slate-800">Cost breakdown</h3>
                 {[['Materials', project.materials], ['Labor', project.labor], ['Overhead', project.overhead], ['Other / unmapped', project.other]].map(([label, value], index) => <div key={label} className="mb-3 last:mb-0"><div className="mb-1 flex justify-between gap-3 text-xs"><span className="text-slate-600">{label}</span><b className="text-slate-800">{money(value)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full" style={{ width: `${project.actual > 0 ? Math.max(0, Number(value) / project.actual * 100) : 0}%`, background: ['#16876f', '#397da3', '#d7973e', '#bd6670'][index] }} /></div></div>)}
               </div>
@@ -1193,7 +1167,7 @@ function ProjectAnalysis() {
       {!filteredProjects.length && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{projectSearch.trim() ? 'No matching SOF or project found.' : `No project transactions found from ${rangeLabel}.`}</div>}
       {filteredProjects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, filteredProjects.length)} of {number(filteredProjects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
     </div>}
-  </Shell>
+  </div></Shell>
 }
 
 
