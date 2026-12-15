@@ -88,3 +88,11 @@ html.dark .sof-progress-report { --report-analysis-header: #205e60; }
   #root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-remarks { min-width: 10rem; }
   #root .eworks-route-enter .sof-progress-report .sof-progress-table :is(th,td) { padding: .55rem; }
 }
+
+/* Keep report tables readable without page-level horizontal overflow. */
+@media screen {
+  #root .eworks-route-enter .sof-progress-report .sof-progress-table-wrap { overflow-x: auto !important; }
+  #root .eworks-route-enter .sof-progress-report .sof-progress-table { table-layout: auto !important; }
+  #root .eworks-route-enter .sof-progress-report .sof-progress-table :is(th,td) { padding: .75rem .8rem; font-size: .8rem; }
+  #root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-remarks { min-width: 11rem; }
+}

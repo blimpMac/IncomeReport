@@ -26,6 +26,7 @@ import './workspace-theme.css'
 import './eworks-shell.css'
 import './eworks-theme-overrides.css'
 import './brand-refresh.css'
+import './workspace-refinement.css'
 
 function openSofPrintDialog() {
   const selectedSof = document.querySelector('main select')?.value || 'Report'
@@ -91,12 +92,34 @@ function ResponsiveTableLabels() {
 
     const labelTables = () => {
       root.querySelectorAll('main table:not(.sof-budget-sheet)').forEach(table => {
-        const header = table.querySelector('thead tr')
-        if (!header) return
-        const labels = [...header.querySelectorAll('th')].map(th =>
+        const headers = table.tHead ? [...table.tHead.rows] : []
+        if (!headers.length) return
+        // Grouped financial headings and report totals must stay in their
+        // original table. Flattening them into generic cards loses column meaning.
+        const grouped = headers.length > 1 || headers.some(row => [...row.cells].some(cell => cell.colSpan > 1 || cell.rowSpan > 1))
+        const rowHeaders = Boolean(table.querySelector('tbody th, tfoot th'))
+        const nativeReport = table.classList.contains('sof-progress-table')
+        if (grouped || rowHeaders || nativeReport) {
+          table.classList.remove('responsive-record-table')
+          table.parentElement?.classList.remove('responsive-table-host')
+          if (!table.classList.contains('eworks-grouped-table')) table.classList.add('eworks-grouped-table')
+          const host = table.parentElement
+          if (host && !host.classList.contains('eworks-grouped-table-host')) {
+            host.classList.add('eworks-grouped-table-host')
+            if (!host.hasAttribute('tabindex')) host.tabIndex = 0
+            if (!host.hasAttribute('role')) host.setAttribute('role', 'region')
+            if (!host.hasAttribute('aria-label')) host.setAttribute('aria-label', table.getAttribute('aria-label') || 'Financial table, scroll horizontally if needed')
+          }
+          return
+        }
+        table.classList.remove('eworks-grouped-table')
+        table.parentElement?.classList.remove('eworks-grouped-table-host')
+        const labels = [...headers[0].cells].map(th =>
           (th.textContent || '').replace(/\s+/g, ' ').trim()
         )
         if (!labels.length) return
+        const density = labels.length <= 4 ? 'small' : labels.length <= 7 ? 'compact' : 'wide'
+        if (table.dataset.tableDensity !== density) table.dataset.tableDensity = density
 
         if (!table.classList.contains('responsive-record-table')) {
           table.classList.add('responsive-record-table')
