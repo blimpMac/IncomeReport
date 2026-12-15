@@ -81,7 +81,6 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
   const activeItem = useMemo(() => NAV_ITEMS.find(item => item.id === active) || NAV_ITEMS[0], [active])
   const sidebarPeeked = desktopNavigation && (pinned || sidebarHovered || sidebarFocused)
   const navigationExpanded = !desktopNavigation || sidebarPeeked
-  const activeGroup = NAV_GROUPS.find(group => group.items.some(item => item.id === active))
   const sectionName = active === 'profile' ? 'Profile' : activeItem.label
   useEffect(() => { try { localStorage.setItem(NAV_PIN_KEY, String(pinned)) } catch {} }, [pinned])
 
@@ -256,7 +255,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
           </nav>}
         </div>
         <div className="eworks-topbar-titles">
-          <span className="eworks-topbar-context">{activeGroup?.label || 'ACCOUNT'}</span>
+          <span className="eworks-topbar-context">E-WORKS FINANCIAL WORKSPACE</span>
           <span className="eworks-topbar-section">{sectionName}</span>
         </div>
       </div>
