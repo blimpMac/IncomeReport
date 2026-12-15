@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { money, number, pct, shortDate, supabase } from './lib.js'
-import { makeQbReport } from './project-sof-data.js'
+import { makeQbReport, usableQbGroup } from './project-sof-data.js'
 import './project-sof-report.css'
 
 const PAGE_SIZE = 10
@@ -13,6 +13,32 @@ async function fetchAll(makeQuery) {
     rows.push(...(data || []))
     if (!data || data.length < 500) return rows
   }
+}
+
+// Metadata fallback is scoped to the same company and SOF. Select the most recent
+// named record from the preferred QuickBooks label first. If it has no named
+// group, look at other recorded labels for this same SOF, without inventing a client.
+async function loadQbMetadata(company, base, preferredKey) {
+  const namedQuery = key => {
+    let query = supabase.from('income_all_transactions')
+      .select('project_group,division')
+      .eq('company', company).eq('sof_base', base)
+      .not('project_group', 'is', null)
+      .not('project_group', 'in', '("","Unclassified","Unassigned","Unknown","N/A","None","-")')
+    if (key) query = query.eq('sof_key', key)
+    return query.order('transaction_date', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).limit(1)
+  }
+  const preferred = await namedQuery(preferredKey)
+  if (preferred.error) throw preferred.error
+  const first = preferred.data?.[0]
+  if (usableQbGroup(first)) return { projectGroup: usableQbGroup(first), division: String(first.division ?? '').trim() }
+  if (preferredKey) {
+    const fallback = await namedQuery('')
+    if (fallback.error) throw fallback.error
+    const row = fallback.data?.[0]
+    if (usableQbGroup(row)) return { projectGroup: usableQbGroup(row), division: String(row.division ?? '').trim() }
+  }
+  return {}
 }
 
 function Info({ label, value }) {
@@ -59,7 +85,10 @@ export default function ProjectSofReport({ company, base, onBack }) {
           fetchAll(() => supabase.rpc('income_sof_summary_by_company', { p_company: company }).eq('sof_base', base).order('sof_key')),
           fetchAll(() => supabase.rpc('income_cost_account_breakdown_by_company', { p_company: company, p_sof_base: base }).order('category').order('account')).then(data => ({ data })).catch(error => ({ error })),
         ])
-        if (active) setState({ loading: false, data: makeQbReport(summaries, accountResult.data ?? null, base), error: '', accountError: accountResult.error?.message || '' })
+        const report = makeQbReport(summaries, accountResult.data ?? null, base)
+        // Failure to retrieve optional descriptive metadata must never hide QB actuals.
+        const metadata = report ? await loadQbMetadata(company, base, report.preferredKey).catch(() => ({})) : {}
+        if (active) setState({ loading: false, data: report ? { ...report, ...metadata } : null, error: '', accountError: accountResult.error?.message || '' })
       } catch (error) {
         if (active) setState({ loading: false, data: null, error: error?.message || 'Unable to load QuickBooks records for this SOF.', accountError: '' })
       }
@@ -75,7 +104,10 @@ export default function ProjectSofReport({ company, base, onBack }) {
       <section className="sof-progress-section">
         <header className="sof-progress-report-heading"><div><span>E-WORKS</span><h2>Project Financial Report</h2><p>Actual QuickBooks records</p></div><div className="sof-progress-id">SOF # {base}</div></header>
         <dl className="sof-progress-info-grid">
-          <Info label="QuickBooks SOF label" value={report.label}/><Info label="Company" value={company}/>
+          <Info label={report.projectNameSource === 'Reference Data' ? 'Project name' : 'Project / QuickBooks SOF label'} value={report.projectName}/><Info label="Company" value={company}/>
+          {report.projectNameSource === 'Reference Data' && report.projectName !== report.label && <Info label="QuickBooks SOF label" value={report.label}/>}
+          <Info label="QuickBooks project group" value={report.projectGroup}/>
+          <Info label="Division" value={report.division}/>
           {report.firstDate && <Info label="First recorded transaction" value={shortDate(report.firstDate)}/>}
           {report.lastDate && <Info label="Latest recorded transaction" value={shortDate(report.lastDate)}/>}
           <Info label="QuickBooks transactions" value={number(report.count)}/>

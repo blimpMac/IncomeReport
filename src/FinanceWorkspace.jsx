@@ -959,7 +959,7 @@ function ProjectAnalysis() {
   const [openSof, setOpenSof] = useState('')
   const [projectSearch, setProjectSearch] = useState('')
   const availableYears = [...new Set(availableMonths.map(value => value.slice(0, 4)))]
-  const monthsInYear = availableMonths.filter(value => value.startsWith(selectedYear))
+  const monthsInYear = useMemo(() => availableMonths.filter(value => value.startsWith(selectedYear)), [availableMonths, selectedYear])
   useEffect(() => {
     if (availableYears.length && !availableYears.includes(selectedYear)) setSelectedYear(availableYears[0])
     else if (!availableYears.length && !periodsLoading) setSelectedYear('')
@@ -1003,7 +1003,7 @@ function ProjectAnalysis() {
               current.accountsByName.set(accountName, Number(current.accountsByName.get(accountName) || 0) + Number(account.value || 0))
             }
             for (const field of ['division', 'sof_key', 'sof_base']) if (row[field]) current[field] = row[field]
-            if (row.project_group && (!current.project_group || /unclassified|unassigned/i.test(current.project_group))) current.project_group = row.project_group
+            if (row.project_group && !/^(unclassified|unassigned)$/i.test(row.project_group) && (!current.project_group || /^(unclassified|unassigned)$/i.test(current.project_group))) current.project_group = row.project_group
             if (row.sof_label && (!current.sof_label || row.sof_label.length > current.sof_label.length)) current.sof_label = row.sof_label
             summaryByProject.set(key, current)
           }

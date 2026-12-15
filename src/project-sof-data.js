@@ -8,6 +8,7 @@ export function makeQbReport(rows, accountRows, base) {
   const variants = selected.map(row => ({
     key: clean(row.sof_key),
     label: clean(row.sof_label) || clean(row.sof_key) || 'SOF ' + base,
+    projectName: clean(row.project_name),
     count: Number(row.transaction_count || 0),
     revenue: cents(row.revenue) / 100,
     cost: cents(row.total_cost) / 100,
@@ -30,6 +31,9 @@ export function makeQbReport(rows, accountRows, base) {
     .map(row => ({ ...row, share: cost === 0 ? null : row.cost / cost * 100 }))
   return {
     label: preferred.label,
+    preferredKey: preferred.key,
+    projectName: preferred.projectName || preferred.label,
+    projectNameSource: preferred.projectName ? 'Reference Data' : 'QuickBooks',
     count, revenue, cost, profit,
     margin: revenue === 0 ? null : profit / revenue * 100,
     firstDate: selected.map(row => row.first_transaction_date).filter(Boolean).sort()[0],
@@ -38,4 +42,11 @@ export function makeQbReport(rows, accountRows, base) {
     accountsMatch: accountRows == null ? null : accounts.reduce((total, row) => total + cents(row.cost), 0) === cents(cost),
     categoriesMatch: categories.reduce((total, row) => total + cents(row.cost), 0) === cents(cost),
   }
+}
+
+// The group comes from the selected SOF's uploaded QuickBooks transactions, not the
+// counterparty/vendor name. Do not label an unclassified transaction as a project group.
+export function usableQbGroup(row) {
+  const value = String(row?.project_group ?? '').trim()
+  return value && !/^(unclassified|unassigned|unknown|n\/a|none|-+)$/i.test(value) ? value : ''
 }
