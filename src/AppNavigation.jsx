@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 const NAV_GROUPS = [
   {
@@ -30,7 +30,6 @@ const NAV_GROUPS = [
   },
 ]
 
-const NAV_ITEMS = NAV_GROUPS.flatMap(group => group.items)
 const THEME_KEY = 'eworks-theme'
 const NAV_PIN_KEY = 'eworks-navigation-pinned-v4'
 function initialPin() { try { return localStorage.getItem(NAV_PIN_KEY) === 'true' } catch { return false } }
@@ -80,7 +79,6 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
   const [accountOpen, setAccountOpen] = useState(false)
   const navigationDropdownRef = useRef(null)
   const accountDropdownRef = useRef(null)
-  const activeItem = useMemo(() => NAV_ITEMS.find(item => item.id === active) || NAV_ITEMS[0], [active])
   const navigationExpanded = !desktopNavigation || pinned
   useEffect(() => { try { localStorage.setItem(NAV_PIN_KEY, String(pinned)) } catch {} }, [pinned])
 
@@ -159,7 +157,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
     <a className="eworks-skip-link" href="#eworks-main-content" onClick={event => { const target = document.getElementById('eworks-main-content'); if (target) { event.preventDefault(); target.focus(); target.scrollIntoView({ block: 'start' }) } }}>Skip to main content</a>
     <aside
       id="eworks-sidebar"
-      className={'eworks-sidebar eworks-sidebar-is-collapsed' + (sidebarPeeked ? ' eworks-sidebar-is-peeked' : '') + (desktopNavigation && pinned ? ' eworks-sidebar-is-pinned' : '')}
+      className={'eworks-sidebar eworks-sidebar-is-collapsed' + (desktopNavigation && pinned ? ' eworks-sidebar-is-peeked' : '') + (desktopNavigation && pinned ? ' eworks-sidebar-is-pinned' : '')}
       data-expanded={navigationExpanded ? 'true' : 'false'}
       aria-label="E-WORKS navigation"
       inert={!desktopNavigation}
