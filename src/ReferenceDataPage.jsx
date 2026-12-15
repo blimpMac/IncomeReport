@@ -258,17 +258,18 @@ export default function ReferenceDataPage() {
   const visible = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
 
   return <div className="min-w-0">
-    <div className="mb-5 flex min-w-0 flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <header className="ew-page-header">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold text-slate-950">Reference Data</h1>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">Project master information and a consolidated SOF financial register using Reference Data estimates and QuickBooks actuals.</p>
+        <p className="ew-eyebrow">DATA MANAGEMENT</p>
+        <h1>Reference data</h1>
+        <p className="ew-page-sub">Project master information and a consolidated SOF financial register using Reference Data estimates and QuickBooks actuals.</p>
       </div>
-      <label className="relative block w-full max-w-md">
+      <div className="ew-page-actions"><label className="relative block w-full max-w-md">
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">⌕</span>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF, project, client, or status…" className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-9 text-sm shadow-sm" />
         {search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">×</button>}
-      </label>
-    </div>
+      </label></div>
+    </header>
 
     <div className="mb-4 inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
       <button onClick={() => setTab('master')} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === 'master' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>Reference Master</button>

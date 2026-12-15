@@ -150,7 +150,7 @@ export default function UserAdministration({ user }) {
   }
 
   return <div className="mx-auto w-full max-w-6xl p-4 sm:p-6">
-    <div className="mb-6"><p className="text-xs font-bold uppercase tracking-widest text-emerald-700">Superuser</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">User administration</h1><p className="mt-1 text-sm text-slate-500">Review registrations and manage E-WORKS workspace access.</p></div>
+    <header className="ew-page-header"><div className="min-w-0"><p className="ew-eyebrow">DATA MANAGEMENT</p><h1>User administration</h1><p className="ew-page-sub">Review registrations and manage E-WORKS workspace access.</p></div></header>
     {error && <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     {notice && <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</div>}
     <section className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
@@ -161,29 +161,29 @@ export default function UserAdministration({ user }) {
           <option value="">Select receiving account</option>
           {accounts.filter(account => account.is_active && account.role !== 'superuser').map(account => <option key={account.user_id} value={account.user_id}>{account.full_name || account.email || account.user_id} — {account.email}</option>)}
         </select>
-        {handoffStage === 'idle' && <button type="button" onClick={beginHandoff} disabled={!handoffTargetId || !!busy} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'handoff' ? 'Sending code…' : 'Send handoff code'}</button>}
+        {handoffStage === 'idle' && <button type="button" onClick={beginHandoff} disabled={!handoffTargetId || !!busy} className="ew-btn ew-btn--primary">{busy === 'handoff' ? 'Sending code…' : 'Send handoff code'}</button>}
         {handoffStage === 'otp' && <form onSubmit={verifyHandoffOtp} className="flex flex-1 flex-col gap-2 sm:flex-row">
           <input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={handoffOtp} onChange={event => setHandoffOtp(event.target.value)} placeholder="6-digit email code" required className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <button type="submit" disabled={!!busy || handoffOtp.length !== 6} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'handoff-verify' ? 'Verifying…' : 'Verify code'}</button>
-          <button type="button" onClick={cancelHandoff} disabled={!!busy} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">Cancel</button>
+          <button type="submit" disabled={!!busy || handoffOtp.length !== 6} className="ew-btn ew-btn--primary">{busy === 'handoff-verify' ? 'Verifying…' : 'Verify code'}</button>
+          <button type="button" onClick={cancelHandoff} disabled={!!busy} className="ew-btn ew-btn--secondary">Cancel</button>
         </form>}
         {handoffStage === 'verified' && <div className="flex gap-2">
-          <button type="button" onClick={completeHandoff} disabled={!!busy} className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'handoff-complete' ? 'Transferring…' : 'Complete handoff'}</button>
-          <button type="button" onClick={cancelHandoff} disabled={!!busy} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">Cancel</button>
+          <button type="button" onClick={completeHandoff} disabled={!!busy} className="ew-btn ew-btn--danger">{busy === 'handoff-complete' ? 'Transferring…' : 'Complete handoff'}</button>
+          <button type="button" onClick={cancelHandoff} disabled={!!busy} className="ew-btn ew-btn--secondary">Cancel</button>
         </div>}
       </div>
     </section>
     <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold text-slate-900">Registration requests</h2><p className="text-xs text-slate-500">New registrations remain blocked until approved.</p></div><button onClick={load} className="rounded-lg border px-3 py-2 text-xs">Refresh</button></div>
+      <div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold text-slate-900">Registration requests</h2><p className="text-xs text-slate-500">New registrations remain blocked until approved.</p></div><button onClick={load} className="ew-btn ew-btn--secondary ew-btn--sm">Refresh</button></div>
       <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Name</th><th className="p-2">Email</th><th className="p-2">Status</th><th className="p-2">Action</th></tr></thead><tbody>
-        {requests.map(x => <tr key={x.user_id} className="border-b last:border-0"><td className="p-2 font-medium">{x.full_name || '—'}</td><td className="p-2">{x.email}</td><td className="p-2 capitalize">{x.status}</td><td className="p-2"><div className="flex gap-2">{x.status !== 'approved' && <button disabled={!!busy} onClick={() => approve(x)} className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{busy === x.user_id ? 'Saving…' : 'Approve'}</button>}{x.status !== 'rejected' && <button disabled={!!busy} onClick={() => reject(x)} className="rounded-md border px-3 py-1.5 text-xs disabled:opacity-50">Reject</button>}</div></td></tr>)}
+        {requests.map(x => <tr key={x.user_id} className="border-b last:border-0"><td className="p-2 font-medium">{x.full_name || '—'}</td><td className="p-2">{x.email}</td><td className="p-2 capitalize">{x.status}</td><td className="p-2"><div className="flex gap-2">{x.status !== 'approved' && <button disabled={!!busy} onClick={() => approve(x)} className="ew-btn ew-btn--primary ew-btn--sm">{busy === x.user_id ? 'Saving…' : 'Approve'}</button>}{x.status !== 'rejected' && <button disabled={!!busy} onClick={() => reject(x)} className="ew-btn ew-btn--secondary ew-btn--sm">Reject</button>}</div></td></tr>)}
         {!requests.length && <tr><td colSpan="4" className="p-6 text-center text-sm text-slate-500">No registration requests.</td></tr>}
       </tbody></table></div>
     </section>
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <h2 className="mb-1 font-semibold text-slate-900">Authorized accounts</h2><p className="mb-3 text-xs text-slate-500">Superuser access is protected and cannot be disabled or removed here.</p>
       <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Account</th><th className="p-2">Role</th><th className="p-2">Status</th><th className="p-2">Actions</th></tr></thead><tbody>
-        {accounts.map(x => <tr key={x.user_id} className="border-b last:border-0"><td className="p-2"><div className="font-medium">{x.full_name || x.email || x.user_id}</div><div className="text-xs text-slate-500">{x.email || x.user_id}</div></td><td className="p-2 capitalize">{x.role}</td><td className="p-2">{x.is_active ? 'Active' : 'Disabled'}</td><td className="p-2">{x.role === 'superuser' ? <span className="text-xs font-semibold text-emerald-700">Protected superuser</span> : <div className="flex gap-2"><button disabled={!!busy} onClick={() => toggle(x)} className="rounded-md border px-3 py-1.5 text-xs disabled:opacity-50">{x.is_active ? 'Disable' : 'Enable'}</button><button disabled={!!busy} onClick={() => remove(x)} className="rounded-md border border-rose-200 px-3 py-1.5 text-xs text-rose-700 disabled:opacity-50">Remove</button></div>}</td></tr>)}
+        {accounts.map(x => <tr key={x.user_id} className="border-b last:border-0"><td className="p-2"><div className="font-medium">{x.full_name || x.email || x.user_id}</div><div className="text-xs text-slate-500">{x.email || x.user_id}</div></td><td className="p-2 capitalize">{x.role}</td><td className="p-2">{x.is_active ? 'Active' : 'Disabled'}</td><td className="p-2">{x.role === 'superuser' ? <span className="text-xs font-semibold text-emerald-700">Protected superuser</span> : <div className="flex gap-2"><button disabled={!!busy} onClick={() => toggle(x)} className="ew-btn ew-btn--secondary ew-btn--sm">{x.is_active ? 'Disable' : 'Enable'}</button><button disabled={!!busy} onClick={() => remove(x)} className="rounded-md border border-rose-200 px-3 py-1.5 text-xs text-rose-700 disabled:opacity-50">Remove</button></div>}</td></tr>)}
         {!accounts.length && <tr><td colSpan="4" className="p-6 text-center text-sm text-slate-500">No authorized accounts.</td></tr>}
       </tbody></table></div>
     </section>

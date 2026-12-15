@@ -19,7 +19,7 @@ function Shell({ children }) {
 }
 
 function Card({ title, note, children, className = '' }) {
-  return <section className={`min-w-0 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm ${className}`}><div className="mb-4"><h2 className="font-semibold text-slate-900">{title}</h2>{note && <p className="mt-1 text-xs text-slate-500">{note}</p>}</div>{children}</section>
+  return <section className={`min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}><div className="mb-4"><h2 className="font-semibold text-slate-900">{title}</h2>{note && <p className="mt-1 text-xs text-slate-500">{note}</p>}</div>{children}</section>
 }
 
 const monitorMoney = value => `₱${Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -725,8 +725,8 @@ function MainDashboard() {
   return <Shell>
     <div className="monitor-heading dashboard-heading">
       <div>
-        <p className="monitor-eyebrow">E-WORKS · BUSINESS OVERVIEW</p>
-        <h1>Overall dashboard</h1>
+        <p className="monitor-eyebrow">OVERVIEW</p>
+        <h1>Financial monitor</h1>
         <p>Company-wide financial performance, project delivery, and cost trends.</p>
       </div>
       <div className="monitor-period dashboard-filters">
@@ -1118,7 +1118,7 @@ function ProjectAnalysis() {
 
   return <Shell page="projects"><div className="project-analysis-list">
     <div className="ew-project-heading mb-5 flex flex-col gap-4">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">Project monitoring</p><h1 className="mt-1 text-2xl font-semibold text-slate-950">Project Analysis</h1><p className="mt-1 text-sm text-slate-500">Review QuickBooks revenue, actual costs, and gross profit. Click an SOF to view its complete actual financial report.</p></div>
+      <div className="min-w-0"><p className="ew-eyebrow">OVERVIEW</p><h1>Project analysis</h1><p className="ew-page-sub">Review QuickBooks revenue, actual costs, and gross profit. Click an SOF to view its complete actual financial report.</p></div>
       <div className="ew-project-filters flex flex-wrap items-end gap-3">
         <label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
         <label className="block text-xs font-semibold text-slate-500">Report period<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="month">Monthly</option><option value="year">Yearly</option><option value="all">All Dates</option><option value="window">14-day window</option></select></label>
@@ -1472,17 +1472,17 @@ function BudgetDashboard() {
   }
 
   return <Shell>
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div><h1 className="text-2xl font-semibold text-slate-950">Budget Dashboard</h1><p className="mt-1 text-sm text-slate-500">Monitor allocated project budgets against actual QuickBooks costs.</p><p className="mt-1 text-xs text-slate-400">Budget reference register · actual QuickBooks costs filtered by company.</p></div>
-      <label className="block min-w-[220px] text-xs font-semibold text-slate-600">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-    </div>
+    <header className="ew-page-header">
+      <div className="min-w-0"><p className="ew-eyebrow">OVERVIEW</p><h1>Budget dashboard</h1><p className="ew-page-sub">Monitor allocated project budgets against actual QuickBooks costs.</p><p className="mt-1 text-xs text-slate-400">Budget reference register · actual QuickBooks costs filtered by company.</p></div>
+      <div className="ew-page-actions"><label className="block min-w-[220px] text-xs font-semibold text-slate-600">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label></div>
+    </header>
     {error&&<div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     {exportSuccess&&<div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{exportSuccess}</div>}
     {manualSuccess&&<div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{manualSuccess}</div>}
     <Card title="Manual project budget" note="Add or update a project allocation by SOF. Materials, Labor, and Overhead are summed automatically for budget monitoring and exports.">
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setManualOpen(value => !value)} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">{manualOpen ? 'Close manual entry' : 'Add budget manually'}</button>
-        <button type="button" onClick={exportBudgetRegister} disabled={exportingRegister || loading || !projects.length} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{exportingRegister ? 'Preparing XLSX…' : 'Export Budget Sample XLSX'}</button>
+        <button type="button" onClick={() => setManualOpen(value => !value)} className="ew-btn ew-btn--secondary">{manualOpen ? 'Close manual entry' : 'Add budget manually'}</button>
+        <button type="button" onClick={exportBudgetRegister} disabled={exportingRegister || loading || !projects.length} className="ew-btn ew-btn--primary">{exportingRegister ? 'Preparing XLSX…' : 'Export Budget Sample XLSX'}</button>
       </div>
       {manualOpen && <form onSubmit={addManualBudget} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 xl:grid-cols-4">
         <label className="text-xs font-semibold text-slate-600">S.O #<input required value={manualBudget.sof} onChange={event => setManualBudget(current => ({ ...current, sof: event.target.value }))} placeholder="252" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
@@ -1497,7 +1497,7 @@ function BudgetDashboard() {
           <strong className="mt-1 block text-base tabular-nums text-emerald-900">{money(manualBudgetTotal)}</strong>
           <span className="text-[10px] text-emerald-800">Materials + Labor + Overhead</span>
         </div>
-        <div className="flex items-end xl:col-span-4"><button type="submit" disabled={manualSaving} className="rounded-lg bg-[#173b68] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{manualSaving ? 'Saving budget…' : 'Save project budget'}</button></div>
+        <div className="flex items-end xl:col-span-4"><button type="submit" disabled={manualSaving} className="ew-btn ew-btn--primary">{manualSaving ? 'Saving budget…' : 'Save project budget'}</button></div>
       </form>}
     </Card>
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -1520,7 +1520,7 @@ function BudgetDashboard() {
           {exportType==='range'&&<><label className="text-xs font-semibold text-slate-600">Start date<input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/></label><label className="text-xs font-semibold text-slate-600">End date<input type="date" min={startDate||undefined} value={endDate} onChange={e=>setEndDate(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/></label></>}
         </div>
         <p className="text-xs text-slate-500 xl:max-w-[240px]">The selected period filters the transaction table below and is also used for the XLSX export.</p>
-        <button type="button" onClick={exportWorkbook} disabled={exporting||loading||!projects.length} className="rounded-lg bg-[#173b68] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{exporting?'Preparing XLSX…':'Export Budget XLSX'}</button>
+        <button type="button" onClick={exportWorkbook} disabled={exporting||loading||!projects.length} className="ew-btn ew-btn--primary">{exporting?'Preparing XLSX…':'Export Budget XLSX'}</button>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1150px] border-collapse text-xs">
@@ -1704,10 +1704,10 @@ function TransactionDetails() {
 
   return <Shell page="transactions">
     <div className="mb-6 flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><h1 className="text-2xl font-semibold text-slate-950">All Transactions</h1><p className="mt-1 text-sm text-slate-500">Company-separated QuickBooks ledger. Filters are applied in the database before rows are returned.</p></div>
-        <a href="#/dashboard" className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">← Back to Financial Monitor</a>
-      </div>
+      <header className="ew-page-header">
+        <div className="min-w-0"><p className="ew-eyebrow">OVERVIEW</p><h1>All transactions</h1><p className="ew-page-sub">Company-separated QuickBooks ledger. Filters are applied in the database before rows are returned.</p></div>
+        <div className="ew-page-actions"><a href="#/dashboard" className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">← Back to Financial Monitor</a></div>
+      </header>
       <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-sm font-semibold text-slate-800">Transaction filters</h2><p className="text-xs text-slate-500">Use one set of filters to narrow the ledger and its search results.</p></div><button type="button" onClick={() => { resetTransactionFilters(); setCompany('Greenlight Power Inc.') }} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Reset filters</button></div>
         <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
@@ -1718,7 +1718,7 @@ function TransactionDetails() {
           <label className="text-xs font-semibold text-slate-600">Category<select value={category} onChange={e => {setCategory(e.target.value);setCursorStack([])}} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-800"><option value="all">All categories</option><option value="Revenue">Revenue</option><option value="Materials">Materials</option><option value="Overhead">Overhead</option><option value="Labor">Labor</option><option value="Other">Other</option></select></label>
           <label className="min-w-0 text-xs font-semibold text-slate-600 xl:col-span-1">Search transactions<input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { setAppliedSearch(searchTerm.trim()); setCursorStack([]) } }} placeholder="Client, SOF, memo, account or type" className="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" /></label>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-500">Company, division, date and category filters update the ledger automatically. Search by keyword and press Search.</p><button type="button" onClick={() => {setAppliedSearch(searchTerm.trim());setCursorStack([])}} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Search</button></div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-500">Company, division, date and category filters update the ledger automatically. Search by keyword and press Search.</p><button type="button" onClick={() => {setAppliedSearch(searchTerm.trim());setCursorStack([])}} className="ew-btn ew-btn--primary">Search</button></div>
       </div>
     </div>
     <div className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
@@ -1754,7 +1754,7 @@ function TransactionDetails() {
 
       <div className="mt-3 flex min-w-0 flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-end">
         <label className="min-w-0 flex-1 text-xs font-semibold text-slate-600">Save current filters<input value={viewName} onChange={event => setViewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') saveCurrentView() }} placeholder="e.g. Eworks monthly expenses" maxLength={50} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" /></label>
-        <button type="button" onClick={saveCurrentView} disabled={!viewName.trim()} className="rounded-lg border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-800 disabled:cursor-not-allowed disabled:opacity-40">Save view</button>
+        <button type="button" onClick={saveCurrentView} disabled={!viewName.trim()} className="ew-btn ew-btn--secondary">Save view</button>
         {savedViews.length > 0 && <label className="min-w-0 flex-1 text-xs font-semibold text-slate-600">Saved views<select defaultValue="" onChange={event => { const view = savedViews.find(item => String(item.id) === event.target.value); if (view) applySavedView(view); event.target.value = '' }} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">Choose a saved view…</option>{savedViews.map(view => <option key={view.id} value={view.id}>{view.name}</option>)}</select></label>}
       </div>
       {appliedSearch && <p className="mt-2 text-xs text-slate-500">Search results for <b className="text-slate-700">{appliedSearch}</b> · company-scoped records only.</p>}
@@ -1762,9 +1762,9 @@ function TransactionDetails() {
     {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     {exportSuccess && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{exportSuccess}</div>}
     <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-slate-900">QuickBooks transaction ledger · {company}</h2><p className="mt-1 text-xs text-slate-500">Actual transaction dates · newest first · 50-row keyset pagination · category retained</p></div><div className="flex items-center gap-2"><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{rows.length} records on this page</span><button type="button" onClick={exportCsv} disabled={exporting || loading} className="rounded-lg bg-[#173b68] px-3 py-2 text-xs font-semibold text-white hover:bg-[#102d50] disabled:cursor-not-allowed disabled:opacity-50">{exporting ? 'Preparing CSV…' : 'Export CSV'}</button></div></div>
-      <div className="overflow-x-auto"><table className="all-transactions-table w-full text-left text-sm"><colgroup><col style={{ width: '6%' }} /><col style={{ width: '10%' }} /><col style={{ width: '9%' }} /><col style={{ width: '14%' }} /><col style={{ width: '7%' }} /><col style={{ width: '21%' }} /><col style={{ width: '12%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /></colgroup><thead className="bg-[#173b68] text-xs uppercase text-white"><tr><th className="px-3 py-3">Details</th>{['TYPE','DATE','PROJECT CLIENT','SOF #','MEMO DESC.','ACCOUNT','DEBIT','CREDIT','RUNNING BALANCE'].map(x => <th key={x} className="whitespace-normal px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => <React.Fragment key={row.id}><tr className={expandedTransactionId === row.id ? 'bg-emerald-50/60' : ''}><td className="px-3 py-3"><button type="button" aria-expanded={expandedTransactionId === row.id} onClick={() => setExpandedTransactionId(current => current === row.id ? null : row.id)} className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-800">{expandedTransactionId === row.id ? 'Hide' : 'View'}</button></td><td className="px-3 py-3">{row.type || '—'}</td><td className="px-3 py-3">{shortDate(row.transaction_date)}</td><td className="truncate px-3 py-3" title={row.project_group}>{row.project_group || '—'}</td><td className="px-3 py-3">{row.sof_base || row.sof_label || '—'}</td><td className="whitespace-normal break-words px-3 py-3"><div className="text-slate-700" title={row.memo}>{row.memo || '—'}</div></td><td className="truncate px-3 py-3" title={row.account}>{row.account || '—'}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.debit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.credit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.balance)}</td></tr>{expandedTransactionId === row.id && <tr className="bg-emerald-50/40"><td colSpan={10} className="px-4 py-4"><div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Company</span><b className="break-words text-sm text-slate-800">{row.company || company}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Division</span><b className="break-words text-sm text-slate-800">{row.division || '—'}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Category</span><b className="break-words text-sm text-slate-800">{row.category || '—'}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Name / Payee</span><b className="break-words text-sm text-slate-800">{row.name || '—'}</b></div><div><span className="block text-[11px] font-semibold uppercase text-slate-500">Transaction ID</span><b className="break-all text-sm text-slate-800">{row.id}</b></div><div className="sm:col-span-2 lg:col-span-4"><span className="block text-[11px] font-semibold uppercase text-slate-500">Memo description</span><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{row.memo || 'No memo recorded.'}</p></div></div></td></tr>}</React.Fragment>)}</tbody></table>{!rows.length && !loading && !error && <div className="p-8 text-center text-sm text-slate-500">No transactions found for these filters. Check whether a QuickBooks upload exists for the selected company.</div>}{loading && <div className="p-5 text-center text-sm text-slate-500">Loading transactions…</div>}</div>
-      <div className="flex items-center justify-between gap-3 border-t border-slate-100 p-3 text-sm text-slate-500"><span>Page {cursorStack.length + 1} · {rows.length} records shown</span><div className="flex items-center gap-2"><button disabled={!cursorStack.length || loading} onClick={previousPage} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Previous</button><button disabled={!hasMore || loading} onClick={nextPage} className="rounded-lg border px-3 py-1.5 disabled:opacity-40">Next 50</button></div></div>
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-slate-900">QuickBooks transaction ledger · {company}</h2><p className="mt-1 text-xs text-slate-500">Actual transaction dates · newest first · 50-row keyset pagination · category retained</p></div><div className="flex items-center gap-2"><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{rows.length} records on this page</span><button type="button" onClick={exportCsv} disabled={exporting || loading} className="ew-btn ew-btn--primary ew-btn--sm">{exporting ? 'Preparing CSV…' : 'Export CSV'}</button></div></div>
+      <div className="overflow-x-auto"><table className="all-transactions-table w-full text-left text-sm"><colgroup><col style={{ width: '6%' }} /><col style={{ width: '10%' }} /><col style={{ width: '9%' }} /><col style={{ width: '14%' }} /><col style={{ width: '7%' }} /><col style={{ width: '21%' }} /><col style={{ width: '12%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /></colgroup><thead className="bg-slate-800 text-xs uppercase text-white"><tr><th className="px-3 py-3">Details</th>{['TYPE','DATE','PROJECT CLIENT','SOF #','MEMO DESC.','ACCOUNT','DEBIT','CREDIT','RUNNING BALANCE'].map(x => <th key={x} className="whitespace-normal px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => <React.Fragment key={row.id}><tr className={expandedTransactionId === row.id ? 'bg-emerald-50/60' : ''}><td className="px-3 py-3"><button type="button" aria-expanded={expandedTransactionId === row.id} onClick={() => setExpandedTransactionId(current => current === row.id ? null : row.id)} className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-800">{expandedTransactionId === row.id ? 'Hide' : 'View'}</button></td><td className="px-3 py-3">{row.type || '—'}</td><td className="px-3 py-3">{shortDate(row.transaction_date)}</td><td className="truncate px-3 py-3" title={row.project_group}>{row.project_group || '—'}</td><td className="px-3 py-3">{row.sof_base || row.sof_label || '—'}</td><td className="whitespace-normal break-words px-3 py-3"><div className="text-slate-700" title={row.memo}>{row.memo || '—'}</div></td><td className="truncate px-3 py-3" title={row.account}>{row.account || '—'}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.debit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.credit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.balance)}</td></tr>{expandedTransactionId === row.id && <tr className="bg-emerald-50/40"><td colSpan={10} className="px-4 py-4"><div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"><div><span className="ew-field-label">Company</span><b className="break-words text-sm text-slate-800">{row.company || company}</b></div><div><span className="ew-field-label">Division</span><b className="break-words text-sm text-slate-800">{row.division || '—'}</b></div><div><span className="ew-field-label">Category</span><b className="break-words text-sm text-slate-800">{row.category || '—'}</b></div><div><span className="ew-field-label">Name / Payee</span><b className="break-words text-sm text-slate-800">{row.name || '—'}</b></div><div><span className="ew-field-label">Transaction ID</span><b className="break-all text-sm text-slate-800">{row.id}</b></div><div className="sm:col-span-2 lg:col-span-4"><span className="ew-field-label">Memo description</span><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{row.memo || 'No memo recorded.'}</p></div></div></td></tr>}</React.Fragment>)}</tbody></table>{!rows.length && !loading && !error && <div className="p-8 text-center text-sm text-slate-500">No transactions found for these filters. Check whether a QuickBooks upload exists for the selected company.</div>}{loading && <div className="p-5 text-center text-sm text-slate-500">Loading transactions…</div>}</div>
+      <div className="flex items-center justify-between gap-3 border-t border-slate-100 p-3 text-sm text-slate-500"><span>Page {cursorStack.length + 1} · {rows.length} records shown</span><div className="flex items-center gap-2"><button disabled={!cursorStack.length || loading} onClick={previousPage} className="ew-btn ew-btn--secondary ew-btn--sm">Previous</button><button disabled={!hasMore || loading} onClick={nextPage} className="ew-btn ew-btn--secondary ew-btn--sm">Next 50</button></div></div>
     </div>
   </Shell>
 }
@@ -2107,12 +2107,13 @@ function SofBudgetWorkspace() {
 
   return <Shell>
     <div className="sof-sheet-page">
-      <div className="sof-sheet-toolbar">
-        <div>
-          <h1>Per-SOF Budget Tracker</h1>
-          <p>Estimated costs and progress compared with QuickBooks income and actual expenses.</p>
+      <div className="sof-sheet-toolbar ew-page-header">
+        <div className="min-w-0">
+          <p className="ew-eyebrow">OVERVIEW</p>
+          <h1>Per-SOF budget tracker</h1>
+          <p className="ew-page-sub">Estimated costs and progress compared with QuickBooks income and actual expenses.</p>
         </div>
-        <div className="sof-sheet-controls">
+        <div className="sof-sheet-controls ew-page-actions">
           <label>Company<select value={company} disabled={saving} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
           <label>Year<select value={year} disabled={saving} onChange={e => setYear(e.target.value)}><option value="">All years</option>{years.map(value => <option key={value}>{value}</option>)}</select></label>
           <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF, client, or memo…" aria-label="Search SOF" />

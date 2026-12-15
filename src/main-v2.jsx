@@ -27,6 +27,7 @@ import './eworks-shell.css'
 import './eworks-theme-overrides.css'
 import './brand-refresh.css'
 import './workspace-refinement.css'
+import './ew-ui.css'
 
 function openSofPrintDialog() {
   const selectedSof = document.querySelector('main select')?.value || 'Report'
@@ -162,6 +163,8 @@ function RouteLoading() {
   return <RouteShell active="loading"><div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm" role="status" aria-live="polite">Loading workspace…</div></RouteShell>
 }
 
+const LEGACY_APP_PAGES = ['monthly', 'worksheets', 'cost-monitoring']
+
 function WorkspaceRouter({ user, signOut, updateUser, role }) {
   const [hash, setHash] = useState(location.hash || '#/dashboard')
   useEffect(() => {
@@ -179,7 +182,8 @@ function WorkspaceRouter({ user, signOut, updateUser, role }) {
   else if (page === 'costcompare') content = <CostComparisonPage />
   else if (page === 'upload') content = <RouteShell active="upload"><DataUpload role={role} /></RouteShell>
   else if (page === 'reference') content = <RouteShell active="reference"><div className="reference-route"><ReferenceDataPage /></div></RouteShell>
-  else content = <App />
+  else if (LEGACY_APP_PAGES.includes(page)) content = <App />
+  else content = <FinanceWorkspace />
 
   return <><AppNavigation active={page} user={user} role={role} onProfile={() => { location.hash = '#/profile' }} onSignOut={signOut} /><ResponsiveTableLabels /><div id="eworks-main-content" className="eworks-route-enter" key={page} tabIndex={-1}><Suspense fallback={<RouteLoading />}>{content}</Suspense></div></>
 }

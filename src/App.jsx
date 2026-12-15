@@ -52,33 +52,25 @@ function Card({ children, className = '', style }) {
   return <div style={style} className={`min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>{children}</div>
 }
 function Button({ children, secondary = false, className = '', ...p }) {
-  return <button {...p} className={`${secondary ? 'border border-slate-300 bg-white text-slate-700' : 'bg-slate-900 text-white'} rounded-lg px-3.5 py-2 text-sm font-medium disabled:opacity-50 ${className}`}>{children}</button>
+  return <button {...p} className={`ew-btn ${secondary ? 'ew-btn--secondary' : 'ew-btn--primary'} ${className}`}>{children}</button>
 }
-function Header({ title, sub, actions }) {
-  return <div className="mb-5 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-    <div className="min-w-0"><h1 className="text-2xl font-semibold text-slate-950">{title}</h1><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">{sub}</p></div>
-    {actions && <div className="no-print flex max-w-full flex-wrap items-end gap-2">{actions}</div>}
-  </div>
-}
-const STAT_TONES = {
-  emerald: { accent: '#10b981', soft: '#ecfdf5', text: '#047857', border: '#d1fae5' },
-  rose: { accent: '#ef4444', soft: '#fff1f2', text: '#be123c', border: '#ffe4e6' },
-  amber: { accent: '#f59e0b', soft: '#fffbeb', text: '#b45309', border: '#fef3c7' },
-  indigo: { accent: '#6366f1', soft: '#eef2ff', text: '#4f46e5', border: '#e0e7ff' },
-  cyan: { accent: '#06b6d4', soft: '#ecfeff', text: '#0e7490', border: '#cffafe' },
-  slate: { accent: '#64748b', soft: '#f8fafc', text: '#475569', border: '#e2e8f0' },
+function Header({ title, sub, actions, eyebrow }) {
+  return <header className="ew-page-header">
+    <div className="min-w-0">
+      {eyebrow && <p className="ew-eyebrow">{eyebrow}</p>}
+      <h1>{title}</h1>
+      {sub && <p className="ew-page-sub">{sub}</p>}
+    </div>
+    {actions && <div className="ew-page-actions no-print">{actions}</div>}
+  </header>
 }
 function Stat({ label, value, note, tone = 'slate' }) {
-  const t = STAT_TONES[tone] || STAT_TONES.slate
-  return <Card className="relative p-4" style={{ borderColor: t.border }}>
-    <div className="absolute inset-x-0 top-0 h-1" style={{ background: t.accent }} />
-    <div className="flex items-center gap-2">
-      <span className="inline-grid h-6 w-6 place-items-center rounded-md" style={{ background: t.soft }}><span className="h-2.5 w-2.5 rounded-full" style={{ background: t.accent }} /></span>
-      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
-    </div>
-    <div className="mt-2 break-words text-xl font-semibold sm:text-2xl" style={{ color: t.text }}>{value}</div>
-    {note && <div className="mt-1 text-xs text-slate-500">{note}</div>}
-  </Card>
+  const toneClass = tone === 'rose' ? 'red' : (tone === 'indigo' || tone === 'cyan') ? 'blue' : ''
+  return <div className={`monitor-metric ${toneClass}`.trim()}>
+    <div className="monitor-metric-label">{label}</div>
+    <div className="monitor-metric-value">{value}</div>
+    {note && <div className="monitor-metric-note">{note}</div>}
+  </div>
 }
 function ErrorBox({ v }) { return v ? <div className="mb-4 break-words rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{v}</div> : null }
 function Pager({ page, total, setPage }) {
@@ -109,7 +101,7 @@ function SearchInput({ value, onChange, placeholder = 'Search SOF…' }) {
 }
 function MonthPicker({ value, onChange, label = 'Review month' }) {
   return <label className="block">
-    <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">{label}</span>
+    <span className="ew-field-label">{label}</span>
     <input type="month" value={value} onChange={e => onChange(e.target.value)} className="min-w-[154px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
   </label>
 }
@@ -268,7 +260,7 @@ function Dashboard() {
   const period = monthLabel(month)
   const grossTone = Number(r?.gross_profit || 0) < 0 ? 'rose' : 'emerald'
   return <>
-    <Header title="Dashboard" sub={`${period} financial position with visual cost exposure, SOF concentration, and management review remarks.`} actions={<><MonthPicker value={month} onChange={setMonth} /><Button onClick={() => go('upload')}>Upload QB file</Button></>} />
+    <Header title="Financial monitor" eyebrow="OVERVIEW" sub={`${period} financial position with visual cost exposure, SOF concentration, and management review remarks.`} actions={<><MonthPicker value={month} onChange={setMonth} /><Button onClick={() => go('upload')}>Upload QB file</Button></>} />
     <ErrorBox v={err} />
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Revenue" value={money(r?.revenue)} tone="emerald" /><Stat label="Total Cost" value={money(r?.total_cost)} tone="amber" /><Stat label="Gross Profit" value={money(r?.gross_profit)} note={`Margin ${pct(r?.margin_pct)}`} tone={grossTone} /><Stat label="Active SOFs" value={number(r?.unique_sof)} note={`${number(r?.unassigned_count)} unassigned`} tone="indigo" /></div>
     <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-2"><CostMixChart report={r} periodLabel={period} /><TopSofChart rows={sofRows} periodLabel={period} /></div>
@@ -294,7 +286,7 @@ function Upload() {
     try { setBusy(true); await uploadQuickBooks(p, setProgress, company); setMsg(`${p.sheetName} imported: ${number(p.transactions.length)} transactions`) } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   return <>
-    <Header title="QB Upload" sub="Upload CSV/XLS/XLSX. The site detects the QB layout and reads it immediately." />
+    <Header title="QuickBooks upload" eyebrow="DATA MANAGEMENT" sub="Upload CSV/XLS/XLSX. The site detects the QB layout and reads it immediately." />
     <ErrorBox v={err} />
     {msg && <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{msg}</div>}
     <Card className="p-5"><label className="block rounded-xl border-2 border-dashed p-8 text-center"><input hidden type="file" accept=".csv,.xlsx,.xls" onChange={choose} /><b>{busy && !p ? 'Reading file…' : 'Choose QuickBooks export'}</b><div className="mt-1 text-sm text-slate-500">CSV, XLSX or XLS</div></label></Card>
@@ -349,7 +341,7 @@ function Monthly() {
   const data = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
   const grossTone = Number(r?.gross_profit || 0) < 0 ? 'rose' : 'emerald'
   return <>
-    <Header title="Monthly Report" sub="End-of-month financial report. Search an SOF or review the month in numeric SOF order." actions={<><label className="block"><span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span><select value={company} onChange={e => setCompany(e.target.value)} className="min-w-[180px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select></label><SearchInput value={search} onChange={setSearch} placeholder="Search SOF…" /><label className="block"><span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Report year</span><select value={selectedYear} onChange={e => setMonth(availableMonths.find(value => value.startsWith(`${e.target.value}-`)) || '')} disabled={!availableYears.length} className="min-w-[110px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{availableYears.map(year => <option key={year} value={year}>{year}</option>)}</select></label><label className="block"><span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Report month</span><select value={month} onChange={e => setMonth(e.target.value)} disabled={!yearMonths.length} className="min-w-[154px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{yearMonths.map(value => <option key={value} value={value}>{monthLabel(value)}</option>)}</select></label><Button secondary onClick={() => window.print()}>Print / PDF</Button></>} />
+    <Header title="Monthly report" eyebrow="REPORTS" sub="End-of-month financial report. Search an SOF or review the month in numeric SOF order." actions={<><label className="block"><span className="ew-field-label">Company</span><select value={company} onChange={e => setCompany(e.target.value)} className="min-w-[180px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select></label><SearchInput value={search} onChange={setSearch} placeholder="Search SOF…" /><label className="block"><span className="ew-field-label">Report year</span><select value={selectedYear} onChange={e => setMonth(availableMonths.find(value => value.startsWith(`${e.target.value}-`)) || '')} disabled={!availableYears.length} className="min-w-[110px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{availableYears.map(year => <option key={year} value={year}>{year}</option>)}</select></label><label className="block"><span className="ew-field-label">Report month</span><select value={month} onChange={e => setMonth(e.target.value)} disabled={!yearMonths.length} className="min-w-[154px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{yearMonths.map(value => <option key={value} value={value}>{monthLabel(value)}</option>)}</select></label><Button secondary onClick={() => window.print()}>Print / PDF</Button></>} />
     {!availableMonths.length && !err && <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-500">No reports found in the stacked transaction data.</div>}
     <ErrorBox v={err} />
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><Stat label="Revenue" value={money(r?.revenue)} tone="emerald" /><Stat label="Materials" value={money(r?.materials)} tone="indigo" /><Stat label="Labor" value={money(r?.labor)} tone="cyan" /><Stat label="Overhead" value={money(r?.overhead)} tone="amber" /><Stat label="Gross Profit" value={money(r?.gross_profit)} note={`Margin ${pct(r?.margin_pct)}`} tone={grossTone} /></div>
@@ -451,7 +443,7 @@ function SofAnalysis() {
   useEffect(() => setPage(0), [search])
   const data = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
   return <>
-    <Header title="SOF Analysis" sub="All known SOFs from Reference Data and QB are combined and sorted numerically. Use the search box to find a specific SOF, project, status, or remark." actions={<SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" />} />
+    <Header title="SOF analysis" eyebrow="REPORTS" sub="All known SOFs from Reference Data and QB are combined and sorted numerically. Use the search box to find a specific SOF, project, status, or remark." actions={<SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" />} />
     <ErrorBox v={err} />
     <div className="mb-3 text-xs text-slate-500">{search ? `${number(filtered.length)} matching SOF${filtered.length === 1 ? '' : 's'} out of ${number(rows.length)}` : `${number(rows.length)} SOFs in register`}</div>
     <Card>
@@ -498,7 +490,7 @@ function ReferenceData() {
   useEffect(() => setPage(0), [search])
   const rows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
   return <>
-    <Header title="Reference Data" sub="Project/SOF master data sorted numerically by SOF. Search by SOF, project, status, or remark." actions={<SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" />} />
+    <Header title="Reference data" eyebrow="DATA MANAGEMENT" sub="Project/SOF master data sorted numerically by SOF. Search by SOF, project, status, or remark." actions={<SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" />} />
     <ErrorBox v={err} />
     <Card>
       <Table minWidth={720} heads={['SOF','Project','Status','Contract','Budget','Remarks']} rows={rows} row={x => <tr key={x.id}>
@@ -542,20 +534,20 @@ function PagedTable({ kind }) {
   }, [kind, page])
   let title, sub, heads, row, minWidth = 650
   if (kind === 'transactions') {
-    title = 'Transactions'
+    title = 'All transactions'
     sub = 'All QuickBooks transactions, 10 rows per page.'
     heads = ['Date','SOF','Type / Name','Account','Category','Debit','Credit']
     minWidth = 860
     row = x => <tr key={x.id}><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.transaction_date)}</td><td className="px-3 py-3 font-medium">{displaySof(x)}</td><td className="px-3 py-3 break-words"><div>{x.type || '—'}</div><div className="text-xs text-slate-500">{x.name || '—'}</div></td><td className="px-3 py-3 break-words">{x.account || '—'}</td><td className="px-3 py-3">{x.category}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.debit)}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.credit)}</td></tr>
   } else {
-    title = 'QB Worksheets'
+    title = 'QB worksheets'
     sub = 'Date-based imported QB batches. Re-uploading the same date replaces the batch.'
     heads = ['Worksheet','Report Date','File','Coverage','Transactions','Status']
     minWidth = 620
     row = x => <tr key={x.id}><td className="px-3 py-3 font-medium">{x.sheet_name}</td><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.report_date)}</td><td className="px-3 py-3 break-words">{x.file_name}</td><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.detected_min_date)} – {shortDate(x.detected_max_date)}</td><td className="px-3 py-3">{number(x.transaction_count)}</td><td className="px-3 py-3">{x.status}</td></tr>
   }
   return <>
-    <Header title={title} sub={sub} actions={kind === 'worksheets' ? <Button onClick={() => go('upload')}>New upload</Button> : null} />
+    <Header title={title} sub={sub} eyebrow={kind === 'transactions' ? 'OVERVIEW' : 'DATA MANAGEMENT'} actions={kind === 'worksheets' ? <Button onClick={() => go('upload')}>New upload</Button> : null} />
     <ErrorBox v={err} />
     <Card><Table compact={kind === 'transactions'} minWidth={minWidth} heads={heads} rows={rows} row={row} /><Pager page={page} total={total} setPage={setPage} /></Card>
   </>
@@ -711,7 +703,7 @@ function SofCostMonitoring() {
   const inputClass = "w-32 rounded-md border border-slate-300 bg-white px-2.5 py-2 text-right text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
   const currencyInput = (row, field) => <input aria-label={row.sof + ' ' + field} type="number" min="0" step="0.01" disabled={busy} value={row[field] ?? 0} onChange={e => setField(row.base,field,e.target.value)} className={inputClass} />
   return <>
-    <Header title="SOF Cost Monitoring" sub="Editable estimated costs per SOF, matched with QuickBooks income and actual project expenses." actions={<><label className="block"><span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span><select value={company} disabled={busy} onChange={e => setCompany(e.target.value)} className="min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>Greenlight Power Inc.</option><option>Gemcor (Greenmetal Electric)</option></select></label><SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" /><Button secondary disabled={loading || busy} onClick={load}>Refresh</Button><Button disabled={!dirty || busy} onClick={save}>{busy ? 'Saving…' : 'Save estimates'}</Button></>} />
+    <Header title="SOF cost monitoring" eyebrow="OVERVIEW" sub="Editable estimated costs per SOF, matched with QuickBooks income and actual project expenses." actions={<><label className="block"><span className="ew-field-label">Company</span><select value={company} disabled={busy} onChange={e => setCompany(e.target.value)} className="min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>Greenlight Power Inc.</option><option>Gemcor (Greenmetal Electric)</option></select></label><SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" /><Button secondary disabled={loading || busy} onClick={load}>Refresh</Button><Button disabled={!dirty || busy} onClick={save}>{busy ? 'Saving…' : 'Save estimates'}</Button></>} />
     <ErrorBox v={err} />
     {message && <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{message}</div>}
     <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

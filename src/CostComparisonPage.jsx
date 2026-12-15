@@ -220,22 +220,22 @@ export default function CostComparisonPage() {
 
   return <Shell>
     <div className="costcompare-page min-w-0">
-      <div className="mb-5 flex min-w-0 flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <div className="min-w-0"><h1 className="text-2xl font-semibold text-slate-950">Project Profitability Analysis</h1><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">Project budgets, recorded costs, and gross profit from QuickBooks.</p></div>
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:w-[760px]">
+      <header className="ew-page-header">
+        <div className="min-w-0"><p className="ew-eyebrow">REPORTS</p><h1>Project cost analysis</h1><p className="ew-page-sub">Project budgets, recorded costs, and gross profit from QuickBooks.</p></div>
+        <div className="ew-page-actions"><div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:w-[760px]">
         <label className="block w-full min-w-0">
-          <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span>
+          <span className="ew-field-label">Company</span>
           <select value={company} onChange={e => setCompany(e.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
         </label>
         <label className="block w-full min-w-0">
-          <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">SOF scope</span>
+          <span className="ew-field-label">SOF scope</span>
           <select value={selection} onChange={e => setSelection(e.target.value)} className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm">
             <option value="all">All SOFs — Portfolio Summary</option>
             {options.map(item => <option key={item.base} value={item.base}>SOF {item.base} — {item.project}{item.hasBom ? '' : ' — No BOM budget'}</option>)}
           </select>
         </label>
-        </div>
-      </div>
+        </div></div>
+      </header>
 
       {error && <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
       {coverageMessage && <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"><b>Data coverage:</b> {coverageMessage}</div>}

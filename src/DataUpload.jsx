@@ -107,19 +107,19 @@ export default function DataUpload({ role = 'finance' }) {
   })
 
   return <div className="w-full min-w-0">
-    <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-      <div><h1 className="text-2xl font-semibold text-slate-950">QuickBooks Data Upload</h1><p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">Import a QuickBooks-generated report directly. Reference Data is optional and is only updated when it is included in the selected workbook.</p></div>
-      <div className="flex flex-wrap items-end gap-2">
+    <header className="ew-page-header">
+      <div className="min-w-0"><p className="ew-eyebrow">DATA MANAGEMENT</p><h1>QuickBooks upload</h1><p className="ew-page-sub">Import a QuickBooks-generated report directly. Reference Data is optional and is only updated when it is included in the selected workbook.</p></div>
+      <div className="ew-page-actions">
         <label className="text-xs font-semibold text-slate-600">Company
           <select value={company} disabled={busy} onChange={e => setCompany(e.target.value)} className="mt-1 block min-w-[210px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800">
             <option value="Greenlight Power Inc.">Greenlight Power Inc.</option>
             <option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option>
           </select>
         </label>
-        <button type="button" disabled={busy} onClick={() => { setMaster(true); setParsed(null); setError(''); setMessage('') }} className={`rounded-lg px-4 py-2 text-sm font-semibold ${master ? 'bg-slate-900 text-white' : 'border bg-white text-slate-600'}`}>QB + optional Reference Data</button>
-        <button type="button" disabled={busy} onClick={() => { setMaster(false); setParsed(null); setError(''); setMessage('') }} className={`rounded-lg px-4 py-2 text-sm font-semibold ${!master ? 'bg-slate-900 text-white' : 'border bg-white text-slate-600'}`}>QuickBooks file only</button>
+        <button type="button" disabled={busy} onClick={() => { setMaster(true); setParsed(null); setError(''); setMessage('') }} className={`ew-btn ${master ? 'ew-btn--primary' : 'ew-btn--secondary'}`}>QB + optional Reference Data</button>
+        <button type="button" disabled={busy} onClick={() => { setMaster(false); setParsed(null); setError(''); setMessage('') }} className={`ew-btn ${!master ? 'ew-btn--primary' : 'ew-btn--secondary'}`}>QuickBooks file only</button>
       </div>
-    </div>
+    </header>
 
     {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>}
     {message && <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">{message}</div>}
@@ -135,7 +135,7 @@ export default function DataUpload({ role = 'finance' }) {
         {master && parsed.hasReferenceData && <p className="col-span-full rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Reference Data is shared across companies. Importing this sheet updates the shared project master, while QuickBooks transactions are saved under the selected company.</p>}
       </div>
       {(duplicateCount > 0 || duplicateAnalysis.sameSofDifferentClients.length > 0) && <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><b>Duplicate review required.</b> Found {duplicateCount} repeated transaction row(s) and {duplicateAnalysis.sameSofDifferentClients.length} SOF group(s) with different client/name values. {role === 'superuser' ? 'The superuser can review these before import.' : 'Repeated identical rows will be skipped automatically; different clients under one SOF are kept separate.'}</div>}
-      <div className="mt-5 flex justify-end"><button disabled={busy} onClick={startImport} className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? `${stage || 'Uploading'} ${progress}%` : 'Review & import QuickBooks data'}</button></div>
+      <div className="mt-5 flex justify-end"><button disabled={busy} onClick={startImport} className="ew-btn ew-btn--primary">{busy ? `${stage || 'Uploading'} ${progress}%` : 'Review & import QuickBooks data'}</button></div>
     </section>}
 
     {reviewOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="qb-duplicate-title">
@@ -147,7 +147,7 @@ export default function DataUpload({ role = 'finance' }) {
           </section>}
           {duplicateAnalysis.sameSofDifferentClients.length > 0 && <section><h3 className="font-semibold text-slate-900">Same SOF, different clients / names</h3><p className="mb-3 text-xs text-slate-500">These are not automatically treated as duplicates. Each client/name remains a separate transaction group.</p><div className="overflow-x-auto rounded-lg border border-slate-200"><table className="w-full min-w-[560px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr><th className="p-2">SOF</th><th className="p-2">Client / Name</th><th className="p-2">Rows</th><th className="p-2">Transaction dates</th></tr></thead><tbody>{duplicateAnalysis.sameSofDifferentClients.map(group => <tr key={group.sof} className="border-t"><td className="p-2 font-semibold">{group.sof}</td><td className="p-2">{group.clients.join(' · ')}</td><td className="p-2">{group.rows.length}</td><td className="p-2">{[...new Set(group.rows.map(row => row.transaction_date))].sort().join(', ')}</td></tr>)}</tbody></table></div></section>}
         </div>
-        <div className="flex flex-col-reverse gap-3 border-t border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between"><div className="text-xs text-slate-500">{number(reviewSelection.size)} of {number(qb.transactions.length)} transaction rows selected for import.</div><div className="flex justify-end gap-2"><button onClick={() => setReviewOpen(false)} className="rounded-lg border px-4 py-2 text-sm font-semibold">Cancel</button><button disabled={busy || !reviewSelection.size} onClick={confirmReviewedImport} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? `Importing ${progress}%` : 'Confirm & import selected rows'}</button></div></div>
+        <div className="flex flex-col-reverse gap-3 border-t border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between"><div className="text-xs text-slate-500">{number(reviewSelection.size)} of {number(qb.transactions.length)} transaction rows selected for import.</div><div className="flex justify-end gap-2"><button onClick={() => setReviewOpen(false)} className="rounded-lg border px-4 py-2 text-sm font-semibold">Cancel</button><button disabled={busy || !reviewSelection.size} onClick={confirmReviewedImport} className="ew-btn ew-btn--primary">{busy ? `Importing ${progress}%` : 'Confirm & import selected rows'}</button></div></div>
       </div>
     </div>}
   </div>

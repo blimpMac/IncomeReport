@@ -34,7 +34,7 @@ export default function ProfilePage({ user, onUpdated }) {
   }
 
   return <div className="profile-page">
-    <header className="profile-heading"><div><div className="auth-eyebrow">ACCOUNT SETTINGS</div><h1>My profile</h1><p>Update the name and department shown in your E-WORKS workspace.</p></div></header>
+    <header className="ew-page-header"><div className="min-w-0"><p className="ew-eyebrow">ACCOUNT</p><h1>My profile</h1><p className="ew-page-sub">Update the name and department shown in your E-WORKS workspace.</p></div></header>
     <section className="profile-card">
       <div className="profile-identity"><span className="auth-brand-mark">{(fullName || metadata.username || 'F').trim().charAt(0).toUpperCase()}</span><div><strong>{fullName || metadata.username || 'Finance user'}</strong><small>{user?.email}</small></div></div>
       <form className="profile-form" onSubmit={saveProfile}>
@@ -43,7 +43,7 @@ export default function ProfilePage({ user, onUpdated }) {
         <label>Account email<input value={user?.email || ''} readOnly disabled /></label>
         {error && <div className="auth-message is-error" role="alert">{error}</div>}
         {notice && <div className="auth-message is-notice" role="status">{notice}</div>}
-        <div className="profile-actions"><button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></div>
+        <div className="profile-actions"><button className="ew-btn ew-btn--primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></div>
       </form>
     </section>
   </div>

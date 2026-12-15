@@ -276,17 +276,17 @@ function SofReportBody() {
   }, [row])
 
   if (error) return <div className="space-y-3"><div className="flex justify-end"><label className="block min-w-[220px] max-w-full">
-      <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span>
+      <span className="ew-field-label">Company</span>
       <select value={company} onChange={e => setCompany(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
     </label></div><div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div></div>
   if (loading) return <div className="space-y-3"><div className="flex justify-end"><label className="block min-w-[220px] max-w-full">
-      <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span>
+      <span className="ew-field-label">Company</span>
       <select value={company} onChange={e => setCompany(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
     </label></div><div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">Loading SOF report…</div></div>
-  if (!row) return <div className="space-y-3"><div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"><div><h1 className="text-2xl font-semibold text-slate-950">SOF Financial & Progress Report</h1><p className="mt-1 text-sm text-slate-500">Select a company to review its SOF financial actuals and project progress.</p></div><label className="block min-w-[220px] max-w-full">
-      <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span>
+  if (!row) return <div className="space-y-3"><header className="ew-page-header"><div className="min-w-0"><p className="ew-eyebrow">REPORTS</p><h1>SOF analysis</h1><p className="ew-page-sub">SOF Financial & Progress Report. Select a company to review its SOF financial actuals and project progress.</p></div><div className="ew-page-actions"><label className="block min-w-[220px] max-w-full">
+      <span className="ew-field-label">Company</span>
       <select value={company} onChange={e => setCompany(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
-    </label></div><div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">No SOF records are available for {company}. Import QuickBooks data to populate this report.</div></div>
+    </label></div></header><div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">No SOF records are available for {company}. Import QuickBooks data to populate this report.</div></div>
 
   const contract = num(row.contract_value)
   const budgetCost = num(row.total_cost_budget)
@@ -324,21 +324,21 @@ function SofReportBody() {
   ]
 
   return <>
-    <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div><h1 className="text-2xl font-semibold text-slate-950">SOF Financial & Progress Report</h1><p className="mt-1 text-sm text-slate-500">Select one SOF to review only that project’s estimates, progress-based position, QuickBooks actuals, and variance.</p></div>
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+    <header className="ew-page-header">
+      <div className="min-w-0"><p className="ew-eyebrow">REPORTS</p><h1>SOF analysis</h1><p className="ew-page-sub">SOF Financial & Progress Report. Select one SOF to review only that project’s estimates, progress-based position, QuickBooks actuals, and variance.</p></div>
+      <div className="ew-page-actions flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
         <label className="block min-w-[220px] max-w-full">
-          <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Company</span>
+          <span className="ew-field-label">Company</span>
           <select value={company} onChange={e => setCompany(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
         </label>
         <label className="block min-w-[280px] max-w-full">
-        <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Select SOF</span>
+        <span className="ew-field-label">Select SOF</span>
         <select value={selected} onChange={e => setSelected(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm">
           {rows.map(x => <option key={x.base} value={x.base}>SOF {x.base}{x.project_name ? ` — ${x.project_name}` : ''}</option>)}
         </select>
         </label>
       </div>
-    </div>
+    </header>
 
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">

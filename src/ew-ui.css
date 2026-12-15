@@ -1,0 +1,55 @@
+/* E-WORKS shared UI primitives: buttons, page header, field labels.
+   Presentation only. Imported last; reuses tokens from workspace-refinement.css. */
+@media screen {
+  :root {
+    --ew-primary: #087b60;
+    --ew-primary-hover: #066650;
+    --ew-primary-ink: #ffffff;
+    --ew-danger: #b4233c;
+    --ew-danger-hover: #961c31;
+    --ew-danger-ink: #ffffff;
+  }
+  html.dark {
+    --ew-primary: #8cddbf;
+    --ew-primary-hover: #a6e8cf;
+    --ew-primary-ink: #07231b;
+    --ew-danger: #ffabb8;
+    --ew-danger-hover: #ffc2cb;
+    --ew-danger-ink: #3a0a13;
+  }
+
+  /* Buttons */
+  #root .eworks-route-enter button.ew-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: var(--eworks-control-height, 40px);
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 13px; font-weight: 650; line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+  }
+  #root .eworks-route-enter button.ew-btn--sm { min-height: 34px; padding: 0 11px; font-size: 12px; }
+  #root .eworks-route-enter button.ew-btn--primary { color: var(--ew-primary-ink); background: var(--ew-primary); border-color: var(--ew-primary); }
+  #root .eworks-route-enter button.ew-btn--primary:hover:not(:disabled) { background: var(--ew-primary-hover); border-color: var(--ew-primary-hover); }
+  #root .eworks-route-enter button.ew-btn--secondary { color: var(--eworks-ink); background: var(--eworks-surface); border-color: var(--eworks-line); }
+  #root .eworks-route-enter button.ew-btn--secondary:hover:not(:disabled) { background: var(--eworks-hover); }
+  #root .eworks-route-enter button.ew-btn--danger { color: var(--ew-danger-ink); background: var(--ew-danger); border-color: var(--ew-danger); }
+  #root .eworks-route-enter button.ew-btn--danger:hover:not(:disabled) { background: var(--ew-danger-hover); border-color: var(--ew-danger-hover); }
+  #root .eworks-route-enter button.ew-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* Page header (same values as the existing .monitor-heading block) */
+  #root .eworks-route-enter .ew-page-header {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 14px 22px; margin: 0 0 20px; padding: 0;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  }
+  #root .eworks-route-enter .ew-page-header h1 { margin: 0 0 5px; }
+  #root .eworks-route-enter .ew-eyebrow { margin: 0 0 6px; color: var(--eworks-teal); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+  #root .eworks-route-enter .ew-page-sub { margin: 0; max-width: 60rem; color: var(--eworks-muted); font-size: 12px; }
+  #root .eworks-route-enter .ew-page-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; min-width: 0; }
+
+  /* Field label above inputs and selects */
+  #root .eworks-route-enter .ew-field-label { display: block; margin: 0 0 4px; color: var(--eworks-muted); font-size: 11px; font-weight: 650; letter-spacing: 0; text-transform: none; }
+}
