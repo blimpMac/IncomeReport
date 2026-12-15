@@ -32,7 +32,7 @@ const NAV_GROUPS = [
 
 const NAV_ITEMS = NAV_GROUPS.flatMap(group => group.items)
 const THEME_KEY = 'eworks-theme'
-const NAV_PIN_KEY = 'eworks-navigation-pinned-v3'
+const NAV_PIN_KEY = 'eworks-navigation-pinned-v4'
 function initialPin() { try { return localStorage.getItem(NAV_PIN_KEY) === 'true' } catch { return false } }
 
 function initialTheme() {
@@ -60,6 +60,8 @@ function Icon({ name, size = 19 }) {
     worksheets: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M9 9v12M15 9v12M3 15h18" /></>,
     menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
     close: <path d="m6 6 12 12M18 6 6 18" />,
+    user: <><circle cx="12" cy="8" r="3.5" /><path d="M5 21c.5-4 3-6 7-6s6.5 2 7 6" /></>,
+    logout: <><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
     sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></>,
     moon: <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.8 8.8 0 1 0 20.5 14.2Z" />,
     chevron: <path d="m9 18 6-6-6-6" />,
@@ -73,15 +75,13 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
     () => window.matchMedia('(min-width: 1280px)').matches,
   )
   const [open, setOpen] = useState(false)
-  const [sidebarHovered, setSidebarHovered] = useState(false)
   const [pinned, setPinned] = useState(initialPin)
-  const [sidebarFocused, setSidebarFocused] = useState(false)
   const [theme, setTheme] = useState(initialTheme)
+  const [accountOpen, setAccountOpen] = useState(false)
   const navigationDropdownRef = useRef(null)
+  const accountDropdownRef = useRef(null)
   const activeItem = useMemo(() => NAV_ITEMS.find(item => item.id === active) || NAV_ITEMS[0], [active])
-  const sidebarPeeked = desktopNavigation && (pinned || sidebarHovered || sidebarFocused)
-  const navigationExpanded = !desktopNavigation || sidebarPeeked
-  const sectionName = active === 'profile' ? 'Profile' : activeItem.label
+  const navigationExpanded = !desktopNavigation || pinned
   useEffect(() => { try { localStorage.setItem(NAV_PIN_KEY, String(pinned)) } catch {} }, [pinned])
 
   useEffect(() => {
@@ -89,8 +89,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
     const onChange = () => {
       setDesktopNavigation(media.matches)
       setOpen(false)
-      setSidebarHovered(false)
-      setSidebarFocused(false)
+      setAccountOpen(false)
     }
     media.addEventListener('change', onChange)
     return () => media.removeEventListener('change', onChange)
@@ -118,11 +117,30 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
   useEffect(() => {
     const close = () => {
       setOpen(false)
-      setSidebarHovered(false)
+      setAccountOpen(false)
     }
     window.addEventListener('hashchange', close)
     return () => window.removeEventListener('hashchange', close)
   }, [])
+
+  useEffect(() => {
+    if (!accountOpen) return
+    const onPointerDown = event => {
+      if (accountDropdownRef.current && !accountDropdownRef.current.contains(event.target)) setAccountOpen(false)
+    }
+    const onEscape = event => {
+      if (event.key === 'Escape') {
+        setAccountOpen(false)
+        document.querySelector('.eworks-profile-button')?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onEscape)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onEscape)
+    }
+  }, [accountOpen])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -135,15 +153,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
     }
   }, [theme])
 
-  const toggleSidebar = () => {
-    if (desktopNavigation) {
-      // Keep hover preview available; the explicit control pins the rail in place.
-      setPinned(current => !current)
-    } else {
-      // Compact widths use the anchored dropdown, never a hover-triggered drawer.
-      setOpen(current => !current)
-    }
-  }
+  const toggleSidebar = () => setPinned(current => !current)
 
   return <>
     <a className="eworks-skip-link" href="#eworks-main-content" onClick={event => { const target = document.getElementById('eworks-main-content'); if (target) { event.preventDefault(); target.focus(); target.scrollIntoView({ block: 'start' }) } }}>Skip to main content</a>
@@ -153,12 +163,6 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
       data-expanded={navigationExpanded ? 'true' : 'false'}
       aria-label="E-WORKS navigation"
       inert={!desktopNavigation}
-      onMouseEnter={() => {
-        if (desktopNavigation) setSidebarHovered(true)
-      }}
-      onMouseLeave={() => setSidebarHovered(false)}
-      onFocusCapture={() => { if (desktopNavigation) setSidebarFocused(true) }}
-      onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSidebarFocused(false) }}
     >
       <div className="eworks-sidebar-brand">
         <button
@@ -173,13 +177,6 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
         >
           <Icon name="menu" size={20} />
         </button>
-        <a href="#/dashboard" className="eworks-brand-link" aria-label="E-WORKS financial monitor">
-          <img className="eworks-brand-logo" src="/brands/greenlight-power.png" alt="Greenlight Power Inc." />
-          <span className="eworks-brand-copy">
-            <strong>E-WORKS</strong>
-            <small>Financial workspace</small>
-          </span>
-        </a>
       </div>
 
       <nav id="eworks-main-navigation" className="eworks-sidebar-navigation" aria-label="Main navigation">
@@ -210,10 +207,6 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
         })}
       </nav>
 
-      <div className="eworks-sidebar-footer">
-        <span className="eworks-footer-indicator" />
-        <span className="eworks-footer-copy">FINANCIAL REPORTING</span>
-      </div>
     </aside>
 
     <header className="eworks-topbar">
@@ -252,32 +245,50 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
                 </a>)}
               </section>
             })}
+            <section className="eworks-dropdown-group eworks-dropdown-account">
+              <p className="eworks-dropdown-heading">ACCOUNT</p>
+              <button type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onProfile?.() }}>
+                <span className="eworks-dropdown-icon"><Icon name="user" size={17} /></span><span>Edit profile</span>
+              </button>
+              <button type="button" className="eworks-dropdown-link" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}>
+                <span className="eworks-dropdown-icon"><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} /></span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+              </button>
+              <button type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onSignOut?.() }}>
+                <span className="eworks-dropdown-icon"><Icon name="logout" size={17} /></span><span>Sign out</span>
+              </button>
+            </section>
           </nav>}
         </div>
-        <div className="eworks-topbar-titles">
-          <span className="eworks-topbar-context">E-WORKS FINANCIAL WORKSPACE</span>
-          <span className="eworks-topbar-section">{sectionName}</span>
-        </div>
+        <a href="#/dashboard" className="eworks-topbar-brand" aria-label="E-WORKS financial workspace">
+          <img src="/brands/greenlight-power.png" alt="Greenlight Power" />
+          <span><strong>E-WORKS</strong><small>Financial Workspace</small></span>
+        </a>
       </div>
       <div className="eworks-topbar-actions">
-        <div className="eworks-account-actions">
-          <button type="button" className="eworks-profile-button" onClick={onProfile} title="Edit profile">
+        <div className="eworks-account-menu" ref={accountDropdownRef}>
+          <button
+            type="button"
+            className="eworks-profile-button"
+            onClick={() => setAccountOpen(current => !current)}
+            aria-label="Open account menu"
+            aria-expanded={accountOpen}
+            aria-controls="eworks-account-dropdown"
+            title="Account"
+          >
             <span className="eworks-profile-avatar">{String(user?.user_metadata?.full_name || user?.user_metadata?.username || user?.email || 'F').trim().charAt(0).toUpperCase()}</span>
-            <span className="eworks-profile-label">{user?.user_metadata?.full_name || user?.user_metadata?.username || 'Profile'}</span>
           </button>
-          <button type="button" className="eworks-signout-button" onClick={onSignOut} title="Sign out">Sign out</button>
+          {accountOpen && <div id="eworks-account-dropdown" className="eworks-account-dropdown">
+            <button type="button" onClick={() => { setAccountOpen(false); onProfile?.() }}>
+              <Icon name="user" size={17} /><span>Edit profile</span>
+            </button>
+            <button type="button" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} /><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+            </button>
+            <button type="button" onClick={() => { setAccountOpen(false); onSignOut?.() }}>
+              <Icon name="logout" size={17} /><span>Sign out</span>
+            </button>
+          </div>}
         </div>
-        <button
-          type="button"
-          className="eworks-theme-toggle"
-          onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          aria-pressed={theme === 'dark'}
-          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        >
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />
-          <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-        </button>
       </div>
     </header>
   </>

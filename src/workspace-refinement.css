@@ -531,3 +531,172 @@
   #root .eworks-signout-button { padding-inline:5px !important; font-size:9px !important; }
   #root .eworks-theme-toggle { width:30px !important; min-width:30px !important; }
 }
+
+
+/* Final shell simplification: one brand lockup, click-controlled rail, one account menu. */
+@media screen {
+  #root .eworks-sidebar-brand {
+    position:relative !important;
+    min-height:62px !important;
+    height:62px !important;
+    flex:0 0 62px !important;
+    justify-content:flex-start !important;
+    padding:0 12px !important;
+    border-bottom:1px solid var(--eworks-line) !important;
+  }
+  #root .eworks-navigation-desktop {
+    position:absolute !important;
+    top:11px !important;
+    left:12px !important;
+  }
+  #root .eworks-sidebar .eworks-brand-link,
+  #root .eworks-sidebar .eworks-sidebar-footer { display:none !important; }
+  #root .eworks-topbar-brand {
+    display:flex !important;
+    min-width:0 !important;
+    align-items:center !important;
+    gap:10px !important;
+    color:var(--eworks-ink) !important;
+    text-decoration:none !important;
+  }
+  #root .eworks-topbar-brand img {
+    display:block !important;
+    width:82px !important;
+    height:34px !important;
+    flex:0 0 82px !important;
+    object-fit:contain !important;
+  }
+  #root .eworks-topbar-brand span { display:grid !important; min-width:0 !important; gap:2px !important; }
+  #root .eworks-topbar-brand strong {
+    color:var(--eworks-ink) !important;
+    font-size:14px !important;
+    font-weight:800 !important;
+    line-height:1.15 !important;
+    letter-spacing:.055em !important;
+  }
+  #root .eworks-topbar-brand small {
+    color:var(--eworks-muted) !important;
+    font-size:9px !important;
+    font-weight:550 !important;
+    line-height:1.2 !important;
+    letter-spacing:.045em !important;
+    text-transform:uppercase !important;
+  }
+  #root .eworks-topbar-titles { display:none !important; }
+  #root .eworks-topbar-actions { display:flex !important; align-items:center !important; }
+  #root .eworks-account-menu { position:relative !important; }
+  #root .eworks-profile-button {
+    display:grid !important;
+    width:36px !important;
+    min-width:36px !important;
+    height:36px !important;
+    place-items:center !important;
+    padding:0 !important;
+    border:1px solid var(--eworks-line) !important;
+    border-radius:9px !important;
+    background:var(--eworks-surface) !important;
+    color:var(--eworks-ink) !important;
+  }
+  #root .eworks-profile-label { display:none !important; }
+  #root .eworks-account-dropdown {
+    position:absolute !important;
+    top:calc(100% + 8px) !important;
+    right:0 !important;
+    z-index:100 !important;
+    width:180px !important;
+    padding:5px !important;
+    border:1px solid var(--eworks-line) !important;
+    border-radius:10px !important;
+    background:var(--eworks-surface) !important;
+    box-shadow:0 12px 30px rgba(8,38,56,.14) !important;
+  }
+  #root .eworks-account-dropdown button {
+    display:flex !important;
+    width:100% !important;
+    min-height:38px !important;
+    align-items:center !important;
+    gap:9px !important;
+    padding:7px 9px !important;
+    border:0 !important;
+    border-radius:7px !important;
+    background:transparent !important;
+    color:var(--eworks-ink) !important;
+    text-align:left !important;
+    font-size:12px !important;
+    font-weight:600 !important;
+  }
+  #root .eworks-account-dropdown button:hover { background:var(--eworks-hover) !important; }
+  #root .eworks-account-dropdown button svg { color:var(--eworks-muted); }
+  html.dark #root .eworks-account-dropdown { background:var(--eworks-surface) !important; border-color:var(--eworks-line) !important; }
+}
+@media screen and (max-width: 1279px) {
+  #root .eworks-topbar { min-height:62px !important; padding:8px 12px !important; }
+  #root .eworks-topbar-heading { flex:1 1 auto !important; min-width:0 !important; gap:10px !important; }
+  #root .eworks-navigation-dropdown { display:block !important; position:relative !important; flex:0 0 40px !important; min-width:40px !important; }
+  #root .eworks-dropdown-trigger {
+    display:grid !important;
+    width:40px !important;
+    min-width:40px !important;
+    height:40px !important;
+    place-items:center !important;
+    padding:0 !important;
+    border:1px solid var(--eworks-line) !important;
+    border-radius:9px !important;
+    background:var(--eworks-surface) !important;
+    color:var(--eworks-ink) !important;
+  }
+  #root .eworks-topbar-actions { display:none !important; }
+  #root .eworks-topbar-brand { gap:8px !important; }
+  #root .eworks-topbar-brand img { width:76px !important; height:32px !important; flex-basis:76px !important; }
+  #root .eworks-topbar-brand strong { font-size:13px !important; }
+  #root .eworks-topbar-brand small { font-size:8px !important; }
+  #root .eworks-dropdown-panel {
+    position:absolute !important;
+    top:calc(100% + 8px) !important;
+    left:0 !important;
+    z-index:100 !important;
+    box-sizing:border-box !important;
+    width:min(19rem,calc(100vw - 20px)) !important;
+    max-height:min(72dvh,560px) !important;
+    overflow:auto !important;
+    padding:6px !important;
+    border:1px solid var(--eworks-line) !important;
+    border-radius:10px !important;
+    background:var(--eworks-surface) !important;
+    color:var(--eworks-ink) !important;
+    box-shadow:0 14px 32px rgba(8,38,56,.15) !important;
+  }
+  #root .eworks-dropdown-group { padding:4px 0 !important; }
+  #root .eworks-dropdown-group + .eworks-dropdown-group { border-top:1px solid var(--eworks-line) !important; }
+  #root .eworks-dropdown-heading { padding:7px 10px !important; color:var(--eworks-muted) !important; font-size:9px !important; font-weight:750 !important; letter-spacing:.09em !important; }
+  #root .eworks-dropdown-link {
+    display:flex !important;
+    width:100% !important;
+    min-height:40px !important;
+    align-items:center !important;
+    gap:10px !important;
+    padding:7px 10px !important;
+    border:0 !important;
+    border-radius:7px !important;
+    background:transparent !important;
+    color:var(--eworks-ink) !important;
+    font-size:12px !important;
+    font-weight:650 !important;
+    text-align:left !important;
+    text-decoration:none !important;
+  }
+  #root .eworks-dropdown-link:hover,
+  #root .eworks-dropdown-link:focus-visible,
+  #root .eworks-dropdown-link.is-active { color:var(--eworks-teal) !important; background:var(--eworks-teal-soft) !important; }
+  #root .eworks-dropdown-icon { display:grid !important; width:22px !important; height:22px !important; flex:0 0 22px !important; place-items:center !important; color:inherit !important; }
+  #root .eworks-route-enter { width:100% !important; min-width:0 !important; margin:0 !important; padding:14px !important; }
+  #root .eworks-route-enter .app-page-main { min-width:0 !important; padding:0 !important; }
+}
+@media screen and (max-width: 360px) {
+  #root .eworks-topbar { gap:6px !important; padding-inline:7px !important; }
+  #root .eworks-topbar-heading { gap:6px !important; }
+  #root .eworks-topbar-brand { gap:5px !important; }
+  #root .eworks-topbar-brand img { width:68px !important; height:30px !important; flex-basis:68px !important; }
+  #root .eworks-topbar-brand strong { font-size:12px !important; }
+  #root .eworks-topbar-brand small { font-size:7.5px !important; }
+}
