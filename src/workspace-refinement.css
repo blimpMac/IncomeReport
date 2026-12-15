@@ -330,17 +330,10 @@
     #root .eworks-sidebar.eworks-sidebar-is-collapsed { width: 4.85rem !important; }
     #root .eworks-sidebar.eworks-sidebar-is-collapsed:is(.eworks-sidebar-is-peeked,:has(:focus-visible)) { width: 16.5rem !important; box-shadow: 10px 0 24px rgba(12,34,43,.12) !important; }
     #root .eworks-sidebar.eworks-sidebar-is-pinned { width: 16.5rem !important; }
+    /* The rail reserves its compact width. Hover/focus expansion is an overlay;
+       only an explicitly pinned sidebar changes the workspace's content offset. */
     #root .eworks-sidebar ~ .eworks-topbar,
-    #root .eworks-sidebar ~ .eworks-route-enter,
-    #root .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-topbar,
-    #root .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-route-enter,
-    #root .eworks-sidebar:has(:focus-visible) ~ .eworks-topbar,
-    #root .eworks-sidebar:has(:focus-visible) ~ .eworks-route-enter {
-      width: calc(100% - 16.5rem) !important;
-      margin-left: 16.5rem !important;
-    }
-    #root .eworks-sidebar.eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-pinned):not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) ~ .eworks-topbar,
-    #root .eworks-sidebar.eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-pinned):not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) ~ .eworks-route-enter {
+    #root .eworks-sidebar ~ .eworks-route-enter {
       width: calc(100% - 4.85rem) !important;
       margin-left: 4.85rem !important;
     }
