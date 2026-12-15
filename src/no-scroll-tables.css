@@ -69,7 +69,7 @@
 /* Component-width responsive, not viewport-only: important for a Dashboard
    transaction card beside Management Remarks on large desktop monitors. */
 /* Fit the presentation to the actual number of columns, not just the screen width. */
-@container finance-table (max-width: 1120px) {
+@container finance-table (max-width: 920px) {
   #root main table.responsive-record-table:not([data-table-density="small"]):not([data-table-density="compact"]) {
     display: block !important;
     width: 100% !important;
@@ -192,7 +192,7 @@
   }
 }
 
-@container finance-table (max-width: 850px) {
+@container finance-table (max-width: 720px) {
   #root main table.responsive-record-table[data-table-density="compact"] {
     display: block !important;
     width: 100% !important;
@@ -315,7 +315,7 @@
   }
 }
 
-@container finance-table (max-width: 610px) {
+@container finance-table (max-width: 560px) {
   #root main table.responsive-record-table[data-table-density="small"] {
     display: block !important;
     width: 100% !important;
@@ -513,7 +513,7 @@
 
 /* Only assign table column widths while the table is in desktop mode.
    At narrower component widths, the full labeled-card layout takes over. */
-@container finance-table (min-width: 1121px) {
+@container finance-table (min-width: 921px) {
   #root main .reference-route table.sof-register-table.responsive-record-table[data-column-count="12"] th:nth-child(1),
   #root main .reference-route table.sof-register-table.responsive-record-table[data-column-count="12"] td:nth-child(1) { width: 15% !important; }
   #root main .reference-route table.sof-register-table.responsive-record-table[data-column-count="12"] th:nth-child(2),

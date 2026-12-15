@@ -32,8 +32,8 @@ const NAV_GROUPS = [
 
 const NAV_ITEMS = NAV_GROUPS.flatMap(group => group.items)
 const THEME_KEY = 'eworks-theme'
-const NAV_PIN_KEY = 'eworks-navigation-pinned'
-function initialPin() { try { return localStorage.getItem(NAV_PIN_KEY) === 'true' } catch { return false } }
+const NAV_PIN_KEY = 'eworks-navigation-pinned-v2'
+function initialPin() { try { const saved = localStorage.getItem(NAV_PIN_KEY); return saved == null ? true : saved === 'true' } catch { return true } }
 
 function initialTheme() {
   try {
@@ -164,8 +164,8 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
           type="button"
           className="eworks-navigation-trigger eworks-navigation-desktop"
           onClick={toggleSidebar}
-          aria-label={pinned ? 'Unpin navigation' : 'Pin navigation'}
-          title={pinned ? 'Unpin navigation' : 'Pin navigation'}
+          aria-label={pinned ? 'Collapse navigation' : 'Expand navigation'}
+          title={pinned ? 'Collapse navigation' : 'Expand navigation'}
           aria-pressed={pinned}
           aria-expanded={navigationExpanded}
           aria-controls="eworks-sidebar"
