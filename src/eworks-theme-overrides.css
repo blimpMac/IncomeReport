@@ -742,7 +742,7 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
     transition: width .22s ease, transform .22s ease, box-shadow .22s ease !important;
   }
   .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked,
-  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) {
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) {
     width: 15.5rem !important;
     box-shadow: 16px 0 38px rgba(4,21,31,.18) !important;
   }
@@ -783,39 +783,39 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
     z-index: 4 !important;
   }
   .eworks-brand-link { min-width: 0; margin-left: 0; }
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-brand-link,
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-nav-group-label,
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-nav-copy,
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-footer-copy {
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-brand-link,
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-nav-group-label,
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-nav-copy,
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-footer-copy {
     display: none !important;
   }
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-sidebar-brand {
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-sidebar-brand {
     justify-content: center !important;
     padding-inline: .35rem !important;
   }
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-sidebar-navigation,
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-sidebar-footer {
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-sidebar-navigation,
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-sidebar-footer {
     display: block !important;
     padding-left: .55rem !important;
     padding-right: .55rem !important;
   }
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-nav-link {
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-nav-link {
     justify-content: center !important;
     gap: 0 !important;
     padding-left: .15rem !important;
     padding-right: .15rem !important;
   }
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-nav-icon {
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-nav-icon {
     width: 2.6rem;
     height: 2.6rem;
     flex-basis: 2.6rem;
   }
-  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(:focus-visible)) .eworks-sidebar-footer {
+  .eworks-sidebar-is-collapsed:not(.eworks-sidebar-is-peeked):not(:has(.eworks-nav-link:focus-visible)) .eworks-sidebar-footer {
     justify-content: center !important;
     padding-inline: .35rem !important;
   }
   .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-link,
-  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-link {
+  .eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-brand-link {
     display: flex !important;
     width: auto;
     opacity: 1;
@@ -824,16 +824,16 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
   .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-copy,
   .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-nav-copy,
   .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-footer-copy,
-  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-copy,
-  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-nav-copy,
-  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-footer-copy {
+  .eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-brand-copy,
+  .eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-nav-copy,
+  .eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-footer-copy {
     display: grid !important;
     width: auto;
     opacity: 1;
     visibility: visible;
   }
   .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-nav-group-label,
-  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-nav-group-label {
+  .eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-nav-group-label {
     display: block !important;
     max-height: 1.5rem;
     margin: 0 0 .55rem;
@@ -841,13 +841,13 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
     opacity: 1;
   }
   .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-nav-link,
-  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-nav-link {
+  .eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-nav-link {
     justify-content: flex-start;
     gap: .7rem;
     padding: .45rem .65rem;
   }
   .eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-sidebar-brand,
-  .eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-sidebar-brand {
+  .eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-sidebar-brand {
     justify-content: flex-start !important;
     padding: 0 1rem 0 4.35rem !important;
   }
@@ -860,7 +860,7 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
   }
   .eworks-topbar,
   .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-topbar,
-  .eworks-sidebar:has(:focus-visible) ~ .eworks-topbar {
+  .eworks-sidebar:has(.eworks-nav-link:focus-visible) ~ .eworks-topbar {
     width: calc(100% - 4.85rem) !important;
     margin-left: 4.85rem !important;
     position: relative !important;
@@ -868,20 +868,20 @@ html.dark #root .eworks-route-enter table.finance-table tbody tr:hover { backgro
     min-width: 0;
   }
   .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-topbar,
-  .eworks-sidebar:has(:focus-visible) ~ .eworks-topbar {
+  .eworks-sidebar:has(.eworks-nav-link:focus-visible) ~ .eworks-topbar {
     width: calc(100% - 15.5rem) !important;
     margin-left: 15.5rem !important;
   }
   .eworks-route-enter,
   .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-route-enter,
-  .eworks-sidebar:has(:focus-visible) ~ .eworks-route-enter {
+  .eworks-sidebar:has(.eworks-nav-link:focus-visible) ~ .eworks-route-enter {
     width: calc(100% - 4.85rem) !important;
     margin-left: 4.85rem !important;
     padding: clamp(.9rem, 1.8vw, 1.45rem);
     transition: width .22s ease, margin-left .22s ease;
   }
   .eworks-sidebar.eworks-sidebar-is-peeked ~ .eworks-route-enter,
-  .eworks-sidebar:has(:focus-visible) ~ .eworks-route-enter {
+  .eworks-sidebar:has(.eworks-nav-link:focus-visible) ~ .eworks-route-enter {
     width: calc(100% - 15.5rem) !important;
     margin-left: 15.5rem !important;
   }
@@ -2143,7 +2143,7 @@ html.dark #root .eworks-route-enter .management-remark-text {
    column; the logo and copy share only the remaining available width. */
 @media screen and (min-width: 1280px) {
   .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-sidebar-brand,
-  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-sidebar-brand {
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-sidebar-brand {
     box-sizing: border-box;
     min-width: 0;
     padding-right: .65rem !important;
@@ -2151,7 +2151,7 @@ html.dark #root .eworks-route-enter .management-remark-text {
   }
 
   .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-link,
-  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-link {
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-brand-link {
     display: flex !important;
     flex: 1 1 0%;
     width: auto;
@@ -2162,7 +2162,7 @@ html.dark #root .eworks-route-enter .management-remark-text {
   }
 
   .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-logo,
-  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-logo {
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-brand-logo {
     display: block;
     width: 3.65rem;
     height: 2.15rem;
@@ -2171,7 +2171,7 @@ html.dark #root .eworks-route-enter .management-remark-text {
   }
 
   .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-copy,
-  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-copy {
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-brand-copy {
     display: grid !important;
     flex: 1 1 0%;
     width: auto;
@@ -2182,14 +2182,14 @@ html.dark #root .eworks-route-enter .management-remark-text {
   }
 
   .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-copy strong,
-  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-copy strong {
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-brand-copy strong {
     font-size: .72rem;
     letter-spacing: .07em;
     white-space: nowrap;
   }
 
   .eworks-sidebar.eworks-sidebar-is-collapsed.eworks-sidebar-is-peeked .eworks-brand-copy small,
-  .eworks-sidebar.eworks-sidebar-is-collapsed:has(:focus-visible) .eworks-brand-copy small {
+  .eworks-sidebar.eworks-sidebar-is-collapsed:has(.eworks-nav-link:focus-visible) .eworks-brand-copy small {
     font-size: .48rem;
     letter-spacing: .03em;
     line-height: 1.2;
