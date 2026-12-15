@@ -72,3 +72,19 @@ html.dark #root .eworks-route-enter .project-analysis-list :is(button,summary):h
 html.dark #root .eworks-route-enter .project-analysis-list .bg-slate-50\/60 { background: #172c39 !important; }
 html.dark #root .eworks-route-enter .project-analysis-list .border-emerald-100 { border-color: #36515e !important; }
 @media print { .sof-progress-back, .sof-progress-toolbar, .sof-progress-pagination { display: none; } .sof-progress-section { break-inside: avoid; box-shadow: none; } .sof-progress-table-wrap { overflow: visible; } }
+
+/* Workbook-style grouped headers; keep their colors scoped to this report. */
+.sof-progress-report { --report-analysis-header: #087f83; }
+html.dark .sof-progress-report { --report-analysis-header: #205e60; }
+#root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-group-header th { text-align: center; font-size: .78rem; }
+#root .eworks-route-enter .sof-progress-report .sof-progress-table thead th.sof-progress-analysis-header { background: var(--report-analysis-header) !important; color: var(--report-header-ink) !important; }
+#root .eworks-route-enter .sof-progress-report .sof-progress-table th[rowspan] { vertical-align: middle; }
+#root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-remarks { min-width: 12rem; width: 32%; line-height: 1.5; white-space: normal; }
+#root .eworks-route-enter .sof-progress-report .sof-progress-table td.sof-progress-number { white-space: nowrap; text-align: right; }
+#root .eworks-route-enter .sof-progress-report .sof-progress-table thead th:not(:first-child):not(.sof-progress-analysis-header) { text-align: center; }
+#root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-total:hover > :is(th,td) { background: var(--report-total) !important; }
+#root .eworks-route-enter .sof-progress-report .sof-progress-section h3 { text-transform: uppercase; letter-spacing: .02em; }
+@media (max-width: 680px) {
+  #root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-remarks { min-width: 10rem; }
+  #root .eworks-route-enter .sof-progress-report .sof-progress-table :is(th,td) { padding: .55rem; }
+}
