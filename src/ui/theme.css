@@ -1,0 +1,119 @@
+/* Values from 92eb96f. See docs/ui-audit.md for the source inventory. */
+@theme {
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --text-label: 0.75rem;
+  --text-detail: 0.8125rem;
+  --text-body: 0.875rem;
+  --text-section: 1rem;
+  --text-metric: 1.5rem;
+  --text-title: clamp(1.5rem, 2vw, 1.875rem);
+
+  --spacing: 0.25rem;
+  --spacing-control: 2.5rem;
+  --spacing-panel: 1.25rem;
+  --spacing-gutter: clamp(1rem, 2.2vw, 2.5rem);
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-pill: 999px;
+  --shadow-panel: 0 1px 2px var(--color-shadow-card);
+  --shadow-popover: 0 8px 24px var(--color-shadow-menu);
+
+  --color-canvas: #f5f7f7;
+  --color-surface: #ffffff;
+  --color-subtle: #f0f4f4;
+  --color-hover: #edf5f1;
+  --color-ink: #1b2d35;
+  --color-heading: #173243;
+  --color-muted: #63747b;
+  --color-line: #dfe6e6;
+  --color-primary: #087b60;
+  --color-primary-hover: #066650;
+  --color-accent-soft: #e9f4ef;
+  --color-positive: #08734d;
+  --color-negative: #b4233c;
+  --color-danger-hover: #961c31;
+  --color-info: #285f8d;
+  --color-warning: #946313;
+  --color-chart-revenue: #16876f;
+  --color-chart-cost: #477b9a;
+  --color-chart-materials: #5b6cf9;
+  --color-chart-labor: #23b7a4;
+  --color-chart-overhead: #f3a24f;
+  --color-chart-other: #ef6b73;
+  --color-chart-credit: #bd6670;
+  --color-chart-project-labor: #397da3;
+  --color-chart-project-overhead: #d7973e;
+  --color-chart-budget: #94a3b8;
+  --color-chart-progress: #16834f;
+  --color-chart-track: #d8e4ec;
+  --color-brand-green: #0ac63c;
+  --color-brand-blue: #0b5fae;
+  --color-report-navy: #173c68;
+  --color-report-blue: #17578d;
+  --color-report-field: #dbe9f6;
+  --color-report-contract: #2164a8;
+  --color-report-contract-bg: #edf5fb;
+  --color-report-estimate: #19a64b;
+  --color-report-estimate-bg: #effaf2;
+  --color-report-progress: #2197c5;
+  --color-report-progress-bg: #eef8fc;
+  --color-report-actual: #0fa5a5;
+  --color-report-actual-bg: #eefafa;
+  --color-report-start: #1f5fa9;
+  --color-report-end: #174f91;
+  --color-report-caption: #dbeafe;
+  --color-night-canvas: #101a22;
+  --color-night-surface: #172630;
+  --color-night-raised: #1a2c37;
+  --color-night-subtle: #1c303a;
+  --color-night-hover: #203b40;
+  --color-night-ink: #e6edf0;
+  --color-night-muted: #afbec5;
+  --color-night-line: #344953;
+  --color-night-primary: #8cddbf;
+  --color-night-primary-hover: #a6e8cf;
+  --color-night-accent-soft: #1d3a37;
+  --color-night-positive: #8de0b6;
+  --color-night-negative: #ffabb8;
+  --color-night-info: #a8d3f4;
+  --color-night-warning: #f1c985;
+  --color-night-on-primary: #07231b;
+  --color-night-on-danger: #3a0a13;
+  --color-night-danger-hover: #ffc2cb;
+  --color-night-error-bg: #3a2028;
+  --color-night-warning-bg: #392e1b;
+  --color-night-success-bg: #12332d;
+  --color-night-info-bg: #142f42;
+  --color-shadow-card: rgba(18,43,52,.035);
+  --color-shadow-menu: rgba(12,34,43,.12);
+}
+
+/* Existing account preference. The default palette above also applies to print. */
+@media screen {
+  html.dark {
+    --color-canvas: var(--color-night-canvas);
+    --color-surface: var(--color-night-surface);
+    --color-raised: var(--color-night-raised);
+    --color-subtle: var(--color-night-subtle);
+    --color-hover: var(--color-night-hover);
+    --color-ink: var(--color-night-ink);
+    --color-muted: var(--color-night-muted);
+    --color-line: var(--color-night-line);
+    --color-primary: var(--color-night-primary);
+    --color-primary-hover: var(--color-night-primary-hover);
+    --color-accent-soft: var(--color-night-accent-soft);
+    --color-positive: var(--color-night-positive);
+    --color-negative: var(--color-night-negative);
+    --color-info: var(--color-night-info);
+    --color-warning: var(--color-night-warning);
+    --color-on-primary: var(--color-night-on-primary);
+    --color-on-danger: var(--color-night-on-danger);
+    --color-danger-hover: var(--color-night-danger-hover);
+    --color-error-bg: var(--color-night-error-bg);
+    --color-warning-bg: var(--color-night-warning-bg);
+    --color-success-bg: var(--color-night-success-bg);
+    --color-info-bg: var(--color-night-info-bg);
+    --color-heading: var(--color-night-ink);
+    --shadow-panel: none;
+  }
+}
