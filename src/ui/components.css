@@ -91,7 +91,6 @@
     line-height: 1.35;
     border: 1px solid transparent;
     border-radius: var(--radius-control);
-    transition: background-color .15s ease, border-color .15s ease;
     text-wrap: balance;
   }
   .ui-button[data-size=sm]:not([data-variant=plain]) { min-height: 34px; padding: 6px 10px; font-size: var(--text-label); }

@@ -54,3 +54,9 @@ The drawer and duplicate review share a native dialog. Check focus entry, Escape
 The sidebar stays at 72px on desktops with at least 1280 CSS pixels available. Hover or keyboard focus reveals the 248px panel without shifting the report. Pinning reserves the full width and keeps the existing browser preference. With 600–1279 CSS pixels available, the top-bar Menu button opens a grouped dropdown. Below 600px it opens the phone drawer. Both menus scroll on short screens and close on Escape or outside click. The breakpoint follows available space, including browser zoom.
 
 Use the 150ms feedback and 220ms panel tokens for navigation. Motion is opt-in through the system's no-preference media query.
+
+## Dashboard motion
+
+Cards enter once, with a 35ms stagger between KPIs. The figure and its label appear together. Chart marks use the 340ms reveal token. Positive and negative bars grow away from the zero line, while axes and labels keep their positions. Progress tracks follow the underlying percentage. Report and control feedback uses short fades, a small lift on hover and a press response on enabled buttons.
+
+Motion lives in `src/ui/motion.css` and the navigation rules in `src/ui/shell.css`. Use screen media queries so print captures finished content. The reduced-motion preference shows the final state immediately.

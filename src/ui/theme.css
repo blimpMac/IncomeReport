@@ -12,6 +12,7 @@
   --ease-workspace: cubic-bezier(.2, .75, .25, 1);
   --motion-fast: 150ms;
   --motion-panel: 220ms;
+  --motion-reveal: 340ms;
 
   --rail: 72px;
   --sidebar: 248px;

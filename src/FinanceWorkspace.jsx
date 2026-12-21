@@ -183,6 +183,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               <title>{monthName(row.month)} · Revenue {monitorMoney(revenue)} · Total cost {monitorMoney(expenses)} · Gross profit {monitorMoney(net)}</title>
               {visibleSeries.income && revenueHeight > 0 && <rect
                 x={cx - barWidth - 2}
+                className={revenue < 0 ? 'negative-bar' : undefined}
                 y={revenueTop}
                 width={barWidth}
                 height={Math.max(1, revenueHeight)}
@@ -191,6 +192,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
              />}
               {visibleSeries.expenses && expenseHeight > 0 && <rect
                 x={cx + 2}
+                className={expenses < 0 ? 'negative-bar' : undefined}
                 y={expenseTop}
                 width={barWidth}
                 height={Math.max(1, expenseHeight)}
@@ -1497,7 +1499,7 @@ function BudgetDashboard() {
       <KpiCard label="Projects over budget" value={number(overBudget)} note="Actual cost exceeds allocation" tone={overBudget?'red':'green'}/>
     </div>
     <Card className="mb-5" title="Budget utilization" note="Green: within budget · Amber: 80% or more utilized · Red: over budget">
-      <div className="h-4 overflow-hidden rounded-full bg-slate-100"><div className={remaining<0?'h-full bg-rose-500':utilization>=80?'h-full bg-amber-500':'h-full bg-emerald-600'} style={{width:`${Math.min(100,Math.max(0,utilization))}%`}}/></div>
+      <div className="budget-utilization h-4 overflow-hidden rounded-full bg-slate-100"><div className={remaining<0?'h-full bg-rose-500':utilization>=80?'h-full bg-amber-500':'h-full bg-emerald-600'} style={{width:`${Math.min(100,Math.max(0,utilization))}%`}}/></div>
       <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>{utilization.toFixed(1)}% utilized</span><span>Variance: <b className={remaining<0?'text-rose-700':'text-emerald-700'}>{money(remaining)}</b></span></div>
     </Card>
     <Card className="mb-5" title="Budget monitoring transactions" note="Budget-linked QuickBooks expenses for the selected period.">

@@ -1,0 +1,73 @@
+/* Animate the surfaces and plot marks. The figures and axes stay at their actual values. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes workspace-rise {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes workspace-fade {
+    from { opacity: 0; }
+  }
+  @keyframes chart-sweep {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes chart-grow {
+    from { scale: 1 0; }
+  }
+
+  .page-header, .auth-card, .upload-review[open], details[open] > summary + *,
+  .data-table td[colspan] > div, .panel, .auth-form {
+    animation: workspace-rise var(--motion-panel) var(--ease-workspace) backwards;
+  }
+  .panel .panel { animation: none; }
+  .auth-form, .data-table td[colspan] > div { animation-name: workspace-fade; }
+  .kpi-grid > .kpi, .report-kpis > .kpi, .cost-stat-grid > .kpi {
+    animation: workspace-rise var(--motion-reveal) var(--ease-workspace) backwards;
+  }
+  .kpi:nth-child(2) { animation-delay: 35ms; }
+  .kpi:nth-child(3) { animation-delay: 70ms; }
+  .kpi:nth-child(4) { animation-delay: 105ms; }
+  .kpi:nth-child(5) { animation-delay: 140ms; }
+  .kpi:nth-child(6) { animation-delay: 175ms; }
+  .dashboard-charts > .chart-card { animation-delay: 100ms; }
+  .dashboard-charts > .chart-card + .chart-card { animation-delay: 150ms; }
+  .dashboard-insight-grid > .chart-card { animation-delay: 180ms; }
+  .ui-control, .data-table tbody tr, .reference-tabs button,
+  .finance-overview-legend button, .finance-overview-category-item, .ew-project-row {
+    transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+  }
+  .ui-button:not([data-variant=plain]), .kpi, .upload-choice {
+    transition: translate var(--motion-fast) var(--ease-workspace), box-shadow var(--motion-panel) ease,
+      background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+  }
+  .ui-button:not([data-variant=plain]):enabled:active { translate: 0 1px; box-shadow: none; }
+  @media (any-hover: hover) {
+    .kpi:hover { translate: 0 -3px; box-shadow: var(--shadow-popover); }
+    .ui-button[data-variant=primary]:enabled:hover:not(:active) { translate: 0 -1px; box-shadow: var(--shadow-popover); }
+    .upload-choice svg { transition: translate var(--motion-panel) var(--ease-workspace); }
+    .upload-choice:not(:has(:disabled)):hover svg { translate: 0 -3px; }
+  }
+
+  .finance-overview-trend-svg g > rect, .finance-division-bar-svg g > rect {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: chart-grow var(--motion-reveal) var(--ease-workspace);
+  }
+  .finance-overview-trend-svg .negative-bar { transform-origin: center top; }
+  .finance-overview-trend-svg polyline, .dashboard-progress-track i, .dashboard-cost-track i {
+    animation: chart-sweep var(--motion-reveal) var(--ease-workspace);
+  }
+  .finance-overview-trend-svg circle, .finance-overview-donut circle[stroke-dasharray] {
+    animation: workspace-fade var(--motion-reveal) ease-out;
+    transition: stroke-width var(--motion-fast) ease, opacity var(--motion-fast) ease;
+  }
+  .dashboard-progress-track i, .dashboard-cost-track i, .budget-utilization > div {
+    transition: width var(--motion-reveal) var(--ease-workspace);
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .ui-button, .sof-action-items button, .sof-actions-chevron, .ew-project-row .transition-transform {
+    transition: none;
+  }
+  .sof-print-actions button:hover { transform: none; }
+}

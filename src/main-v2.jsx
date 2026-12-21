@@ -21,6 +21,7 @@ import './ui/monitor.css'
 import './ui/overview.css'
 import './ui/data.css'
 import './ui/shell.css'
+import './ui/motion.css'
 
 function openSofPrintDialog() {
   const selectedSof = document.querySelector('main select')?.value || 'Report'
