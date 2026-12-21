@@ -84,16 +84,52 @@ function ReportTable({ label, children }) {
 function Percent({ value, profit = false }) {
   return <td className={'sof-progress-number' + (profit ? value < 0 ? ' sof-progress-negative' : ' sof-progress-positive' : '')}>{pct(value)}</td>
 }
-function FinancialSummary({ report }) {
+function SummaryComparison({ extras }) {
+  const { comparison, loading, comparisonError } = extras
+  const variance = comparison?.totals.variancePct
+  const progress = comparison?.progress
+  const tone = variance < 0 ? 'sof-progress-negative' : variance > 0 ? 'sof-progress-positive' : ''
+  const basis = progress == null ? 'Full budget' : 'Progress-adjusted budget'
+  return <section className="sof-summary-comparison" aria-busy={loading}>
+    <h4>SOF cost comparison</h4>
+    <dl>
+      <div>
+        <dt>Actual variance %</dt>
+        <dd className={tone}>{loading ? '…' : pct(variance)}</dd>
+        <dd className="sof-summary-basis">
+          {loading ? 'Loading estimates…' : comparisonError || (comparison ? basis + ' for saved categories' : 'No budgeted categories available')}
+        </dd>
+      </div>
+      <div>
+        <dt>Actual progress</dt>
+        <dd>{loading ? '…' : pct(progress)}</dd>
+        {progress != null && <dd className="dashboard-progress-track" aria-hidden="true"><i style={{ width: progress + '%' }} /></dd>}
+      </div>
+    </dl>
+  </section>
+}
+function FinancialSummary({ report, extras }) {
   const showShare = report.revenue !== 0
   return <ReportSection title="Project Financial Summary" note="Actual finance record from uploaded QuickBooks data.">
-    <ReportTable label="Project financial summary">
-      <thead>
-        <tr className="sof-progress-group-header"><th scope="col" rowSpan={2}>Item</th><th scope="colgroup" colSpan={showShare ? 2 : 1}>Actual Finance Record (QuickBooks)</th><th scope="col" rowSpan={2} className="sof-progress-analysis-header">Analysis / remarks</th></tr>
-        <tr><th scope="col">Actual amount</th>{showShare && <th scope="col">% of revenue</th>}</tr>
-      </thead>
-      <tbody>{financialRows(report).map(row => <tr key={row.label} className={row.result ? 'sof-progress-total' : ''}><th scope="row">{row.label}</th><Amount value={row.amount} profit={row.result}/>{showShare && <Percent value={row.share} profit={row.result}/>}<td className="sof-progress-remarks">{row.remark}</td></tr>)}</tbody>
-    </ReportTable>
+    <div className="sof-financial-summary">
+      <ReportTable label="Project financial summary">
+        <thead>
+          <tr className="sof-progress-group-header">
+            <th scope="col" rowSpan={2}>Item</th>
+            <th scope="colgroup" colSpan={showShare ? 2 : 1}>Actual Finance Record (QuickBooks)</th>
+          </tr>
+          <tr><th scope="col">Actual amount</th>{showShare && <th scope="col">% of revenue</th>}</tr>
+        </thead>
+        <tbody>{financialRows(report).map(row =>
+          <tr key={row.label} className={row.result ? 'sof-progress-total' : ''}>
+            <th scope="row">{row.label}</th>
+            <Amount value={row.amount} profit={row.result}/>
+            {showShare && <Percent value={row.share} profit={row.result}/>}
+          </tr>
+        )}</tbody>
+      </ReportTable>
+      <SummaryComparison extras={extras}/>
+    </div>
     {report.otherIncome == null && <p className="sof-progress-note">Net income is not shown because a separate Other Income account has not been verified in this ledger.</p>}
   </ReportSection>
 }
@@ -213,7 +249,7 @@ export default function ProjectSofReport({ company, base, onBack }) {
           <Info label="QuickBooks transactions" value={number(report.count)}/>
         </dl>
       </Card>
-      <FinancialSummary report={report}/>
+      <FinancialSummary report={report} extras={extras}/>
       {report.variants.length > 1 && <ReportSection title="SOF Details" note="Recorded QuickBooks labels grouped under this SOF; these are not assumed to be variation orders.">
         <ReportTable label="QuickBooks SOF labels"><thead><tr><th scope="col">Recorded SOF label</th><th scope="col">Transactions</th><th scope="col">Revenue</th><th scope="col">{report.otherIncome != null ? 'Ledger net cost' : 'Actual cost'}</th><th scope="col">{report.otherIncome != null ? 'Recorded result' : 'Gross profit / loss'}</th></tr></thead>
           <tbody>{report.variants.map(row => <tr key={row.key}><th scope="row">{row.label}</th><td className="sof-progress-number">{number(row.count)}</td><Amount value={row.revenue}/><Amount value={row.cost}/><Amount value={row.profit} profit/></tr>)}</tbody>
