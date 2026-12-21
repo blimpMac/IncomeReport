@@ -1,3 +1,4 @@
+import { Button, Card, DataTable, EmptyState, ErrorState, PageHeader, Pagination, Skeleton } from './ui/components.jsx'
 import React, { useEffect, useState } from 'react'
 import { money, number, pct, shortDate, supabase } from './lib.js'
 import { makeQbReport, usableQbGroup, reportText, financialRows, costAnalysisRows, buildAnnualActuals, savedCostComparison, accountYearColumns } from './project-sof-data.js'
@@ -75,10 +76,10 @@ function Amount({ value, profit = false }) {
   return <td className={'sof-progress-number' + (profit ? value < 0 ? ' sof-progress-negative' : ' sof-progress-positive' : '')}>{money(value)}</td>
 }
 function ReportSection({ title, children, note }) {
-  return <section className="sof-progress-section"><h3>{title}</h3>{note && <p className="sof-progress-note">{note}</p>}{children}</section>
+  return <Card as="section" className="sof-progress-section panel-padded"><h3>{title}</h3>{note && <p className="sof-progress-note">{note}</p>}{children}</Card>
 }
 function ReportTable({ label, children }) {
-  return <div className="sof-progress-table-wrap" tabIndex={0} role="region" aria-label={label}><table className="sof-progress-table">{children}</table></div>
+  return <DataTable label={label} className="sof-progress-table">{children}</DataTable>
 }
 function Percent({ value, profit = false }) {
   return <td className={'sof-progress-number' + (profit ? value < 0 ? ' sof-progress-negative' : ' sof-progress-positive' : '')}>{pct(value)}</td>
@@ -138,7 +139,7 @@ function CostBreakdown({ report }) {
       <tbody>{costAnalysisRows(report).map(row => <tr key={row.field}><th scope="row">{row.label}</th><Amount value={row.cost}/>{showShare && <Percent value={row.share}/>} {showRevenueShare && <Percent value={row.revenueShare}/>}<td className="sof-progress-remarks">{row.remark}</td></tr>)}</tbody>
       <tfoot><tr className="sof-progress-total"><th scope="row">Total actual cost</th><Amount value={report.cost}/>{showShare && <Percent value={100}/>} {showRevenueShare && <Percent value={report.cost / report.revenue * 100}/>}<td className="sof-progress-remarks">{report.cost > report.revenue ? 'Costs exceed recorded revenue.' : report.cost === report.revenue ? 'Costs equal recorded revenue.' : 'Costs are below recorded revenue.'}</td></tr></tfoot>
     </ReportTable>
-    {!report.categoriesMatch && <p role="alert" className="sof-progress-note">Category totals differ from the recorded project cost; review the source transactions.</p>}
+    {!report.categoriesMatch && <ErrorState>Category totals differ from the recorded project cost; review the source transactions.</ErrorState>}
   </ReportSection>
 }
 
@@ -151,11 +152,11 @@ function Accounts({ report, periods }) {
   return <details className="sof-progress-accounts">
     <summary>View QuickBooks cost accounts ({number(report.accounts.length)})</summary>
     {report.accounts.length > 0 ? <>
-      <ReportTable label="QuickBooks cost accounts"><thead><tr><th scope="col">Category</th><th scope="col">QuickBooks account</th>{years.length === 0 && <th scope="col">Transactions</th>}{years.map(column => <th scope="col" key={column.year}>{column.year} cost</th>)}<th scope="col">Total net cost</th></tr></thead>
+      <ReportTable label="QuickBooks cost accounts"><thead><tr><th scope="col">Category</th><th scope="col" className="account-name">QuickBooks account</th>{years.length === 0 && <th scope="col">Transactions</th>}{years.map(column => <th scope="col" key={column.year}>{column.year} cost</th>)}<th scope="col">Total net cost</th></tr></thead>
       <tbody>{visible.map(row => <tr key={row.category + ':' + row.account}><td>{row.category}</td><td>{row.account}</td>{years.length === 0 && <td className="sof-progress-number">{number(row.count)}</td>}{years.map(column => <Amount key={column.year} value={(column.amounts.get(row.account) ?? 0) / 100}/>)}<Amount value={row.cost}/></tr>)}</tbody>
       {report.accountsMatch && <tfoot><tr className="sof-progress-total"><th scope="row" colSpan={years.length ? 2 : 3}>Total across all cost accounts</th>{years.map(column => <Amount key={column.year} value={[...column.amounts.values()].reduce((sum,value) => sum + value, 0) / 100}/>)}<Amount value={report.cost}/></tr></tfoot>}</ReportTable>
       {report.accountsMatch === false && <p className="sof-progress-note">The account breakdown does not reconcile to the summary total. Review the underlying QuickBooks records.</p>}
-      {pageCount > 1 && <div className="sof-progress-pagination"><span>Showing {number(page * PAGE_SIZE + 1)}–{number(Math.min((page + 1) * PAGE_SIZE, report.accounts.length))} of {number(report.accounts.length)}</span><div><button type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</button><span>Page {page + 1} of {pageCount}</span><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(p => p + 1)}>Next</button></div></div>}
+      {pageCount > 1 && <Pagination className="sof-progress-pagination"><span>Showing {number(page * PAGE_SIZE + 1)}–{number(Math.min((page + 1) * PAGE_SIZE, report.accounts.length))} of {number(report.accounts.length)}</span><div><Button variant="secondary" type="button" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</Button><span>Page {page + 1} of {pageCount}</span><Button variant="secondary" type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(p => p + 1)}>Next</Button></div></Pagination>}
     </> : <p className="sof-progress-note">No cost accounts recorded.</p>}
   </details>
 }
@@ -198,9 +199,9 @@ export default function ProjectSofReport({ company, base, onBack }) {
 
   const report = state.data
   return <div className="sof-progress-report">
-    <div className="sof-progress-toolbar"><button type="button" className="sof-progress-back" onClick={onBack}>← Back to Project Analysis</button><h1>SOF {base} · Project Analysis</h1><p>All available QuickBooks transactions for this SOF and company.</p></div>
-    {state.loading ? <p className="sof-progress-message" role="status">Loading SOF {base} QuickBooks report…</p> : state.error ? <p className="sof-progress-message sof-progress-negative" role="alert">{state.error}</p> : !report ? <p className="sof-progress-message">No QuickBooks transactions recorded for this SOF and company.</p> : <>
-      <section className="sof-progress-section">
+    <PageHeader eyebrow="OVERVIEW" title={<>SOF {base} · Project Analysis</>} sub="All available QuickBooks transactions for this SOF and company." actions={<Button variant="secondary" type="button" className="sof-progress-back" onClick={onBack}>← Back to Project Analysis</Button>} />
+    {state.loading ? <Skeleton>Loading SOF {base} QuickBooks report…</Skeleton> : state.error ? <ErrorState>{state.error}</ErrorState> : !report ? <EmptyState>No QuickBooks transactions recorded for this SOF and company.</EmptyState> : <>
+      <Card as="section" className="sof-progress-section panel-padded">
         <header className="sof-progress-report-heading"><div><span>E-WORKS</span><h2>{reportText(report.division) === 'EWORKS' ? 'Electrical Works' : 'Project Financial Report'}</h2><p>Project Financial &amp; Cost Monitoring Report</p></div><div className="sof-progress-id">SOF # {base}</div></header>
         <dl className="sof-progress-info-grid">
           {reportText(report.projectName) && report.projectName.replace(/[^a-z0-9]/gi, '').toUpperCase() !== 'SOF' + base && report.projectName !== base && <Info label="Project name / SOF label" value={report.projectName}/>}
@@ -211,7 +212,7 @@ export default function ProjectSofReport({ company, base, onBack }) {
           {(!report.firstDate || !report.lastDate) && (report.firstDate || report.lastDate) && <Info label="Recorded transaction date" value={shortDate(report.firstDate || report.lastDate)}/>}
           <Info label="QuickBooks transactions" value={number(report.count)}/>
         </dl>
-      </section>
+      </Card>
       <FinancialSummary report={report}/>
       {report.variants.length > 1 && <ReportSection title="SOF Details" note="Recorded QuickBooks labels grouped under this SOF; these are not assumed to be variation orders.">
         <ReportTable label="QuickBooks SOF labels"><thead><tr><th scope="col">Recorded SOF label</th><th scope="col">Transactions</th><th scope="col">Revenue</th><th scope="col">{report.otherIncome != null ? 'Ledger net cost' : 'Actual cost'}</th><th scope="col">{report.otherIncome != null ? 'Recorded result' : 'Gross profit / loss'}</th></tr></thead>
@@ -220,13 +221,13 @@ export default function ProjectSofReport({ company, base, onBack }) {
         </ReportTable>
       </ReportSection>}
       <CostBreakdown report={report}/>
-      {extras.loading && <p role="status" className="sof-progress-note">Loading yearly actuals and saved estimates…</p>}
+      {extras.loading && <Skeleton>Loading yearly actuals and saved estimates…</Skeleton>}
       {extras.annualError && <p role="status" className="sof-progress-note">{extras.annualError}</p>}
       <AnnualActuals report={report} periods={extras.periods}/>
       {extras.comparisonError && <p role="status" className="sof-progress-note">{extras.comparisonError}</p>}
       <SavedComparison comparison={extras.comparison}/>
       {(state.accountError || report.accounts.length > 0) && <ReportSection title="QuickBooks Account Breakdown">
-        {state.accountError ? <p role="alert" className="sof-progress-negative">Unable to load cost accounts: {state.accountError}</p> : <Accounts report={report} periods={extras.periods}/>}
+        {state.accountError ? <ErrorState>Unable to load cost accounts: {state.accountError}</ErrorState> : <Accounts report={report} periods={extras.periods}/>}
       </ReportSection>}
     </>}
   </div>

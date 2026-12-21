@@ -1,17 +1,17 @@
 /* Click-controlled SOF report action launcher. */
 .sof-print-actions {
-  position: fixed !important;
-  right: clamp(.75rem, 2vw, 1.5rem) !important;
-  bottom: clamp(.75rem, 2vw, 1.5rem) !important;
-  z-index: 80 !important;
-  display: block !important;
-  width: auto !important;
-  max-width: calc(100vw - 1.5rem) !important;
-  padding: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
+  position: fixed;
+  right: clamp(.75rem, 2vw, 1.5rem);
+  bottom: clamp(.75rem, 2vw, 1.5rem);
+  z-index: 80;
+  display: block;
+  width: auto;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 .sof-actions-trigger {
   position: relative;
@@ -65,7 +65,7 @@
   opacity: 0;
   transform: translateY(12px) scale(.98);
   pointer-events: none;
-  box-shadow: 0 8px 20px rgba(15,23,42,.11) !important;
+  box-shadow: 0 8px 20px rgba(15,23,42,.11);
   transition: opacity .18s ease, transform .2s cubic-bezier(.2,.75,.25,1), box-shadow .16s ease;
 }
 .sof-action-items .sof-print-button { transition-delay: .08s; }
@@ -87,4 +87,33 @@ html.dark .sof-actions-trigger {
 }
 html.dark .sof-action-items button {
   border-color: #344e5a;
+}
+
+@media screen {
+  .panel:has(> .table-viewport) { overflow: hidden; }
+  .page-actions .report-search { flex: 1 1 13rem; }
+  .report-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sof-summary-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px),1fr)); }
+  .sof-summary-row { grid-template-columns: minmax(0,1.1fr) minmax(0,1.35fr) minmax(0,.8fr); }
+  .sof-summary-row > div { overflow-wrap: anywhere; padding-inline: 8px; }
+  .sof-summary-row > :first-child { text-align: left; }
+  .sof-summary-row > :not(:first-child) { text-align: right; }
+  .app-page[data-active-page=sof] main { padding-bottom: 80px; }
+  @media (width < 1000px) {
+    .report-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  }
+  @media (width < 650px) {
+    .report-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .report-kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .page-actions .report-search { flex-basis: 100%; }
+  }
+}
+
+@media screen {
+  .monthly-header .page-actions { flex: 0 1 42rem; }
+  .monthly-header .report-search { flex: 1 1 12rem; }
+  @media (width < 680px) {
+    .monthly-header .report-search, .monthly-header .page-actions > button { flex-basis: 100%; }
+    .monthly-header .report-search button { width: auto; }
+  }
 }

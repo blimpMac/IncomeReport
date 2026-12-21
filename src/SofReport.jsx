@@ -1,3 +1,4 @@
+import { Card, CompanyField, EmptyState, ErrorState, PageHeader, Select, Skeleton } from './ui/components.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { supabase, money, pct, shortDate } from './lib.js'
 
@@ -121,7 +122,7 @@ function InfoRow({ label, value, strong = false }) {
 }
 
 function MetricRow({ label, amount, ratio, amountClass = '' }) {
-  return <div className="grid min-h-[88px] grid-cols-[1.2fr_1fr_.8fr] items-center border-t border-slate-200 text-sm first:border-t-0">
+  return <div className="grid min-h-[88px] grid-cols-[1.2fr_1fr_.8fr] sof-summary-row items-center border-t border-slate-200 text-sm first:border-t-0">
     <div className="px-3 py-4 font-semibold uppercase text-slate-800">{label}</div>
     <div className={`px-3 py-4 text-right tabular-nums ${amountClass}`}>{money(amount)}</div>
     <div className="px-3 py-4 text-right text-xs font-medium tabular-nums text-slate-600">{ratio}</div>
@@ -136,16 +137,16 @@ function SummaryBlock({ title, subtitle, tone, rows }) {
     teal: ['#0fa5a5', '#eefafa'],
   }
   const [header, body] = tones[tone] || tones.blue
-  return <section className="min-w-0 overflow-hidden border border-slate-200 bg-white shadow-sm">
+  return <Card as="section" className="min-w-0 overflow-hidden">
     <div className="min-h-[62px] px-3 py-3 text-center text-white" style={{ background: header }}>
       <div className="text-sm font-extrabold uppercase tracking-wide">{title}</div>
       {subtitle && <div className="mt-0.5 text-[11px] font-medium uppercase leading-4 opacity-95">{subtitle}</div>}
     </div>
-    <div className="grid grid-cols-[1.2fr_1fr_.8fr] border-b border-slate-200 text-center text-[10px] font-semibold uppercase leading-4 text-slate-700" style={{ background: body }}>
+    <div className="grid grid-cols-[1.2fr_1fr_.8fr] sof-summary-row border-b border-slate-200 text-center text-[10px] font-semibold uppercase leading-4 text-slate-700" style={{ background: body }}>
       <div className="px-2 py-2">Item</div><div className="border-l border-slate-200 px-2 py-2">Amount</div><div className="border-l border-slate-200 px-2 py-2">%</div>
     </div>
     <div>{rows.map((r) => <MetricRow key={r.label} {...r} />)}</div>
-  </section>
+  </Card>
 }
 
 function buildRegister(summaries, references) {
@@ -275,18 +276,13 @@ function SofReportBody() {
     }
   }, [row])
 
-  if (error) return <div className="space-y-3"><div className="flex justify-end"><label className="block min-w-[220px] max-w-full">
-      <span className="ew-field-label">Company</span>
-      <select value={company} onChange={e => setCompany(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
-    </label></div><div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div></div>
-  if (loading) return <div className="space-y-3"><div className="flex justify-end"><label className="block min-w-[220px] max-w-full">
-      <span className="ew-field-label">Company</span>
-      <select value={company} onChange={e => setCompany(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
-    </label></div><div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">Loading SOF report…</div></div>
-  if (!row) return <div className="space-y-3"><header className="ew-page-header"><div className="min-w-0"><p className="ew-eyebrow">REPORTS</p><h1>SOF analysis</h1><p className="ew-page-sub">SOF Financial & Progress Report. Select a company to review its SOF financial actuals and project progress.</p></div><div className="ew-page-actions"><label className="block min-w-[220px] max-w-full">
-      <span className="ew-field-label">Company</span>
-      <select value={company} onChange={e => setCompany(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
-    </label></div></header><div className="rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">No SOF records are available for {company}. Import QuickBooks data to populate this report.</div></div>
+  if (error) return <div className="space-y-3"><PageHeader eyebrow="REPORTS" title="SOF analysis" sub="SOF Financial & Progress Report" /><CompanyField><Select value={company} onChange={e => setCompany(e.target.value)} className="w-full"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></Select></CompanyField><ErrorState>{error}</ErrorState></div>
+  if (loading) return <div className="space-y-3"><PageHeader eyebrow="REPORTS" title="SOF analysis" sub="SOF Financial & Progress Report" /><CompanyField><Select value={company} onChange={e => setCompany(e.target.value)} className="w-full"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></Select></CompanyField><Skeleton>Loading SOF report…</Skeleton></div>
+  if (!row) return <div className="space-y-3"><PageHeader eyebrow="REPORTS" title="SOF analysis"
+      sub="SOF Financial & Progress Report. Select a company to review its SOF financial actuals and project progress."
+      actions={<>
+        <CompanyField><Select value={company} onChange={e => setCompany(e.target.value)} className="w-full"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></Select></CompanyField>
+      </>} /><EmptyState>No SOF records are available for {company}. Import QuickBooks data to populate this report.</EmptyState></div>
 
   const contract = num(row.contract_value)
   const budgetCost = num(row.total_cost_budget)
@@ -324,23 +320,19 @@ function SofReportBody() {
   ]
 
   return <>
-    <header className="ew-page-header">
-      <div className="min-w-0"><p className="ew-eyebrow">REPORTS</p><h1>SOF analysis</h1><p className="ew-page-sub">SOF Financial & Progress Report. Select one SOF to review only that project’s estimates, progress-based position, QuickBooks actuals, and variance.</p></div>
-      <div className="ew-page-actions flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
-        <label className="block min-w-[220px] max-w-full">
-          <span className="ew-field-label">Company</span>
-          <select value={company} onChange={e => setCompany(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
-        </label>
+    <PageHeader eyebrow="REPORTS" title="SOF analysis"
+      sub="SOF Financial & Progress Report. Select one SOF to review only that project’s estimates, progress-based position, QuickBooks actuals, and variance."
+      actions={<>
+        <CompanyField><Select value={company} onChange={e => setCompany(e.target.value)} className="w-full"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></Select></CompanyField>
         <label className="block min-w-[280px] max-w-full">
         <span className="ew-field-label">Select SOF</span>
-        <select value={selected} onChange={e => setSelected(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm">
+        <Select value={selected} onChange={e => setSelected(e.target.value)} className="w-full">
           {rows.map(x => <option key={x.base} value={x.base}>SOF {x.base}{x.project_name ? ` — ${x.project_name}` : ''}</option>)}
-        </select>
+        </Select>
         </label>
-      </div>
-    </header>
+      </>} />
 
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <Card as="section" className="overflow-hidden">
       <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
         <div><div className="text-xs font-extrabold uppercase tracking-[0.14em] text-emerald-600">E-WORKS</div><h2 className="mt-1 text-xl font-extrabold uppercase tracking-wide text-[#173c68]">Electrical Works</h2><p className="text-xs uppercase tracking-wide text-slate-400">Project progress & cost monitoring report</p></div>
         <div className="rounded-lg bg-[#173c68] px-4 py-2 text-center text-white"><div className="text-[10px] uppercase tracking-widest opacity-70">SOF #</div><div className="text-xl font-extrabold">{row.base}</div></div>
@@ -350,10 +342,10 @@ function SofReportBody() {
         <div className="space-y-2"><InfoRow label="Project name" value={row.project_name} strong /><InfoRow label="Client" value={row.client_name} /><InfoRow label="Project manager / PIC" value={row.pic} /><InfoRow label="Overall progress" value={`${(progress * 100).toFixed(2)}%`} strong /><InfoRow label="Progress data updated" value={sourceDate(row.source_modified_at)} /></div>
         <div className="space-y-2"><InfoRow label="Award date" value={shortDate(row.date_of_award)} /><InfoRow label="Start date" value={shortDate(row.start_date)} /><InfoRow label="Target completion" value={shortDate(row.target_completion_date)} /><InfoRow label="Status" value={row.project_status} strong /><InfoRow label="QB activity through" value={shortDate(row.last_transaction_date)} /></div>
       </div>
-    </section>
+    </Card>
 
     <div className="mt-6 mb-3 text-lg font-extrabold uppercase tracking-wide text-[#17578d]">Project <span className="text-emerald-600">Financial & Progress Summary</span></div>
-    <div className="grid gap-3 xl:grid-cols-4">
+    <div className="grid gap-3 xl:grid-cols-4 sof-summary-grid">
       <SummaryBlock title="SOF Based" subtitle={row.variation_count ? "Estimates incl. VOs / extensions" : "Estimates"} tone="blue" rows={estimateRows} />
       <SummaryBlock title="Based on actual progress of work" subtitle="PM progress record" tone="green" rows={progressRows} />
       <SummaryBlock title="Actual finance record" subtitle="QuickBooks" tone="cyan" rows={actualRows} />
@@ -361,8 +353,8 @@ function SofReportBody() {
     </div>
 
     <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Project remarks</h3><p className="mt-3 text-sm leading-6 text-slate-600">{row.remarks || 'No reference remark recorded for this SOF.'}</p></section>
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Quick view</h3><div className="mt-3 space-y-2 text-sm text-slate-600"><div className="flex justify-between gap-3"><span>Transactions</span><b>{row.transaction_count || 0}</b></div><div className="flex justify-between gap-3"><span>Budget margin</span><b>{pct(contract ? budgetGp / contract * 100 : null)}</b></div><div className="flex justify-between gap-3"><span>Actual margin</span><b className={actualGp < 0 ? 'text-rose-600' : 'text-emerald-700'}>{pct(actualRevenue ? actualGp / actualRevenue * 100 : null)}</b></div></div></section>
+      <Card as="section" className="p-5"><h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Project remarks</h3><p className="mt-3 text-sm leading-6 text-slate-600">{row.remarks || 'No reference remark recorded for this SOF.'}</p></Card>
+      <Card as="section" className="p-5"><h3 className="text-sm font-bold uppercase tracking-wide text-slate-700">Quick view</h3><div className="mt-3 space-y-2 text-sm text-slate-600"><div className="flex justify-between gap-3"><span>Transactions</span><b>{row.transaction_count || 0}</b></div><div className="flex justify-between gap-3"><span>Budget margin</span><b>{pct(contract ? budgetGp / contract * 100 : null)}</b></div><div className="flex justify-between gap-3"><span>Actual margin</span><b className={actualGp < 0 ? 'text-rose-600' : 'text-emerald-700'}>{pct(actualRevenue ? actualGp / actualRevenue * 100 : null)}</b></div></div></Card>
     </div>
   </>
 }

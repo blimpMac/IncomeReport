@@ -16,41 +16,26 @@ html.dark .sof-progress-report {
   --report-positive: #8be6ba; --report-negative: #ffadb8;
   --report-stat: #17372f; --report-stat-alt: #193747;
 }
-#root .eworks-route-enter .sof-progress-report { color: var(--report-ink); }
-.sof-progress-toolbar { margin-bottom: 1rem; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-toolbar h1 { margin: .75rem 0 .25rem; font-size: 1.4rem; font-weight: 750; color: var(--report-ink) !important; }
-#root .eworks-route-enter .sof-progress-report :is(.sof-progress-toolbar p,.sof-progress-note,.sof-progress-report-heading p) { font-size: .82rem; line-height: 1.55; color: var(--report-muted) !important; overflow-wrap: anywhere; }
-.sof-progress-back, .sof-progress-pagination button { border: 1px solid var(--report-line); border-radius: .5rem; background: var(--report-surface); padding: .55rem .85rem; font-size: .8rem; font-weight: 700; color: var(--report-link); cursor: pointer; }
-.sof-progress-back:hover, .sof-progress-pagination button:not(:disabled):hover { background: var(--report-hover); }
-.sof-progress-back:focus-visible, .sof-progress-pagination button:focus-visible, .sof-progress-table-wrap:focus-visible, .sof-progress-accounts summary:focus-visible { outline: 2px solid var(--report-link) !important; outline-offset: 3px; }
-.sof-progress-section, .sof-progress-message { color: var(--report-ink); background: var(--report-surface); border: 1px solid var(--report-line); border-radius: .7rem; padding: 1rem; margin-bottom: 1rem; min-width: 0; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-section h3 { color: var(--report-ink) !important; font-size: 1rem; font-weight: 800; margin: 0 0 .75rem; }
+.sof-progress-report :is(.sof-progress-note,.sof-progress-report-heading p) { font-size: .82rem; line-height: 1.55; color: var(--report-muted); overflow-wrap: anywhere; }
+.sof-progress-report .sof-progress-section h3 { color: var(--report-ink); font-size: 1rem; font-weight: 800; margin: 0 0 .75rem; }
 .sof-progress-note { margin: .5rem 0 .8rem; }
 .sof-progress-note:last-child { margin-bottom: 0; }
-.sof-progress-message { padding: 1.5rem; font-size: .9rem; }
 .sof-progress-report-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-bottom: .9rem; border-bottom: 1px solid var(--report-line); }
 .sof-progress-report-heading span { color: var(--report-positive); font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-report-heading h2 { color: var(--report-ink) !important; font-size: 1.35rem; font-weight: 800; }
+.sof-progress-report .sof-progress-report-heading h2 { color: var(--report-ink); font-size: 1.35rem; font-weight: 800; }
 .sof-progress-id { background: var(--report-badge); color: #fff; padding: .65rem 1rem; border-radius: .4rem; font-weight: 800; }
 .sof-progress-info-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem 1.5rem; margin-top: 1rem; }
 .sof-progress-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; gap: .5rem; min-width: 0; }
 .sof-progress-info dt { font-size: .74rem; font-weight: 700; color: var(--report-muted); overflow-wrap: anywhere; }
 .sof-progress-info dd { margin: 0; padding: .5rem .65rem; background: var(--report-info); border-radius: .25rem; font-size: .83rem; font-weight: 650; overflow-wrap: anywhere; color: var(--report-ink); }
-.sof-progress-table-wrap { overflow-x: auto; min-width: 0; width: 100%; border: 1px solid var(--report-line); border-radius: .4rem; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table { display: table !important; width: 100%; border-collapse: collapse; font-size: .82rem; line-height: 1.45; background: var(--report-surface); color: var(--report-ink); }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table thead { display: table-header-group !important; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table tbody { display: table-row-group !important; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table tfoot { display: table-footer-group !important; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table tr { display: table-row !important; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table :is(th,td) { display: table-cell !important; position: static !important; inset: auto !important; z-index: auto !important; padding: .7rem .7rem; border: 1px solid var(--report-line) !important; vertical-align: middle; color: var(--report-ink) !important; background: var(--report-surface) !important; overflow-wrap: anywhere; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table thead th { background: var(--report-header) !important; color: var(--report-header-ink) !important; font-size: .76rem; font-weight: 750; text-align: left; letter-spacing: 0; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table :is(tbody,tfoot) th { text-align: left; font-weight: 700; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table tbody tr:nth-child(even) > :is(th,td) { background: var(--report-stripe) !important; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table tbody tr:hover > :is(th,td) { background: var(--report-hover) !important; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-total > :is(th,td) { background: var(--report-total) !important; font-weight: 750; }
+.sof-progress-report .sof-progress-table thead th { background: var(--report-header); color: var(--report-header-ink); font-size: .76rem; font-weight: 750; text-align: left; letter-spacing: 0; }
+.sof-progress-report .sof-progress-table :is(tbody,tfoot) th { text-align: left; font-weight: 700; }
+.sof-progress-report .sof-progress-table tbody tr:nth-child(even) > :is(th,td) { background: var(--report-stripe); }
+.sof-progress-report .sof-progress-table tbody tr:hover > :is(th,td) { background: var(--report-hover); }
+.sof-progress-report .sof-progress-table .sof-progress-total > :is(th,td) { background: var(--report-total); font-weight: 750; }
 .sof-progress-number { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-negative, #root .eworks-route-enter .sof-progress-report .sof-progress-table td.sof-progress-negative { color: var(--report-negative) !important; font-weight: 700; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-positive, #root .eworks-route-enter .sof-progress-report .sof-progress-table td.sof-progress-positive { color: var(--report-positive) !important; font-weight: 700; }
+.sof-progress-report .sof-progress-negative, .sof-progress-report .sof-progress-table td.sof-progress-negative { color: var(--report-negative); font-weight: 700; }
+.sof-progress-report .sof-progress-positive, .sof-progress-report .sof-progress-table td.sof-progress-positive { color: var(--report-positive); font-weight: 700; }
 .sof-progress-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: .7rem; }
 .sof-progress-stat { background: var(--report-stat); border: 1px solid var(--report-line); border-radius: .5rem; min-width: 0; padding: .85rem; }
 .sof-progress-stat:nth-child(even) { background: var(--report-stat-alt); }
@@ -58,41 +43,39 @@ html.dark .sof-progress-report {
 .sof-progress-stat b { display: block; margin-top: .4rem; font-size: clamp(.9rem,1.4vw,1.2rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: var(--report-ink); }
 .sof-progress-accounts summary { padding: .5rem; font-weight: 700; font-size: .85rem; cursor: pointer; color: var(--report-link); }
 .sof-progress-accounts[open] summary { margin-bottom: .5rem; }
-.sof-progress-pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .7rem; margin-top: .75rem; font-size: .75rem; color: var(--report-muted); }
 .sof-progress-pagination > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.sof-progress-pagination button:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 850px) { .sof-progress-info-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 420px) { .sof-progress-section { padding: .7rem; } .sof-progress-info { grid-template-columns: minmax(0,1fr); gap: .25rem; } }
 /* Project Analysis list: semantic colors must remain readable on dark surfaces. */
-html.dark #root .eworks-route-enter .project-analysis-list :is(.text-emerald-950,.text-emerald-800,.text-emerald-700) { color: #a8e5cd !important; }
-html.dark #root .eworks-route-enter .project-analysis-list :is(.text-blue-800,.text-blue-700) { color: #b0d9fa !important; }
-html.dark #root .eworks-route-enter .project-analysis-list :is(.text-rose-700,.text-rose-600) { color: #ffadb8 !important; }
-html.dark #root .eworks-route-enter .project-analysis-list :is(.text-slate-400,.text-slate-500,.text-slate-600) { color: #b1c4cd !important; }
-html.dark #root .eworks-route-enter .project-analysis-list :is(button,summary):hover { background-color: #1b3744 !important; }
-html.dark #root .eworks-route-enter .project-analysis-list .bg-slate-50\/60 { background: #172c39 !important; }
-html.dark #root .eworks-route-enter .project-analysis-list .border-emerald-100 { border-color: #36515e !important; }
-@media print { .sof-progress-back, .sof-progress-toolbar, .sof-progress-pagination { display: none; } .sof-progress-section { break-inside: avoid; box-shadow: none; } .sof-progress-table-wrap { overflow: visible; } }
+html.dark .project-analysis-list :is(.text-emerald-950,.text-emerald-800,.text-emerald-700) { color: #a8e5cd; }
+html.dark .project-analysis-list :is(.text-blue-800,.text-blue-700) { color: #b0d9fa; }
+html.dark .project-analysis-list :is(.text-rose-700,.text-rose-600) { color: #ffadb8; }
+html.dark .project-analysis-list :is(.text-slate-400,.text-slate-500,.text-slate-600) { color: #b1c4cd; }
+html.dark .project-analysis-list :is(button,summary):hover { background-color: #1b3744; }
+html.dark .project-analysis-list .bg-slate-50\/60 { background: #172c39; }
+html.dark .project-analysis-list .border-emerald-100 { border-color: #36515e; }
 
 /* Workbook-style grouped headers; keep their colors scoped to this report. */
 .sof-progress-report { --report-analysis-header: #087f83; }
 html.dark .sof-progress-report { --report-analysis-header: #205e60; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-group-header th { text-align: center; font-size: .78rem; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table thead th.sof-progress-analysis-header { background: var(--report-analysis-header) !important; color: var(--report-header-ink) !important; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table th[rowspan] { vertical-align: middle; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-remarks { min-width: 12rem; width: 32%; line-height: 1.5; white-space: normal; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table td.sof-progress-number { white-space: nowrap; text-align: right; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table thead th:not(:first-child):not(.sof-progress-analysis-header) { text-align: center; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-total:hover > :is(th,td) { background: var(--report-total) !important; }
-#root .eworks-route-enter .sof-progress-report .sof-progress-section h3 { text-transform: uppercase; letter-spacing: .02em; }
+.sof-progress-report .sof-progress-table .sof-progress-group-header th[scope=colgroup] { text-align: center; font-size: .78rem; }
+.sof-progress-report .sof-progress-table thead th.sof-progress-analysis-header { background: var(--report-analysis-header); color: var(--report-header-ink); }
+.sof-progress-report .sof-progress-table th[rowspan] { vertical-align: middle; }
+.sof-progress-report .sof-progress-table .sof-progress-remarks { min-width: 12rem; width: 32%; line-height: 1.5; white-space: normal; }
+.sof-progress-report .sof-progress-table .sof-progress-total:hover > :is(th,td) { background: var(--report-total); }
 @media (max-width: 680px) {
-  #root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-remarks { min-width: 10rem; }
-  #root .eworks-route-enter .sof-progress-report .sof-progress-table :is(th,td) { padding: .55rem; }
+  .sof-progress-report .sof-progress-table .sof-progress-remarks { min-width: 10rem; }
+  .sof-progress-report .sof-progress-table :is(th,td) { padding: .55rem; }
 }
 
-/* Keep report tables readable without page-level horizontal overflow. */
-@media screen {
-  #root .eworks-route-enter .sof-progress-report .sof-progress-table-wrap { overflow-x: auto !important; }
-  #root .eworks-route-enter .sof-progress-report .sof-progress-table { table-layout: auto !important; }
-  #root .eworks-route-enter .sof-progress-report .sof-progress-table :is(th,td) { padding: .75rem .8rem; font-size: .8rem; }
-  #root .eworks-route-enter .sof-progress-report .sof-progress-table .sof-progress-remarks { min-width: 11rem; }
+.sof-progress-section { margin-bottom: var(--spacing-panel); }
+.sof-progress-section .table-viewport { border: 1px solid var(--report-line); border-radius: var(--radius-control); }
+.sof-progress-report .sof-progress-table { min-width: 38rem; color: var(--report-ink); }
+.sof-progress-report .sof-progress-table thead th { white-space: normal; min-width: 7rem; }
+.sof-progress-report .sof-progress-table thead th[scope=col]:not(:first-child,.sof-progress-analysis-header,.account-name),
+.sof-progress-report .sof-progress-table thead tr + tr th { text-align: right; }
+.sof-progress-report .sof-progress-table :is(th,td) { border-color: var(--report-line); }
+@media print {
+  .sof-progress-back, .sof-progress-pagination { display: none; }
+  .sof-progress-section { break-inside: avoid; }
 }

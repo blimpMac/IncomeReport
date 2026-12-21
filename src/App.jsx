@@ -1,4 +1,4 @@
-import { KpiCard } from './ui/components.jsx'
+import { Badge, Button, Card, CompanyField, DataTable, EmptyState, ErrorState, Input, KpiCard, PageHeader, Pagination, Select, Skeleton } from './ui/components.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { supabase, money, number, pct, shortDate, parseQuickBooksFile, uploadQuickBooks, buildRemarks, monthInput } from './lib.js'
 
@@ -49,53 +49,38 @@ const referenceBases = (row) => {
 }
 const sum = (a, b) => Number(a || 0) + Number(b || 0)
 
-function Card({ children, className = '', style }) {
-  return <div style={style} className={`min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>{children}</div>
-}
-function Button({ children, secondary = false, className = '', ...p }) {
-  return <button {...p} className={`ew-btn ${secondary ? 'ew-btn--secondary' : 'ew-btn--primary'} ${className}`}>{children}</button>
-}
-function Header({ title, sub, actions, eyebrow }) {
-  return <header className="ew-page-header">
-    <div className="min-w-0">
-      {eyebrow && <p className="ew-eyebrow">{eyebrow}</p>}
-      <h1>{title}</h1>
-      {sub && <p className="ew-page-sub">{sub}</p>}
-    </div>
-    {actions && <div className="ew-page-actions no-print">{actions}</div>}
-  </header>
-}
-function ErrorBox({ v }) { return v ? <div className="mb-4 break-words rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{v}</div> : null }
+function ErrorBox({ v }) { return v ? <ErrorState className="mb-4">{v}</ErrorState> : null }
 function Pager({ page, total, setPage }) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-3 text-sm text-slate-500">
+  return <Pagination>
     <span>{total ? `${page * PAGE_SIZE + 1}-${Math.min((page + 1) * PAGE_SIZE, total)} of ${number(total)}` : '0 records'}</span>
-    <div className="flex items-center gap-2"><Button secondary disabled={!page} onClick={() => setPage(page - 1)}>Previous</Button><span className="whitespace-nowrap">{page + 1}/{pages}</span><Button secondary disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</Button></div>
-  </div>
+    <div className="flex items-center gap-2"><Button variant="secondary" disabled={!page} onClick={() => setPage(page - 1)}>Previous</Button><span className="whitespace-nowrap">{page + 1}/{pages}</span><Button variant="secondary" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Next</Button></div>
+  </Pagination>
 }
-function Table({ heads, rows, row, minWidth = 680, compact = false }) {
-  return <div className="scrollbar-thin w-full max-w-full overflow-x-auto overscroll-x-contain">
-    <table className={`finance-table w-full text-left text-sm ${compact ? "transactions-compact-table" : ""}`} style={{ minWidth }}>
-      <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{heads.map(x => <th key={x} className={`px-3 py-3 font-medium ${x === 'Debit' || x === 'Credit' ? 'whitespace-nowrap text-right' : ''}`}>{x}</th>)}</tr></thead>
-      <tbody className="divide-y divide-slate-100">{rows.map(row)}</tbody>
-    </table>
-    {!rows.length && <div className="p-8 text-center text-sm text-slate-500">No data found.</div>}
-  </div>
+function Table({ heads, rows, row, numeric, minWidth = 680, compact = false }) {
+  return <>
+    <DataTable label={heads.join(', ')} numeric={numeric}
+      className={compact ? 'transactions-compact-table' : ''} style={{ minWidth }}>
+      <thead><tr>{heads.map(x => <th key={x}>{x}</th>)}</tr></thead>
+      <tbody>{rows.map(row)}</tbody>
+    </DataTable>
+    {!rows.length && <EmptyState>No data found.</EmptyState>}
+  </>
 }
 function CostCell({ row }) {
   return <><div className="whitespace-nowrap font-medium">{money(row.total_cost)}</div><div className="mt-1 text-[11px] leading-4 text-slate-500">M {money(row.materials)} · L {money(row.labor)} · O {money(row.overhead)}</div></>
 }
 function SearchInput({ value, onChange, placeholder = 'Search SOF…' }) {
-  return <label className="relative block min-w-[220px] max-w-full">
+  return <label className="relative block report-search">
     <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">⌕</span>
-    <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-9 text-sm" />
-    {value && <button type="button" aria-label="Clear search" onClick={() => onChange('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">×</button>}
+    <Input aria-label={placeholder} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full pl-9 pr-9" />
+    {value && <Button variant="plain" type="button" aria-label="Clear search" onClick={() => onChange('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">×</Button>}
   </label>
 }
 function MonthPicker({ value, onChange, label = 'Review month' }) {
   return <label className="block">
     <span className="ew-field-label">{label}</span>
-    <input type="month" value={value} onChange={e => onChange(e.target.value)} className="min-w-[154px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+    <Input type="month" value={value} onChange={e => onChange(e.target.value)} />
   </label>
 }
 
@@ -177,7 +162,7 @@ function CostMixChart({ report, periodLabel = 'Selected month' }) {
     return `${x.color} ${start}% ${cursor}%`
   }).join(', ')
   return <Card className="p-5">
-    <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">Cost composition</h2><p className="mt-1 text-xs text-slate-500">{periodLabel} · classified project costs</p></div><span className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500">{money(total)}</span></div>
+    <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">Cost composition</h2><p className="mt-1 text-xs text-slate-500">{periodLabel} · classified project costs</p></div><Badge className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500">{money(total)}</Badge></div>
     <div className="mt-5 grid items-center gap-5 sm:grid-cols-[180px_1fr]">
       <div className="relative mx-auto h-40 w-40 rounded-full" style={{ background: total ? `conic-gradient(${stops})` : '#eef1f5' }}>
         <div className="absolute inset-[22px] grid place-items-center rounded-full bg-white text-center"><div><div className="text-[11px] uppercase tracking-wide text-slate-400">Total cost</div><div className="mt-1 text-lg font-semibold text-slate-800">₱{compactMoney(total)}</div></div></div>
@@ -194,7 +179,7 @@ function TopSofChart({ rows, periodLabel = 'Selected month' }) {
   const data = [...(rows || [])].filter(x => Number(x.total_cost || 0) > 0 || Number(x.revenue || 0) > 0).sort((a, b) => Number(b.total_cost || 0) - Number(a.total_cost || 0)).slice(0, 6)
   const max = Math.max(1, ...data.flatMap(x => [Number(x.total_cost || 0), Number(x.revenue || 0)]))
   return <Card className="p-5">
-    <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">Highest exposure SOFs</h2><p className="mt-1 text-xs text-slate-500">Cost vs revenue · {periodLabel}</p></div><button onClick={() => go('sof')} className="text-xs font-semibold text-indigo-600 hover:text-indigo-800">Open SOF analysis →</button></div>
+    <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">Highest exposure SOFs</h2><p className="mt-1 text-xs text-slate-500">Cost vs revenue · {periodLabel}</p></div><Button variant="secondary" size="sm" onClick={() => go('sof')}>Open SOF analysis →</Button></div>
     <div className="mt-5 space-y-4">
       {data.map(x => <div key={x.sof_key || x.sof_label}>
         <div className="mb-1.5 flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-slate-700">{displaySof(x)}</span><span className="text-slate-400">Cost {money(x.total_cost)}</span></div>
@@ -203,7 +188,7 @@ function TopSofChart({ rows, periodLabel = 'Selected month' }) {
           <div className="h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-emerald-400" style={{ width: `${Number(x.revenue || 0) ? Math.max(1.5, Number(x.revenue || 0) / max * 100) : 0}%` }} /></div>
         </div>
       </div>)}
-      {!data.length && <div className="py-10 text-center text-sm text-slate-500">No SOF data available for charting.</div>}
+      {!data.length && <EmptyState>No SOF data available for charting.</EmptyState>}
     </div>
     <div className="mt-4 flex items-center gap-4 border-t border-slate-100 pt-3 text-[11px] text-slate-500"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-indigo-500" />Cost</span><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-400" />Revenue</span></div>
   </Card>
@@ -212,8 +197,8 @@ function TopSofChart({ rows, periodLabel = 'Selected month' }) {
 function RemarksPanel({ report, sofRows, title = 'Management remarks' }) {
   const items = expandedRemarks(report, sofRows)
   return <Card className="p-5">
-    <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="font-semibold">{title}</h2><p className="mt-1 text-xs text-slate-500">Exceptions, concentration risks, and month-end actions</p></div><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-600">{items.length} insights</span></div>
-    <div className="space-y-2.5">{items.map((x, i) => <div key={i} className="management-remark-item rounded-lg border p-3.5 text-sm leading-6"><span className="management-remark-index mr-2 inline-grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold shadow-sm">{i + 1}</span><span className="management-remark-text">{x}</span></div>)}</div>
+    <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="font-semibold">{title}</h2><p className="mt-1 text-xs text-slate-500">Exceptions, concentration risks, and month-end actions</p></div><Badge className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-600">{items.length} insights</Badge></div>
+    <div className="space-y-2.5">{items.map((x, i) => <div key={i} className="management-remark-item rounded-lg border p-3.5 text-sm leading-6"><Badge className="management-remark-index mr-2 inline-grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold shadow-sm">{i + 1}</Badge><span className="management-remark-text">{x}</span></div>)}</div>
   </Card>
 }
 
@@ -253,12 +238,12 @@ function Dashboard() {
   const period = monthLabel(month)
   const grossTone = Number(r?.gross_profit || 0) < 0 ? 'rose' : 'emerald'
   return <>
-    <Header title="Financial monitor" eyebrow="OVERVIEW" sub={`${period} financial position with visual cost exposure, SOF concentration, and management review remarks.`} actions={<><MonthPicker value={month} onChange={setMonth} /><Button onClick={() => go('upload')}>Upload QB file</Button></>} />
+    <PageHeader title="Financial monitor" eyebrow="OVERVIEW" sub={`${period} financial position with visual cost exposure, SOF concentration, and management review remarks.`} actions={<><MonthPicker value={month} onChange={setMonth} /><Button onClick={() => go('upload')}>Upload QB file</Button></>} />
     <ErrorBox v={err} />
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><KpiCard label="Revenue" value={money(r?.revenue)} tone="emerald" /><KpiCard label="Total Cost" value={money(r?.total_cost)} tone="amber" /><KpiCard label="Gross Profit" value={money(r?.gross_profit)} note={`Margin ${pct(r?.margin_pct)}`} tone={grossTone} /><KpiCard label="Active SOFs" value={number(r?.unique_sof)} note={`${number(r?.unassigned_count)} unassigned`} tone="indigo" /></div>
     <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-2"><CostMixChart report={r} periodLabel={period} /><TopSofChart rows={sofRows} periodLabel={period} /></div>
     <div className="mt-5 grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1fr)_440px]">
-      <Card><div className="border-b border-slate-100 px-4 py-3"><h2 className="text-sm font-semibold">{period} transactions</h2><p className="mt-1 text-xs text-slate-500">Most recent QuickBooks activity within the selected month</p></div><Table minWidth={750} heads={['Date','SOF','Type','Account','Debit','Credit']} rows={tx} row={x => <tr key={x.id}><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.transaction_date)}</td><td className="px-3 py-3 font-medium">{displaySof(x)}</td><td className="px-3 py-3 break-words">{x.type}</td><td className="px-3 py-3 break-words">{x.account || '—'}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.debit)}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.credit)}</td></tr>} /></Card>
+      <Card><div className="border-b border-slate-100 px-4 py-3"><h2 className="text-sm font-semibold">{period} transactions</h2><p className="mt-1 text-xs text-slate-500">Most recent QuickBooks activity within the selected month</p></div><Table numeric="5 6" minWidth={750} heads={['Date','SOF','Type','Account','Debit','Credit']} rows={tx} row={x => <tr key={x.id}><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.transaction_date)}</td><td className="px-3 py-3 font-medium">{displaySof(x)}</td><td className="px-3 py-3 break-words">{x.type}</td><td className="px-3 py-3 break-words">{x.account || '—'}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.debit)}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.credit)}</td></tr>} /></Card>
       <RemarksPanel report={r} sofRows={sofRows} title={`${period} management remarks`} />
     </div>
   </>
@@ -279,11 +264,11 @@ function Upload() {
     try { setBusy(true); await uploadQuickBooks(p, setProgress, company); setMsg(`${p.sheetName} imported: ${number(p.transactions.length)} transactions`) } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   return <>
-    <Header title="QuickBooks upload" eyebrow="DATA MANAGEMENT" sub="Upload CSV/XLS/XLSX. The site detects the QB layout and reads it immediately." />
+    <PageHeader title="QuickBooks upload" eyebrow="DATA MANAGEMENT" sub="Upload CSV/XLS/XLSX. The site detects the QB layout and reads it immediately." />
     <ErrorBox v={err} />
     {msg && <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{msg}</div>}
-    <Card className="p-5"><label className="block rounded-xl border-2 border-dashed p-8 text-center"><input hidden type="file" accept=".csv,.xlsx,.xls" onChange={choose} /><b>{busy && !p ? 'Reading file…' : 'Choose QuickBooks export'}</b><div className="mt-1 text-sm text-slate-500">CSV, XLSX or XLS</div></label></Card>
-    {p && <Card className="mt-5"><div className="grid gap-4 border-b p-4 sm:grid-cols-2 xl:grid-cols-5"><label><small className="block">Company</small><select value={company} onChange={e => setCompany(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select></label><div><small>Worksheet</small><b className="block break-words">{p.sheetName}</b></div><div><small>Report date</small><b className="block">{shortDate(p.reportDate)}</b></div><div><small>Transactions</small><b className="block">{number(p.transactions.length)}</b></div><Button disabled={busy} onClick={send}>{busy ? `Uploading ${progress}%` : 'Import now'}</Button></div><Table minWidth={760} heads={['Date','SOF','Type','Account / Category','Debit','Credit']} rows={p.transactions.slice(0, 10)} row={x => <tr key={x.source_row}><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.transaction_date)}</td><td className="px-3 py-3 font-medium">{displaySof(x)}</td><td className="px-3 py-3 break-words">{x.type}</td><td className="px-3 py-3 break-words"><div>{x.account || '—'}</div><div className="text-xs text-slate-500">{x.category}</div></td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.debit)}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.credit)}</td></tr>} /></Card>}
+    <Card className="p-5"><label className="block rounded-xl border-2 border-dashed p-8 text-center"><Input className="sr-only" type="file" accept=".csv,.xlsx,.xls" onChange={choose} /><b>{busy && !p ? 'Reading file…' : 'Choose QuickBooks export'}</b><div className="mt-1 text-sm text-slate-500">CSV, XLSX or XLS</div></label></Card>
+    {p && <Card className="mt-5"><div className="grid gap-4 border-b p-4 sm:grid-cols-2 xl:grid-cols-5"><CompanyField><Select value={company} onChange={e => setCompany(e.target.value)} className="mt-1 w-full"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></Select></CompanyField><div><small>Worksheet</small><b className="block break-words">{p.sheetName}</b></div><div><small>Report date</small><b className="block">{shortDate(p.reportDate)}</b></div><div><small>Transactions</small><b className="block">{number(p.transactions.length)}</b></div><Button disabled={busy} onClick={send}>{busy ? `Uploading ${progress}%` : 'Import now'}</Button></div><Table numeric="5 6" minWidth={760} heads={['Date','SOF','Type','Account / Category','Debit','Credit']} rows={p.transactions.slice(0, 10)} row={x => <tr key={x.source_row}><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.transaction_date)}</td><td className="px-3 py-3 font-medium">{displaySof(x)}</td><td className="px-3 py-3 break-words">{x.type}</td><td className="px-3 py-3 break-words"><div>{x.account || '—'}</div><div className="text-xs text-slate-500">{x.category}</div></td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.debit)}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.credit)}</td></tr>} /></Card>}
   </>
 }
 
@@ -334,12 +319,12 @@ function Monthly() {
   const data = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
   const grossTone = Number(r?.gross_profit || 0) < 0 ? 'rose' : 'emerald'
   return <>
-    <Header title="Monthly report" eyebrow="REPORTS" sub="End-of-month financial report. Search an SOF or review the month in numeric SOF order." actions={<><label className="block"><span className="ew-field-label">Company</span><select value={company} onChange={e => setCompany(e.target.value)} className="min-w-[180px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select></label><SearchInput value={search} onChange={setSearch} placeholder="Search SOF…" /><label className="block"><span className="ew-field-label">Report year</span><select value={selectedYear} onChange={e => setMonth(availableMonths.find(value => value.startsWith(`${e.target.value}-`)) || '')} disabled={!availableYears.length} className="min-w-[110px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{availableYears.map(year => <option key={year} value={year}>{year}</option>)}</select></label><label className="block"><span className="ew-field-label">Report month</span><select value={month} onChange={e => setMonth(e.target.value)} disabled={!yearMonths.length} className="min-w-[154px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{yearMonths.map(value => <option key={value} value={value}>{monthLabel(value)}</option>)}</select></label><Button secondary onClick={() => window.print()}>Print / PDF</Button></>} />
-    {!availableMonths.length && !err && <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-500">No reports found in the stacked transaction data.</div>}
+    <PageHeader className="monthly-header" title="Monthly report" eyebrow="REPORTS" sub="End-of-month financial report. Search an SOF or review the month in numeric SOF order." actions={<><CompanyField><Select value={company} onChange={e => setCompany(e.target.value)}><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></Select></CompanyField><SearchInput value={search} onChange={setSearch} placeholder="Search SOF…" /><label className="block"><span className="ew-field-label">Report year</span><Select value={selectedYear} onChange={e => setMonth(availableMonths.find(value => value.startsWith(`${e.target.value}-`)) || '')} disabled={!availableYears.length}>{availableYears.map(year => <option key={year} value={year}>{year}</option>)}</Select></label><label className="block"><span className="ew-field-label">Report month</span><Select value={month} onChange={e => setMonth(e.target.value)} disabled={!yearMonths.length}>{yearMonths.map(value => <option key={value} value={value}>{monthLabel(value)}</option>)}</Select></label><Button variant="secondary" onClick={() => window.print()}>Print / PDF</Button></>} />
+    {!availableMonths.length && !err && <EmptyState className="mb-4">No reports found in the stacked transaction data.</EmptyState>}
     <ErrorBox v={err} />
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><KpiCard label="Revenue" value={money(r?.revenue)} tone="emerald" /><KpiCard label="Materials" value={money(r?.materials)} tone="indigo" /><KpiCard label="Labor" value={money(r?.labor)} tone="cyan" /><KpiCard label="Overhead" value={money(r?.overhead)} tone="amber" /><KpiCard label="Gross Profit" value={money(r?.gross_profit)} note={`Margin ${pct(r?.margin_pct)}`} tone={grossTone} /></div>
+    <div className="grid gap-3 report-kpis"><KpiCard label="Revenue" value={money(r?.revenue)} tone="emerald" /><KpiCard label="Materials" value={money(r?.materials)} tone="indigo" /><KpiCard label="Labor" value={money(r?.labor)} tone="cyan" /><KpiCard label="Overhead" value={money(r?.overhead)} tone="amber" /><KpiCard label="Gross Profit" value={money(r?.gross_profit)} note={`Margin ${pct(r?.margin_pct)}`} tone={grossTone} /></div>
     <div className="mt-5 grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1fr)_440px]">
-      <Card><Table minWidth={680} heads={['SOF','Tx','Revenue','Total Cost','Gross Profit','Margin']} rows={data} row={x => <tr key={x.sof_key}><td className="px-3 py-3 font-medium">{displaySof(x)}</td><td className="px-3 py-3">{number(x.transaction_count)}</td><td className="px-3 py-3 whitespace-nowrap">{money(x.revenue)}</td><td className="px-3 py-3"><CostCell row={x} /></td><td className="px-3 py-3 whitespace-nowrap">{money(x.gross_profit)}</td><td className="px-3 py-3 whitespace-nowrap">{pct(x.margin_pct)}</td></tr>} /><Pager page={page} total={filtered.length} setPage={setPage} /></Card>
+      <Card><Table numeric="2 3 4 5 6" minWidth={680} heads={['SOF','Tx','Revenue','Total Cost','Gross Profit','Margin']} rows={data} row={x => <tr key={x.sof_key}><td className="px-3 py-3 font-medium">{displaySof(x)}</td><td className="px-3 py-3">{number(x.transaction_count)}</td><td className="px-3 py-3 whitespace-nowrap">{money(x.revenue)}</td><td className="px-3 py-3"><CostCell row={x} /></td><td className="px-3 py-3 whitespace-nowrap">{money(x.gross_profit)}</td><td className="px-3 py-3 whitespace-nowrap">{pct(x.margin_pct)}</td></tr>} /><Pager page={page} total={filtered.length} setPage={setPage} /></Card>
       <RemarksPanel report={r} sofRows={rows} title={`${monthLabel(month)} review remarks`} />
     </div>
   </>
@@ -436,13 +421,13 @@ function SofAnalysis() {
   useEffect(() => setPage(0), [search])
   const data = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
   return <>
-    <Header title="SOF analysis" eyebrow="REPORTS" sub="All known SOFs from Reference Data and QB are combined and sorted numerically. Use the search box to find a specific SOF, project, status, or remark." actions={<SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" />} />
+    <PageHeader title="SOF analysis" eyebrow="REPORTS" sub="All known SOFs from Reference Data and QB are combined and sorted numerically. Use the search box to find a specific SOF, project, status, or remark." actions={<SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" />} />
     <ErrorBox v={err} />
     <div className="mb-3 text-xs text-slate-500">{search ? `${number(filtered.length)} matching SOF${filtered.length === 1 ? '' : 's'} out of ${number(rows.length)}` : `${number(rows.length)} SOFs in register`}</div>
     <Card>
-      <Table minWidth={760} heads={['SOF / Project','Status','Revenue','Total Cost','Gross Profit','Margin / Budget','Remarks']} rows={data} row={x => <tr key={x.sof_key}>
+      <Table numeric="3 4 5 6" minWidth={760} heads={['SOF / Project','Status','Revenue','Total Cost','Gross Profit','Margin / Budget','Remarks']} rows={data} row={x => <tr key={x.sof_key}>
         <td className="px-3 py-3"><b>{displaySof(x)}</b><div className="mt-1 break-words text-xs leading-5 text-slate-500">{x.project_name || 'No reference project'}</div></td>
-        <td className="px-3 py-3"><span className="inline-block rounded-full bg-slate-100 px-2 py-1 text-xs">{x.project_status || '—'}</span></td>
+        <td className="px-3 py-3"><Badge className="inline-block rounded-full bg-slate-100 px-2 py-1 text-xs">{x.project_status || '—'}</Badge></td>
         <td className="px-3 py-3 whitespace-nowrap">{money(x.revenue)}</td>
         <td className="px-3 py-3"><CostCell row={x} /></td>
         <td className="px-3 py-3 whitespace-nowrap">{money(x.gross_profit)}</td>
@@ -483,10 +468,10 @@ function ReferenceData() {
   useEffect(() => setPage(0), [search])
   const rows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
   return <>
-    <Header title="Reference data" eyebrow="DATA MANAGEMENT" sub="Project/SOF master data sorted numerically by SOF. Search by SOF, project, status, or remark." actions={<SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" />} />
+    <PageHeader title="Reference data" eyebrow="DATA MANAGEMENT" sub="Project/SOF master data sorted numerically by SOF. Search by SOF, project, status, or remark." actions={<SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" />} />
     <ErrorBox v={err} />
     <Card>
-      <Table minWidth={720} heads={['SOF','Project','Status','Contract','Budget','Remarks']} rows={rows} row={x => <tr key={x.id}>
+      <Table numeric="4 5" minWidth={720} heads={['SOF','Project','Status','Contract','Budget','Remarks']} rows={rows} row={x => <tr key={x.id}>
         <td className="px-3 py-3 font-medium">{x.sof_number || '—'}</td>
         <td className="px-3 py-3 break-words">{x.project_name || 'Continuation row'}</td>
         <td className="px-3 py-3">{x.project_status || '—'}</td>
@@ -540,9 +525,9 @@ function PagedTable({ kind }) {
     row = x => <tr key={x.id}><td className="px-3 py-3 font-medium">{x.sheet_name}</td><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.report_date)}</td><td className="px-3 py-3 break-words">{x.file_name}</td><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.detected_min_date)} – {shortDate(x.detected_max_date)}</td><td className="px-3 py-3">{number(x.transaction_count)}</td><td className="px-3 py-3">{x.status}</td></tr>
   }
   return <>
-    <Header title={title} sub={sub} eyebrow={kind === 'transactions' ? 'OVERVIEW' : 'DATA MANAGEMENT'} actions={kind === 'worksheets' ? <Button onClick={() => go('upload')}>New upload</Button> : null} />
+    <PageHeader title={title} sub={sub} eyebrow={kind === 'transactions' ? 'OVERVIEW' : 'DATA MANAGEMENT'} actions={kind === 'worksheets' ? <Button onClick={() => go('upload')}>New upload</Button> : null} />
     <ErrorBox v={err} />
-    <Card><Table compact={kind === 'transactions'} minWidth={minWidth} heads={heads} rows={rows} row={row} /><Pager page={page} total={total} setPage={setPage} /></Card>
+    <Card><Table numeric={kind === 'transactions' ? '6 7' : '5'} compact={kind === 'transactions'} minWidth={minWidth} heads={heads} rows={rows} row={row} /><Pager page={page} total={total} setPage={setPage} /></Card>
   </>
 }
 
@@ -694,9 +679,9 @@ function SofCostMonitoring() {
 
   const totals = filtered.reduce((acc,row) => ({ income:acc.income+row.income, estimated:acc.estimated+row.estimated, actual:acc.actual+row.total, variance:acc.variance+row.variance }), {income:0,estimated:0,actual:0,variance:0})
   const inputClass = "w-32 rounded-md border border-slate-300 bg-white px-2.5 py-2 text-right text-sm tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-  const currencyInput = (row, field) => <input aria-label={row.sof + ' ' + field} type="number" min="0" step="0.01" disabled={busy} value={row[field] ?? 0} onChange={e => setField(row.base,field,e.target.value)} className={inputClass} />
+  const currencyInput = (row, field) => <Input aria-label={row.sof + ' ' + field} type="number" min="0" step="0.01" disabled={busy} value={row[field] ?? 0} onChange={e => setField(row.base,field,e.target.value)} className={inputClass} />
   return <>
-    <Header title="SOF cost monitoring" eyebrow="OVERVIEW" sub="Editable estimated costs per SOF, matched with QuickBooks income and actual project expenses." actions={<><label className="block"><span className="ew-field-label">Company</span><select value={company} disabled={busy} onChange={e => setCompany(e.target.value)} className="min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option>Greenlight Power Inc.</option><option>Gemcor (Greenmetal Electric)</option></select></label><SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" /><Button secondary disabled={loading || busy} onClick={load}>Refresh</Button><Button disabled={!dirty || busy} onClick={save}>{busy ? 'Saving…' : 'Save estimates'}</Button></>} />
+    <PageHeader title="SOF cost monitoring" eyebrow="OVERVIEW" sub="Editable estimated costs per SOF, matched with QuickBooks income and actual project expenses." actions={<><CompanyField><Select value={company} disabled={busy} onChange={e => setCompany(e.target.value)}><option>Greenlight Power Inc.</option><option>Gemcor (Greenmetal Electric)</option></Select></CompanyField><SearchInput value={search} onChange={setSearch} placeholder="Search SOF or project…" /><Button variant="secondary" disabled={loading || busy} onClick={load}>Refresh</Button><Button disabled={!dirty || busy} onClick={save}>{busy ? 'Saving…' : 'Save estimates'}</Button></>} />
     <ErrorBox v={err} />
     {message && <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{message}</div>}
     <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -707,9 +692,9 @@ function SofCostMonitoring() {
     </div>
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3"><div><h2 className="font-semibold text-slate-800">SOF estimated vs actual expenses</h2><p className="mt-1 text-xs text-slate-500">Estimated columns are editable. QB actuals and income refresh from imported transactions. Variance = estimated cost less actual cost.</p></div><span className="text-xs text-slate-500">{number(filtered.length)} SOFs</span></div>
-      {loading ? <div className="p-8 text-center text-sm text-slate-500">Loading SOF cost data…</div> : <Table minWidth={1900} heads={['SOF #','Project Progress (%)','INCOME','Est. Materials','Est. Labor','Est. Overhead','Total Estimated Cost','Actual Materials','Actual Labor','Actual Overhead','Actual Other','Total Actual Cost','Cost Variance']} rows={filtered} row={row => <tr key={row.base}>
+      {loading ? <Skeleton>Loading SOF cost data…</Skeleton> : <Table numeric="2 3 4 5 6 7 8 9 10 11 12 13" minWidth={1900} heads={['SOF #','Project Progress (%)','INCOME','Est. Materials','Est. Labor','Est. Overhead','Total Estimated Cost','Actual Materials','Actual Labor','Actual Overhead','Actual Other','Total Actual Cost','Cost Variance']} rows={filtered} row={row => <tr key={row.base}>
         <td className="px-3 py-3 font-semibold whitespace-nowrap">{row.sof}</td>
-        <td className="px-3 py-3"><div className="flex items-center gap-1"><input aria-label={row.sof + ' project progress'} type="number" min="0" max="100" step="1" disabled={busy} value={row.progress_pct ?? 0} onChange={e => setField(row.base,'progress_pct',e.target.value)} className="w-20 rounded-md border border-slate-300 px-2 py-2 text-right text-sm" /><span className="text-xs text-slate-500">%</span></div></td>
+        <td className="px-3 py-3"><div className="flex items-center gap-1"><Input aria-label={row.sof + ' project progress'} type="number" min="0" max="100" step="1" disabled={busy} value={row.progress_pct ?? 0} onChange={e => setField(row.base,'progress_pct',e.target.value)} className="text-right" /><span className="text-xs text-slate-500">%</span></div></td>
         <td className="px-3 py-3 whitespace-nowrap font-medium">{money(row.income)}</td>
         <td className="px-3 py-3">{currencyInput(row,'estimated_materials')}</td>
         <td className="px-3 py-3">{currencyInput(row,'estimated_labor')}</td>
@@ -722,7 +707,7 @@ function SofCostMonitoring() {
         <td className="px-3 py-3 whitespace-nowrap font-semibold" title="Sum of QuickBooks Materials, Labor, Overhead, and Other">{money(row.total)}</td>
         <td className={`px-3 py-3 whitespace-nowrap font-semibold ${row.variance < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(row.variance)}</td>
       </tr>} />}
-      {!loading && !filtered.length && <div className="p-8 text-center text-sm text-slate-500">No SOFs found. Import a QuickBooks export or sync project references first.</div>}
+      {!loading && !filtered.length && <EmptyState>No SOFs found. Import a QuickBooks export or sync project references first.</EmptyState>}
       <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">Actual cost total includes QB Other / unmapped expenses where present. Income is the QB Revenue amount for each SOF. Changes are saved separately from Reference Data.</div>
     </Card>
   </>

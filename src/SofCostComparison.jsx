@@ -1,3 +1,4 @@
+import { Card, DataTable, KpiCard } from './ui/components.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { money, supabase } from './lib.js'
@@ -74,16 +75,16 @@ function compareData(row) {
 function Stat({ label, note, value, tone }) {
   const tones = { green:['#effcf4','#16a34a'], blue:['#eff6ff','#2563eb'], red:['#fff1f2','#e11d48'] }
   const [bg,border] = tones[tone] || tones.blue
-  return <div className="cost-stat" style={{ background:bg, borderColor:border }}><div className="cost-stat-label">{label}</div><div className="cost-stat-note">({note})</div><div className="cost-stat-value">{money(value)}</div></div>
+  return <KpiCard label={label} value={money(value)} note={<>({note})</>} tone={tone} style={{ background:bg, borderColor:border }} />
 }
 
 function Panel({ row }) {
   const data = useMemo(() => compareData(row), [row])
-  return <section className="cost-comparison-section">
+  return <Card as="section" className="cost-comparison-section">
     <div className="cost-comparison-title"><div><h3>Cost Comparison</h3><p>Project progress & cost analysis</p><span className={`sof-budget-health ${data.status === 'Over progress budget' ? 'is-over' : data.status === 'Near progress budget' ? 'is-near' : data.status === 'Within progress budget' ? 'is-within' : 'is-unavailable'}`} role="status">{data.status}{data.utilizationPct == null ? '' : ` · ${data.utilizationPct.toFixed(1)}% utilized`}</span></div><div className="cost-comparison-brand"><div><span>Total Progress</span><b>{(data.progress*100).toFixed(2)}%</b></div><strong>GREENLIGHT</strong></div></div>
     <div className="cost-stat-grid"><Stat label="Total Project Cost" note="Budgeted" value={data.total.budget} tone="green"/><Stat label="Total Project Cost" note="Budgeted based on progress" value={data.total.progressBudget} tone="blue"/><Stat label="Total Project Cost" note="Actual" value={data.total.actual} tone="green"/><Stat label="Variance" note="Progress budget vs. actual" value={data.total.variance} tone={data.total.variance < 0 ? 'red' : 'blue'}/></div>
-    <div className="cost-table-wrap"><table className="cost-table"><thead><tr><th>Account</th><th>BOM</th><th>BOM Based on Progress</th><th>Actual</th><th>Variance</th><th>% on Progress</th><th>Analysis</th></tr></thead><tbody>{data.rows.map(x => <tr key={x.label} className={x.label === 'Total' ? 'cost-total-row' : ''}><td>{x.label}</td><td>{money(x.budget)}</td><td>{money(x.progressBudget)}</td><td>{money(x.actual)}</td><td className={x.variance < 0 ? 'cost-negative' : 'cost-positive'}>{money(x.variance)}</td><td className={x.variancePct != null && x.variancePct < 0 ? 'cost-negative' : ''}>{x.variancePct == null ? '—' : `${x.variancePct.toFixed(2)}%`}</td><td>{x.analysis}</td></tr>)}</tbody></table></div>
-  </section>
+    <DataTable label="Cost comparison" numeric="2 3 4 5 6" className="cost-table"><thead><tr><th>Account</th><th>BOM</th><th>BOM Based on Progress</th><th>Actual</th><th>Variance</th><th>% on Progress</th><th>Analysis</th></tr></thead><tbody>{data.rows.map(x => <tr key={x.label} className={x.label === 'Total' ? 'cost-total-row' : ''}><td>{x.label}</td><td>{money(x.budget)}</td><td>{money(x.progressBudget)}</td><td>{money(x.actual)}</td><td className={x.variance < 0 ? 'cost-negative' : 'cost-positive'}>{money(x.variance)}</td><td className={x.variancePct != null && x.variancePct < 0 ? 'cost-negative' : ''}>{x.variancePct == null ? '—' : `${x.variancePct.toFixed(2)}%`}</td><td>{x.analysis}</td></tr>)}</tbody></DataTable>
+  </Card>
 }
 
 export default function SofCostComparison() {
