@@ -1,0 +1,68 @@
+@media screen {
+  .reference-heading .page-actions { width: min(100%, 24rem); }
+  .reference-tabs {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 4px;
+    margin-bottom: 16px;
+    padding: 4px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+  }
+  .reference-tabs button {
+    min-height: 36px;
+    border-radius: var(--radius-control);
+    padding: 6px 12px;
+    font-size: var(--text-detail);
+    color: var(--color-muted);
+    font-weight: 600;
+  }
+  .reference-tabs button:hover { background: var(--color-hover); }
+  .reference-tabs button[aria-pressed=true] { background: var(--color-slate-900); color: var(--color-white); }
+  .register-actions { flex: 1 0 min(100%, 24rem); }
+  .register-actions > label { flex: 1 1 14rem; }
+  .sof-inline-group { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 96px; }
+  .sof-inline-number { white-space: nowrap; }
+  .sof-inline-action { color: var(--color-primary); font-size: var(--text-label); font-weight: 650; padding-block: 6px; }
+  .sof-inline-action:hover { text-decoration: underline; }
+  .sof-register-table td:is(:nth-child(2),:nth-child(3)) { min-width: 165px; max-width: 20rem; overflow-wrap: anywhere; }
+  .reference-master-table td { overflow-wrap: anywhere; }
+  .upload-page .upload-choice {
+    position: relative;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: clamp(24px, 5vw, 56px) 16px;
+    border-radius: var(--radius-control);
+    border: 1px dashed var(--color-muted);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .upload-choice svg { margin-bottom: 14px; color: var(--color-primary); }
+  .upload-choice b { color: var(--color-ink); font-weight: 650; font-size: var(--text-body); }
+  .upload-choice:hover { border-color: var(--color-primary); background: var(--color-hover); }
+  label:has([type=file]:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+  .upload-choice:has(:disabled) { opacity: .6; cursor: wait; }
+  .upload-review { overflow: auto; overscroll-behavior: contain; }
+  .review-layout { display: flex; flex-direction: column; max-height: 92dvh; }
+  .review-body { min-height: 0; overflow-y: auto; }
+  .review-body .table-viewport { max-height: 45dvh; }
+  .review-layout > div:first-child button { flex-shrink: 0; }
+  .handoff-actions { margin-top: 16px; }
+  .handoff-actions > select { flex: 1 1 18rem; }
+  .handoff-actions > form { flex: 1 1 21rem; }
+  .accounts-page .handoff-card { border-color: var(--color-amber-200); background: var(--color-amber-50); }
+  .accounts-page .data-table td { overflow-wrap: anywhere; }
+  .accounts-page .data-table td:last-child { min-width: 13rem; }
+  @media (width < 680px), (height < 660px) {
+    .review-layout { max-height: none; }
+    .review-body { overflow-y: visible; }
+  }
+  @media (width < 600px) {
+    .upload-page .page-actions, .handoff-actions { align-items: stretch; flex-direction: column; }
+    .handoff-actions > select, .handoff-actions > form { flex: none; }
+    .reference-tabs { display: grid; grid-template-columns: 1fr 1.25fr; }
+    .reference-tabs button { padding-inline: 6px; }
+  }
+}

@@ -1,3 +1,4 @@
+import { Button, Card, ErrorState, Input, PageHeader } from './ui/components.jsx'
 import React, { useEffect, useState } from 'react'
 import { supabase } from './lib.js'
 
@@ -34,17 +35,18 @@ export default function ProfilePage({ user, onUpdated }) {
   }
 
   return <div className="profile-page">
-    <header className="ew-page-header"><div className="min-w-0"><p className="ew-eyebrow">ACCOUNT</p><h1>My profile</h1><p className="ew-page-sub">Update the name and department shown in your E-WORKS workspace.</p></div></header>
-    <section className="profile-card">
+    <PageHeader eyebrow="ACCOUNT" title="My profile"
+      sub="Update the name and department shown in your E-WORKS workspace." />
+    <Card as="section" className="profile-card panel-padded">
       <div className="profile-identity"><span className="auth-brand-mark">{(fullName || metadata.username || 'F').trim().charAt(0).toUpperCase()}</span><div><strong>{fullName || metadata.username || 'Finance user'}</strong><small>{user?.email}</small></div></div>
       <form className="profile-form" onSubmit={saveProfile}>
-        <label>Full name<input value={fullName} onChange={event => setFullName(event.target.value)} placeholder="Enter your full name" maxLength={120} /></label>
-        <label>Department<input value={department} onChange={event => setDepartment(event.target.value)} placeholder="Department" maxLength={80} /></label>
-        <label>Account email<input value={user?.email || ''} readOnly disabled /></label>
-        {error && <div className="auth-message is-error" role="alert">{error}</div>}
+        <label>Full name<Input value={fullName} onChange={event => setFullName(event.target.value)} placeholder="Enter your full name" maxLength={120} /></label>
+        <label>Department<Input value={department} onChange={event => setDepartment(event.target.value)} placeholder="Department" maxLength={80} /></label>
+        <label>Account email<Input value={user?.email || ''} readOnly disabled /></label>
+        {error && <ErrorState>{error}</ErrorState>}
         {notice && <div className="auth-message is-notice" role="status">{notice}</div>}
-        <div className="profile-actions"><button className="ew-btn ew-btn--primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></div>
+        <div className="profile-actions"><Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</Button></div>
       </form>
-    </section>
+    </Card>
   </div>
 }

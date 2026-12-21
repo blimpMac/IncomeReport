@@ -1,3 +1,4 @@
+import { Button, Card, ErrorState, Input, Skeleton } from './ui/components.jsx'
 import React, { useEffect, useState } from 'react'
 import { supabase } from './lib.js'
 import './auth.css'
@@ -15,15 +16,15 @@ function accountEmail(identifier) {
 function Brand() {
   return <div className="auth-brand">
     <span className="auth-brand-mark">E</span>
-    <span><strong>E-WORKS</strong></span>
+    <span><strong>E-WORKS</strong><small>Financial Workspace</small></span>
   </div>
 }
 
-function AuthSurface({ children }) {
+function AuthSurface({ children, labelledBy }) {
   return <div className="auth-page">
     <div className="auth-backdrop-orb auth-backdrop-orb-one" />
     <div className="auth-backdrop-orb auth-backdrop-orb-two" />
-    <section className="auth-card"><Brand />{children}</section>
+    <Card as="section" className="auth-card" aria-labelledby={labelledBy}><Brand />{children}</Card>
   </div>
 }
 
@@ -32,8 +33,8 @@ function AuthMessage({ title, message, detail, action }) {
     <div className="auth-eyebrow">E-WORKS FINANCIAL WORKSPACE</div>
     <h1>{title}</h1>
     <p className="auth-subtitle">{message}</p>
-    {detail && <div className="auth-message is-error">{detail}</div>}
-    {action && <button type="button" className="auth-primary-button auth-message-action" onClick={action}>Sign out</button>}
+    {detail && <ErrorState>{detail}</ErrorState>}
+    {action && <Button type="button" className="auth-primary-button auth-message-action" onClick={action}>Sign out</Button>}
   </AuthSurface>
 }
 
@@ -226,7 +227,7 @@ export default function AuthGate({ children }) {
     setNotice('')
   }
 
-  if (loading) return <div className="auth-loading"><span className="auth-spinner" />Checking your session…</div>
+  if (loading) return <Skeleton className="auth-loading">Checking your session…</Skeleton>
   if (!supabase) return <AuthMessage title="Login is unavailable" message="The E-WORKS Supabase connection is not configured. Contact the system administrator." />
 
   if (session && mode === 'reset') {
@@ -235,15 +236,15 @@ export default function AuthGate({ children }) {
       <h1>Choose a new password</h1>
       <p className="auth-subtitle">Create a new password for your E-WORKS account.</p>
       <form onSubmit={submitNewPassword} className="auth-form">
-        <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="At least 8 characters" required minLength={8} /></label>
-        <label>Confirm new password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Re-enter your password" required minLength={8} /></label>
-        {error && <div className="auth-message is-error" role="alert">{error}</div>}
-        <button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Updating password…' : 'Update password'}</button>
+        <label>New password<Input type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="At least 8 characters" required minLength={8} /></label>
+        <label>Confirm new password<Input type="password" autoComplete="new-password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Re-enter your password" required minLength={8} /></label>
+        {error && <ErrorState>{error}</ErrorState>}
+        <Button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Updating password…' : 'Update password'}</Button>
       </form>
     </AuthSurface>
   }
 
-  if (session && accessState === 'checking') return <div className="auth-loading"><span className="auth-spinner" />Verifying Finance access…</div>
+  if (session && accessState === 'checking') return <Skeleton className="auth-loading">Verifying Finance access…</Skeleton>
   if (session && accessState === 'allowed') return children({ user: session.user, signOut, role: accessRole })
   if (session && (accessState === 'denied' || accessState === 'error')) {
     return <AuthMessage
@@ -253,53 +254,48 @@ export default function AuthGate({ children }) {
         : 'The E-WORKS access control could not be checked. Contact the administrator before retrying.'}
       detail={accessState === 'error' ? accessMessage : ''}
       action={signOut}
-    />
+   />
   }
 
-  return <div className="auth-page">
-    <div className="auth-backdrop-orb auth-backdrop-orb-one" />
-    <div className="auth-backdrop-orb auth-backdrop-orb-two" />
-    <section className="auth-card" aria-labelledby="auth-title">
-      <Brand />
+  return <AuthSurface labelledBy="auth-title">
       {mode === 'register' && <>
         <div className="auth-eyebrow">NEW ACCOUNT</div><h1 id="auth-title">Create account</h1>
         <p className="auth-subtitle">Register for E-WORKS. Access requires approval by the superuser.</p>
         <form onSubmit={submitRegistration} className="auth-form">
-          <label>Full name<input autoComplete="name" value={registerName} onChange={e => setRegisterName(e.target.value)} required /></label>
-          <label>Username<input autoComplete="username" value={registerUsername} onChange={e => setRegisterUsername(e.target.value)} minLength={3} maxLength={32} pattern="[A-Za-z0-9._-]{3,32}" required /></label>
-          <label>Email address<input type="email" autoComplete="email" value={registerEmail} onChange={e => setRegisterEmail(e.target.value)} required /></label>
-          <label>Password<input type="password" autoComplete="new-password" value={registerPassword} onChange={e => setRegisterPassword(e.target.value)} minLength={8} required /></label>
-          <label>Confirm password<input type="password" autoComplete="new-password" value={registerConfirm} onChange={e => setRegisterConfirm(e.target.value)} minLength={8} required /></label>
-          {error && <div className="auth-message is-error" role="alert">{error}</div>}
+          <label>Full name<Input autoComplete="name" value={registerName} onChange={e => setRegisterName(e.target.value)} required /></label>
+          <label>Username<Input autoComplete="username" value={registerUsername} onChange={e => setRegisterUsername(e.target.value)} minLength={3} maxLength={32} pattern="[A-Za-z0-9._-]{3,32}" required /></label>
+          <label>Email address<Input type="email" autoComplete="email" value={registerEmail} onChange={e => setRegisterEmail(e.target.value)} required /></label>
+          <label>Password<Input type="password" autoComplete="new-password" value={registerPassword} onChange={e => setRegisterPassword(e.target.value)} minLength={8} required /></label>
+          <label>Confirm password<Input type="password" autoComplete="new-password" value={registerConfirm} onChange={e => setRegisterConfirm(e.target.value)} minLength={8} required /></label>
+          {error && <ErrorState>{error}</ErrorState>}
           {notice && <div className="auth-message is-notice" role="status">{notice}</div>}
-          <button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Register'}</button>
+          <Button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Register'}</Button>
         </form>
-        <button type="button" className="auth-link-button" onClick={() => { setMode('login'); setError(''); setNotice('') }}>Back to sign in</button>
+        <Button variant="plain" type="button" className="auth-link-button" onClick={() => { setMode('login'); setError(''); setNotice('') }}>Back to sign in</Button>
       </>}
       {mode === 'login' && <>
         <h1 id="auth-title">Sign in</h1>
         <form onSubmit={submitLogin} className="auth-form">
-          <label>Username or email<input autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} placeholder="Enter your username or email" required /></label>
-          <label>Password<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" required /></label>
-          {error && <div className="auth-message is-error" role="alert">{error}</div>}
+          <label>Username or email<Input autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} placeholder="Enter your username or email" required /></label>
+          <label>Password<Input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" required /></label>
+          {error && <ErrorState>{error}</ErrorState>}
           {notice && <div className="auth-message is-notice" role="status">{notice}</div>}
-          <button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          <Button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
         </form>
-        <button type="button" className="auth-link-button" onClick={() => { setMode('forgot'); setError(''); setNotice('') }}>Forgot password?</button>
-        <button type="button" className="auth-link-button" onClick={() => { setMode('register'); setError(''); setNotice('') }}>Create an account</button>
+        <Button variant="plain" type="button" className="auth-link-button" onClick={() => { setMode('forgot'); setError(''); setNotice('') }}>Forgot password?</Button>
+        <Button variant="plain" type="button" className="auth-link-button" onClick={() => { setMode('register'); setError(''); setNotice('') }}>Create an account</Button>
       </>}
       {mode === 'forgot' && <>
         <div className="auth-eyebrow">ACCOUNT RECOVERY</div>
         <h1 id="auth-title">Reset your password</h1>
         <p className="auth-subtitle">We’ll email a secure reset link to the address registered to your account.</p>
         <form onSubmit={submitResetRequest} className="auth-form">
-          <label>Username or account email<input autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} placeholder="Username or email for the Finance account" required /></label>
-          {error && <div className="auth-message is-error" role="alert">{error}</div>}
+          <label>Username or account email<Input autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} placeholder="Username or email for the Finance account" required /></label>
+          {error && <ErrorState>{error}</ErrorState>}
           {notice && <div className="auth-message is-notice" role="status">{notice}</div>}
-          <button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Sending link…' : 'Send reset link'}</button>
+          <Button className="auth-primary-button" type="submit" disabled={busy}>{busy ? 'Sending link…' : 'Send reset link'}</Button>
         </form>
-        <button type="button" className="auth-link-button" onClick={() => { setMode('login'); setError(''); setNotice('') }}>Back to sign in</button>
+        <Button variant="plain" type="button" className="auth-link-button" onClick={() => { setMode('login'); setError(''); setNotice('') }}>Back to sign in</Button>
       </>}
-    </section>
-  </div>
+  </AuthSurface>
 }

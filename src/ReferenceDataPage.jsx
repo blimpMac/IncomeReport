@@ -1,3 +1,4 @@
+import { Badge, Button, Card, CompanyField, DataTable, EmptyState, ErrorState, FilterBar, Input, PageHeader, Pagination, Select } from './ui/components.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { money, number, supabase } from './lib.js'
 
@@ -160,25 +161,25 @@ function SofVoControl({ row, expanded, onToggle }) {
   const isOpen = expanded.includes(row.groupKey)
   return <div className="sof-inline-group">
     <span className="sof-inline-number">{row.sof}</span>
-    {row.members.length > 1 && <button type="button" className="vo-toggle sof-inline-action"
+    {row.members.length > 1 && <Button variant="plain" type="button" className="vo-toggle sof-inline-action"
       aria-expanded={isOpen}
       aria-label={isOpen ? 'Hide VO details for ' + row.sof : 'View VO details for ' + row.sof}
       title={isOpen ? 'Hide VO details' : 'View VO details'}
-      onClick={() => onToggle(row.groupKey)}
-    >{isOpen ? 'HIDE VO' : 'VIEW VO'}</button>}
+     onClick={() => onToggle(row.groupKey)}
+    >{isOpen ? 'HIDE VO' : 'VIEW VO'}</Button>}
   </div>
 }
 
 function Pager({ page, total, onChange }) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-500">
+  return <Pagination>
     <span>{total ? `${page * PAGE_SIZE + 1}-${Math.min((page + 1) * PAGE_SIZE, total)} of ${number(total)}` : '0 records'}</span>
     <div className="flex items-center gap-2">
-      <button disabled={!page} onClick={() => onChange(page - 1)} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 disabled:opacity-40">Previous</button>
+      <Button variant="secondary" disabled={!page} onClick={() => onChange(page - 1)}>Previous</Button>
       <span>{page + 1}/{pages}</span>
-      <button disabled={page + 1 >= pages} onClick={() => onChange(page + 1)} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 disabled:opacity-40">Next</button>
+      <Button variant="secondary" disabled={page + 1 >= pages} onClick={() => onChange(page + 1)}>Next</Button>
     </div>
-  </div>
+  </Pagination>
 }
 
 export default function ReferenceDataPage() {
@@ -258,41 +259,35 @@ export default function ReferenceDataPage() {
   const visible = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
 
   return <div className="min-w-0">
-    <header className="ew-page-header">
-      <div className="min-w-0">
-        <p className="ew-eyebrow">DATA MANAGEMENT</p>
-        <h1>Reference data</h1>
-        <p className="ew-page-sub">Project master information and a consolidated SOF financial register using Reference Data estimates and QuickBooks actuals.</p>
-      </div>
-      <div className="ew-page-actions"><label className="relative block w-full max-w-md">
+    <PageHeader className="reference-heading" eyebrow="DATA MANAGEMENT" title="Reference data"
+      sub="Project master information and a consolidated SOF financial register using Reference Data estimates and QuickBooks actuals."
+      actions={<>
+        <label className="relative block w-full report-search">
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">⌕</span>
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF, project, client, or status…" className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-9 text-sm shadow-sm" />
-        {search && <button type="button" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">×</button>}
-      </label></div>
-    </header>
+        <Input aria-label="Search SOF, project, client, or status" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF, project, client, or status…" className="w-full pl-9 pr-9" />
+        {search && <Button variant="plain" type="button" aria-label="Clear search" onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">×</Button>}
+      </label>
+      </>} />
 
-    <div className="mb-4 inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-      <button onClick={() => setTab('master')} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === 'master' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>Reference Master</button>
-      <button onClick={() => setTab('summary')} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === 'summary' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>SOF Financial Register</button>
+    <div className="reference-tabs" role="group" aria-label="Reference views">
+      <Button variant="plain" onClick={() => setTab('master')} aria-pressed={tab === "master"}>Reference Master</Button>
+      <Button variant="plain" onClick={() => setTab('summary')} aria-pressed={tab === "summary"}>SOF Financial Register</Button>
     </div>
 
-    {(tab === 'master' ? error : summaryError || error) && <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{tab === 'master' ? error : summaryError || error}</div>}
+    {(tab === 'master' ? error : summaryError || error) && <ErrorState className="mb-4">{tab === 'master' ? error : summaryError || error}</ErrorState>}
 
-    {tab === 'master' && !references.length && !error && <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
-      No Reference Data rows have been imported yet. Upload a workbook with a REFERENCE DATA sheet to populate the project master. QuickBooks transactions and SOF client/vendor details remain available in the financial reports.
-    </div>}
+    {tab === 'master' && !references.length && !error && <EmptyState className="mb-4">No Reference Data rows have been imported yet. Upload a workbook with a REFERENCE DATA sheet to populate the project master. QuickBooks transactions and SOF client/vendor details remain available in the financial reports.</EmptyState>}
 
-    {tab === 'master' ? <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    {tab === 'master' ? <Card as="section" className="min-w-0 overflow-hidden">
       <div className="border-b border-slate-100 px-4 py-3"><h2 className="text-sm font-semibold text-slate-900">Reference Master</h2><p className="mt-1 text-xs text-slate-500">Consolidated parent SOFs. VO/variation contract amounts are included in the parent; expand a row to inspect source entries.</p></div>
-      <div className="w-full overflow-x-auto">
-        <table className="reference-master-table w-full min-w-[980px] text-left text-sm">
+      <DataTable label="Reference Master" numeric="5 6" className="reference-master-table w-full min-w-[980px] text-left text-sm">
           <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">SOF</th><th className="px-3 py-3">Project</th><th className="px-3 py-3">Client</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Contract</th><th className="px-3 py-3">Budget</th><th className="px-3 py-3">Remarks</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{visible.map(row => <React.Fragment key={row.groupKey}>
             <tr className="hover:bg-slate-50/70">
               <td className="px-3 py-3 font-semibold text-slate-800"><SofVoControl row={row} expanded={expanded} onToggle={toggleExpanded} /></td>
               <td className="px-3 py-3 min-w-[220px] text-slate-700">{row.project}</td>
               <td className="px-3 py-3 min-w-[180px] text-slate-600">{row.client}</td>
-              <td className="px-3 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{row.status}</span></td>
+              <td className="px-3 py-3"><Badge className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{row.status}</Badge></td>
               <td className="px-3 py-3"><MoneyCell value={row.contract} /></td>
               <td className="px-3 py-3"><MoneyCell value={row.estimatedCost} />{row.estimatedCost != null && row.missingBudgetCount > 0 && <div className="text-[10px] text-amber-700">Partial BOM</div>}</td>
               <td className="px-3 py-3 text-xs leading-5 text-slate-500">
@@ -307,40 +302,36 @@ export default function ReferenceDataPage() {
                   <div className="divide-y divide-slate-100">{row.members.map((item, i) => <div key={item.id || item.source_row || i}
                     className="grid grid-cols-2 items-start gap-x-3 gap-y-1 px-3 py-2 text-[11px] sm:grid-cols-[minmax(130px,1.1fr)_minmax(145px,1fr)_minmax(140px,1fr)_minmax(100px,.7fr)]">
                     <div className="font-semibold text-slate-700">{item.sof_number || '—'}{referenceBases(item).length > 1 && <span className="ml-1 font-normal text-amber-700">(shared)</span>}</div>
-                    <div className="tabular-nums text-slate-700">{referenceBases(item).length > 1 ? 'Unallocated' : money(contractTotal(item))}</div>
-                    <div className="tabular-nums text-slate-600">{hasBudget(item) ? money(budgetTotal(item)) : 'No BOM data'}</div>
+                    <div className="tabular-nums text-right text-slate-700">{referenceBases(item).length > 1 ? 'Unallocated' : money(contractTotal(item))}</div>
+                    <div className="tabular-nums text-right text-slate-600">{hasBudget(item) ? money(budgetTotal(item)) : 'No BOM data'}</div>
                     <div className="text-slate-500">{clean(item.project_status) || '—'}</div>
                   </div>)}</div>
                 </div>
               </td>
             </tr>}
           </React.Fragment>)}</tbody>
-        </table>
-      </div>
+        </DataTable>
+      {filtered.length === 0 && references.length > 0 && !error && <EmptyState>No matching records.</EmptyState>}
       <Pager page={page} total={filtered.length} onChange={setPage} />
-    </section> : <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    </Card> : <Card as="section" className="min-w-0 overflow-hidden">
       <div className="flex min-w-0 flex-col gap-3 border-b border-slate-100 px-4 py-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0"><h2 className="text-sm font-semibold text-slate-900">SOF Financial Register</h2><p className="mt-1 text-xs text-slate-500">{company} · Total Contract Price includes the parent and its VOs/extensions. GP % is based on contract price (estimated) or actual sales (actual).</p></div>
-        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-end lg:w-auto">
-          <label className="block w-full min-w-0 sm:w-[220px]">
-            <span className="mb-1 block text-xs font-semibold text-slate-600">Company</span>
-            <select value={company} onChange={event => setCompany(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select>
-          </label>
+        <FilterBar className="register-actions">
+          <CompanyField><Select value={company} onChange={event => setCompany(event.target.value)} className="w-full"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></Select></CompanyField>
           <label className="block w-full min-w-0 sm:w-[310px]">
             <span className="mb-1 block text-xs font-semibold text-slate-600">Filter by SOF</span>
-            <select aria-label="Filter SOF Financial Register" value={sofFilter} onChange={event => setSofFilter(event.target.value)}
-              className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+            <Select aria-label="Filter SOF Financial Register" value={sofFilter} onChange={event => setSofFilter(event.target.value)}
+              className="w-full">
               <option value="all">ALL SOFs</option>
               {register.map(row => <option key={row.groupKey} value={String(row.base)}>{row.sof} — {row.project}</option>)}
-            </select>
+            </Select>
           </label>
-          <span className="inline-flex h-9 shrink-0 items-center self-start whitespace-nowrap rounded-full bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 sm:self-end">
+          <Badge className="inline-flex h-9 shrink-0 items-center self-start whitespace-nowrap rounded-full bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 sm:self-end">
             {filtered.length === register.length ? `${number(register.length)} SOFs` : `${number(filtered.length)} of ${number(register.length)} SOFs`}
-          </span>
-        </div>
+          </Badge>
+        </FilterBar>
       </div>
-      <div className="w-full overflow-x-auto overscroll-x-contain">
-        <table className="sof-register-table w-full min-w-[1200px] text-left text-sm">
+      <DataTable label="SOF Financial Register" numeric="5 6 7 8 9 10 11 12" className="sof-register-table w-full min-w-[1200px] text-left text-sm">
           <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase tracking-[0.04em] text-slate-500">
             <tr>
               <th className="px-3 py-3">SOF #</th><th className="px-3 py-3">Project</th><th className="px-3 py-3">Client</th><th className="px-3 py-3">Status</th>
@@ -353,7 +344,7 @@ export default function ReferenceDataPage() {
               <td className="px-3 py-3 font-bold text-indigo-700"><SofVoControl row={row} expanded={expanded} onToggle={toggleExpanded} /></td>
               <td className="px-3 py-3 font-medium text-slate-800">{row.project}</td>
               <td className="px-3 py-3 text-slate-600">{row.client}</td>
-              <td className="px-3 py-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{row.status}</span></td>
+              <td className="px-3 py-3"><Badge className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{row.status}</Badge></td>
               <td className="border-l border-slate-100 px-3 py-3"><MoneyCell value={row.contract} emphasize /></td>
               <td className="px-3 py-3"><MoneyCell value={row.estimatedCost} /></td>
               <td className="px-3 py-3"><MoneyCell value={row.estimatedGp} emphasize signed />{row.estimatedCost != null && row.missingBudgetCount > 0 && <div className="text-[10px] text-amber-700">Partial BOM</div>}{row.sharedCount > 0 && <div className="text-[10px] text-amber-700">Shared ref excluded</div>}</td>
@@ -370,8 +361,8 @@ export default function ReferenceDataPage() {
                   <div className="divide-y divide-slate-100">
                     {row.members.map((item, i) => <div key={item.id || item.source_row || i} className="grid grid-cols-2 gap-2 px-3 py-2 text-[11px] sm:grid-cols-4">
                       <span className="font-semibold text-slate-700">{item.sof_number || '—'}{referenceBases(item).length > 1 && ' (shared)'}</span>
-                      <span className="tabular-nums text-slate-700">{referenceBases(item).length > 1 ? 'Unallocated' : money(contractTotal(item))}</span>
-                      <span className="text-slate-500">Est. cost: {hasBudget(item) ? money(budgetTotal(item)) : 'No BOM'}</span>
+                      <span className="tabular-nums text-right text-slate-700">{referenceBases(item).length > 1 ? 'Unallocated' : money(contractTotal(item))}</span>
+                      <span className="text-right text-slate-500">Est. cost: {hasBudget(item) ? money(budgetTotal(item)) : 'No BOM'}</span>
                       <span className="text-slate-500">{clean(item.project_status) || '—'}</span>
                     </div>)}
                   </div>
@@ -380,9 +371,9 @@ export default function ReferenceDataPage() {
               </td>
             </tr>}
           </React.Fragment>)}</tbody>
-        </table>
-      </div>
+        </DataTable>
+      {filtered.length === 0 && !summaryError && !error && <EmptyState>No matching records.</EmptyState>}
       <Pager page={page} total={filtered.length} onChange={setPage} />
-    </section>}
+    </Card>}
   </div>
 }

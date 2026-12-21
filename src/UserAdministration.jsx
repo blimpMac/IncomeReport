@@ -1,3 +1,4 @@
+import { Button, Card, DataTable, EmptyState, ErrorState, FilterBar, Input, PageHeader, Select } from './ui/components.jsx'
 import React, { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib.js'
 
@@ -149,43 +150,44 @@ export default function UserAdministration({ user }) {
     setHandoffId(''); setHandoffOtp(''); setHandoffStage('idle'); setNotice('')
   }
 
-  return <div className="mx-auto w-full max-w-6xl p-4 sm:p-6">
-    <header className="ew-page-header"><div className="min-w-0"><p className="ew-eyebrow">DATA MANAGEMENT</p><h1>User administration</h1><p className="ew-page-sub">Review registrations and manage E-WORKS workspace access.</p></div></header>
-    {error && <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
-    {notice && <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</div>}
-    <section className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+  return <div className="accounts-page">
+    <PageHeader eyebrow="DATA MANAGEMENT" title="User administration"
+      sub="Review registrations and manage E-WORKS workspace access." />
+    {error && <ErrorState className="mb-4">{error}</ErrorState>}
+    {notice && <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</div>}
+    <Card as="section" className="mb-6 handoff-card bg-amber-50 p-4">
       <h2 className="font-semibold text-slate-900">Transfer superuser access</h2>
       <p className="mt-1 text-sm text-slate-600">Choose an active Finance account. A one-time email code goes to your current account's email to confirm the handoff. After transfer, your account returns to Finance access and signs out.</p>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <select value={handoffTargetId} onChange={event => setHandoffTargetId(event.target.value)} disabled={handoffStage !== 'idle' || !!busy} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+      <FilterBar className="handoff-actions">
+        <Select aria-label="Receiving account" value={handoffTargetId} onChange={event => setHandoffTargetId(event.target.value)} disabled={handoffStage !== 'idle' || !!busy} className="flex-1">
           <option value="">Select receiving account</option>
           {accounts.filter(account => account.is_active && account.role !== 'superuser').map(account => <option key={account.user_id} value={account.user_id}>{account.full_name || account.email || account.user_id} — {account.email}</option>)}
-        </select>
-        {handoffStage === 'idle' && <button type="button" onClick={beginHandoff} disabled={!handoffTargetId || !!busy} className="ew-btn ew-btn--primary">{busy === 'handoff' ? 'Sending code…' : 'Send handoff code'}</button>}
+        </Select>
+        {handoffStage === 'idle' && <Button type="button" onClick={beginHandoff} disabled={!handoffTargetId || !!busy}>{busy === 'handoff' ? 'Sending code…' : 'Send handoff code'}</Button>}
         {handoffStage === 'otp' && <form onSubmit={verifyHandoffOtp} className="flex flex-1 flex-col gap-2 sm:flex-row">
-          <input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={handoffOtp} onChange={event => setHandoffOtp(event.target.value)} placeholder="6-digit email code" required className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <button type="submit" disabled={!!busy || handoffOtp.length !== 6} className="ew-btn ew-btn--primary">{busy === 'handoff-verify' ? 'Verifying…' : 'Verify code'}</button>
-          <button type="button" onClick={cancelHandoff} disabled={!!busy} className="ew-btn ew-btn--secondary">Cancel</button>
+          <Input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={handoffOtp} onChange={event => setHandoffOtp(event.target.value)} placeholder="6-digit email code" required className="flex-1" />
+          <Button type="submit" disabled={!!busy || handoffOtp.length !== 6}>{busy === 'handoff-verify' ? 'Verifying…' : 'Verify code'}</Button>
+          <Button variant="secondary" type="button" onClick={cancelHandoff} disabled={!!busy}>Cancel</Button>
         </form>}
-        {handoffStage === 'verified' && <div className="flex gap-2">
-          <button type="button" onClick={completeHandoff} disabled={!!busy} className="ew-btn ew-btn--danger">{busy === 'handoff-complete' ? 'Transferring…' : 'Complete handoff'}</button>
-          <button type="button" onClick={cancelHandoff} disabled={!!busy} className="ew-btn ew-btn--secondary">Cancel</button>
+        {handoffStage === 'verified' && <div className="flex flex-wrap gap-2">
+          <Button variant="danger" type="button" onClick={completeHandoff} disabled={!!busy}>{busy === 'handoff-complete' ? 'Transferring…' : 'Complete handoff'}</Button>
+          <Button variant="secondary" type="button" onClick={cancelHandoff} disabled={!!busy}>Cancel</Button>
         </div>}
-      </div>
-    </section>
-    <section className="mb-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold text-slate-900">Registration requests</h2><p className="text-xs text-slate-500">New registrations remain blocked until approved.</p></div><button onClick={load} className="ew-btn ew-btn--secondary ew-btn--sm">Refresh</button></div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Name</th><th className="p-2">Email</th><th className="p-2">Status</th><th className="p-2">Action</th></tr></thead><tbody>
-        {requests.map(x => <tr key={x.user_id} className="border-b last:border-0"><td className="p-2 font-medium">{x.full_name || '—'}</td><td className="p-2">{x.email}</td><td className="p-2 capitalize">{x.status}</td><td className="p-2"><div className="flex gap-2">{x.status !== 'approved' && <button disabled={!!busy} onClick={() => approve(x)} className="ew-btn ew-btn--primary ew-btn--sm">{busy === x.user_id ? 'Saving…' : 'Approve'}</button>}{x.status !== 'rejected' && <button disabled={!!busy} onClick={() => reject(x)} className="ew-btn ew-btn--secondary ew-btn--sm">Reject</button>}</div></td></tr>)}
-        {!requests.length && <tr><td colSpan="4" className="p-6 text-center text-sm text-slate-500">No registration requests.</td></tr>}
-      </tbody></table></div>
-    </section>
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      </FilterBar>
+    </Card>
+    <Card as="section" className="mb-6 p-4">
+      <div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold text-slate-900">Registration requests</h2><p className="text-xs text-slate-500">New registrations remain blocked until approved.</p></div><Button variant="secondary" size="sm" onClick={load}>Refresh</Button></div>
+      <DataTable label="Registration requests" className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Name</th><th className="p-2">Email</th><th className="p-2">Status</th><th className="p-2">Action</th></tr></thead><tbody>
+        {requests.map(x => <tr key={x.user_id} className="border-b last:border-0"><td className="p-2 font-medium">{x.full_name || '—'}</td><td className="p-2">{x.email}</td><td className="p-2 capitalize">{x.status}</td><td className="p-2"><div className="flex flex-wrap gap-2">{x.status !== 'approved' && <Button size="sm" disabled={!!busy} onClick={() => approve(x)}>{busy === x.user_id ? 'Saving…' : 'Approve'}</Button>}{x.status !== 'rejected' && <Button variant="secondary" size="sm" disabled={!!busy} onClick={() => reject(x)}>Reject</Button>}</div></td></tr>)}
+      </tbody></DataTable>
+      {!requests.length && <EmptyState>No registration requests.</EmptyState>}
+    </Card>
+    <Card as="section" className="p-4">
       <h2 className="mb-1 font-semibold text-slate-900">Authorized accounts</h2><p className="mb-3 text-xs text-slate-500">Superuser access is protected and cannot be disabled or removed here.</p>
-      <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Account</th><th className="p-2">Role</th><th className="p-2">Status</th><th className="p-2">Actions</th></tr></thead><tbody>
-        {accounts.map(x => <tr key={x.user_id} className="border-b last:border-0"><td className="p-2"><div className="font-medium">{x.full_name || x.email || x.user_id}</div><div className="text-xs text-slate-500">{x.email || x.user_id}</div></td><td className="p-2 capitalize">{x.role}</td><td className="p-2">{x.is_active ? 'Active' : 'Disabled'}</td><td className="p-2">{x.role === 'superuser' ? <span className="text-xs font-semibold text-emerald-700">Protected superuser</span> : <div className="flex gap-2"><button disabled={!!busy} onClick={() => toggle(x)} className="ew-btn ew-btn--secondary ew-btn--sm">{x.is_active ? 'Disable' : 'Enable'}</button><button disabled={!!busy} onClick={() => remove(x)} className="rounded-md border border-rose-200 px-3 py-1.5 text-xs text-rose-700 disabled:opacity-50">Remove</button></div>}</td></tr>)}
-        {!accounts.length && <tr><td colSpan="4" className="p-6 text-center text-sm text-slate-500">No authorized accounts.</td></tr>}
-      </tbody></table></div>
-    </section>
+      <DataTable label="Authorized accounts" className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Account</th><th className="p-2">Role</th><th className="p-2">Status</th><th className="p-2">Actions</th></tr></thead><tbody>
+        {accounts.map(x => <tr key={x.user_id} className="border-b last:border-0"><td className="p-2"><div className="font-medium">{x.full_name || x.email || x.user_id}</div><div className="text-xs text-slate-500">{x.email || x.user_id}</div></td><td className="p-2 capitalize">{x.role}</td><td className="p-2">{x.is_active ? 'Active' : 'Disabled'}</td><td className="p-2">{x.role === 'superuser' ? <span className="text-xs font-semibold text-emerald-700">Protected superuser</span> : <div className="flex flex-wrap gap-2"><Button variant="secondary" size="sm" disabled={!!busy} onClick={() => toggle(x)}>{x.is_active ? 'Disable' : 'Enable'}</Button><Button variant="danger" size="sm" disabled={!!busy} onClick={() => remove(x)}>Remove</Button></div>}</td></tr>)}
+      </tbody></DataTable>
+      {!accounts.length && <EmptyState>No authorized accounts.</EmptyState>}
+    </Card>
   </div>
 }

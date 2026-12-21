@@ -15,11 +15,11 @@ const UserAdministration = lazy(() => import('./UserAdministration.jsx'))
 import './index.css'
 import './sof-print.css'
 import './cost-comparison.css'
-import './ew-ui.css'
 import './ui/components.css'
 import './ui/reports.css'
 import './ui/monitor.css'
 import './ui/overview.css'
+import './ui/data.css'
 import './ui/shell.css'
 
 function openSofPrintDialog() {
