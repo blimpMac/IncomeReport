@@ -75,12 +75,10 @@
     display: flex;
     flex-direction: column;
     width: var(--rail);
-    overflow: hidden;
     background: var(--color-surface);
     border-right: 1px solid var(--color-line);
   }
-  .eworks-sidebar-brand { display: flex; align-items: center; padding-inline: 15px; min-height: var(--bar); border-bottom: 1px solid var(--color-line); }
-  .eworks-navigation-trigger, .eworks-dropdown-trigger, .drawer-heading button {
+  .eworks-dropdown-trigger, .drawer-heading button {
     display: grid;
     place-items: center;
     width: 40px;
@@ -88,31 +86,70 @@
     border-radius: var(--radius-control);
     border: 1px solid var(--color-line);
   }
+  .eworks-sidebar-brand {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-inline: 16px;
+    flex: 0 0 var(--bar);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .sidebar-home {
+    position: absolute;
+    left: 20px;
+    width: 136px;
+    padding-block: 8px;
+    border-radius: var(--radius-control);
+    visibility: hidden;
+  }
+  .sidebar-home img { width: 100%; }
+  .eworks-navigation-trigger {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-control);
+    color: var(--color-muted);
+    background: transparent;
+  }
+  .eworks-navigation-trigger:is(:hover,:focus-visible) { color: var(--color-primary); }
+  #sidebar-pin-hint {
+    position: absolute;
+    top: calc(50% + 25px);
+    right: 16px;
+    width: max-content;
+    padding: 6px 10px;
+    border-radius: var(--radius-control);
+    background: var(--color-ink);
+    color: var(--color-surface);
+    font-size: var(--text-label);
+    font-weight: 550;
+    box-shadow: var(--shadow-panel);
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .eworks-sidebar[data-expanded=false][data-preview=false] #sidebar-pin-hint {
+    left: 16px;
+    right: auto;
+  }
+  .eworks-navigation-trigger:is(:hover,:focus-visible) + #sidebar-pin-hint {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 380ms;
+  }
   .eworks-sidebar-navigation {
+    flex: 1;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 12px;
     scrollbar-width: thin;
-  }
-  .eworks-navigation-trigger {
-    display: flex;
-    justify-content: start;
-    align-items: center;
-    padding-left: 9px;
-    width: 100%;
-    color: var(--color-ink);
-  }
-  .eworks-navigation-trigger svg { flex-shrink: 0; }
-  .sidebar-pin-label {
-    text-indent: 15px;
-    overflow: hidden;
-    font-size: var(--text-detail);
-    font-weight: 600;
-    white-space: nowrap;
+    scrollbar-color: var(--color-line) transparent;
   }
   .dropdown-caption { display: none; }
-  .eworks-nav-group + .eworks-nav-group, .eworks-dropdown-group + .eworks-dropdown-group {
+  .eworks-dropdown-group + .eworks-dropdown-group {
     border-top: 1px solid var(--color-line);
     padding-top: 12px;
     margin-top: 12px;
@@ -124,8 +161,12 @@
     font-weight: 650;
     letter-spacing: .08em;
   }
-  .eworks-nav-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
-  .eworks-nav-link { white-space: nowrap; }
+  .eworks-nav-group + .eworks-nav-group {
+    border-top: 1px solid var(--color-line);
+    margin-top: 12px;
+    padding-top: 6px;
+  }
+  .eworks-nav-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .eworks-nav-icon { flex: 0 0 22px; }
   .eworks-nav-link, .eworks-dropdown-link, .eworks-account-dropdown button {
     display: flex;
@@ -140,6 +181,13 @@
     font-size: var(--text-detail);
     text-align: left;
   }
+  .eworks-nav-link { min-height: 40px; white-space: nowrap; }
+  @media (height < 780px) {
+    .eworks-sidebar-navigation { padding-block: 8px; }
+    .eworks-nav-link { min-height: 38px; }
+    .eworks-nav-group-label { margin-block: 5px 6px; }
+    .eworks-nav-group + .eworks-nav-group { margin-top: 9px; padding-top: 5px; }
+  }
   .eworks-nav-icon, .eworks-dropdown-icon { display: grid; width: 22px; place-items: center; color: var(--color-muted); }
   .eworks-nav-copy strong { font-weight: inherit; }
   .eworks-nav-copy small, .eworks-navigation-dropdown { display: none; }
@@ -152,24 +200,30 @@
   .is-active :is(.eworks-nav-icon,.eworks-dropdown-icon) { color: inherit; }
   .eworks-nav-active-mark { margin-left: auto; width: 3px; height: 18px; border-radius: 2px; background: currentColor; }
   /* Keep every icon under the pointer while the rail reveals its labels. */
-  .eworks-sidebar :is(.eworks-nav-copy,.eworks-nav-active-mark,.eworks-nav-group-label,.sidebar-pin-label) {
+  .eworks-sidebar :is(.eworks-nav-copy,.eworks-nav-active-mark,.eworks-nav-group-label,.sidebar-home) {
     opacity: var(--nav-visible);
     white-space: nowrap;
   }
-  .eworks-sidebar:is([data-expanded=true],:has(:focus-visible)) {
+  .eworks-sidebar:is([data-expanded=true],[data-preview=true]) {
     --nav-visible: 1;
     width: var(--sidebar);
     box-shadow: var(--shadow-popover);
+    & .sidebar-home { visibility: visible; }
   }
-  @media (any-hover: hover) {
-    .eworks-sidebar:hover {
-      --nav-visible: 1;
-      width: var(--sidebar);
-      box-shadow: var(--shadow-popover);
-    }
-    .eworks-nav-link:hover .eworks-nav-icon { color: var(--color-primary); }
-  }
+  .eworks-nav-link:hover .eworks-nav-icon { color: var(--color-primary); }
   .eworks-sidebar[data-expanded=true] { box-shadow: none; }
+  /* Anchor the workspace title so the hovering panel covers the logo slot exactly. */
+  @media (width >= 1280px) {
+    .eworks-topbar-brand { gap: 0; }
+    .eworks-topbar-brand img {
+      width: 124px;
+      margin-right: calc(var(--sidebar) - var(--rail) - var(--spacing-gutter) - 125px);
+    }
+    .eworks-topbar-brand span { padding-left: var(--spacing-gutter); }
+    .eworks-sidebar[data-preview=true] ~ .eworks-topbar .eworks-topbar-brand img { visibility: hidden; }
+    .eworks-sidebar[data-expanded=true] ~ .eworks-topbar .eworks-topbar-brand img { display: none; }
+    .eworks-sidebar[data-expanded=true] ~ .eworks-topbar .eworks-topbar-brand span { border: 0; padding: 0; }
+  }
   /* Only an explicit pin reserves space in the report. */
   .eworks-sidebar ~ :is(.eworks-route-enter,.eworks-topbar) { margin-left: var(--rail); }
   .eworks-sidebar[data-expanded=true] ~ :is(.eworks-route-enter,.eworks-topbar) { margin-left: var(--sidebar); }
@@ -281,12 +335,13 @@
   .eworks-sidebar {
     transition: width var(--motion-panel) var(--ease-workspace), box-shadow var(--motion-fast) ease;
   }
-  .eworks-sidebar :is(.eworks-nav-copy,.eworks-nav-group-label,.eworks-nav-active-mark,.sidebar-pin-label) {
+  .eworks-sidebar :is(.eworks-nav-copy,.eworks-nav-group-label,.eworks-nav-active-mark,.sidebar-home) {
     transition: opacity var(--motion-fast) ease;
   }
   :is(.eworks-nav-link,.eworks-dropdown-link,.eworks-account-dropdown button,.eworks-navigation-trigger,.eworks-dropdown-trigger) {
     transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
   }
+  #sidebar-pin-hint { transition: opacity var(--motion-fast) ease, visibility var(--motion-fast); }
   .eworks-nav-icon { transition: color var(--motion-fast) ease; }
   .eworks-account-dropdown, .navigation-drawer[open] {
     animation: menu-drop var(--motion-panel) var(--ease-workspace);

@@ -51,7 +51,11 @@ The drawer and duplicate review share a native dialog. Check focus entry, Escape
 
 ## Navigation at different zoom levels
 
-The sidebar stays at 72px on desktops with at least 1280 CSS pixels available. Hover or keyboard focus reveals the 248px panel without shifting the report. Pinning reserves the full width and keeps the existing browser preference. With 600–1279 CSS pixels available, the top-bar Menu button opens a grouped dropdown. Below 600px it opens the phone drawer. Both menus scroll on short screens and close on Escape or outside click. The breakpoint follows available space, including browser zoom.
+On desktops with at least 1280 CSS pixels available, the 72px rail previews the 248px sidebar when a pointer enters the navigation list or a keyboard user focuses a link. The report stays in place. Escape dismisses the preview and returns keyboard users to the toggle.
+
+The 38px toggle stays at the top of the rail until the panel opens, then sits beside the original logo. Hover or focus reveals a “Pin sidebar” or “Unpin sidebar” hint. Pinning reserves the full width and saves the preference in the browser. Unpinning collapses the panel immediately. Below 780px of height the navigation uses tighter row spacing. Only the list scrolls when space runs out.
+
+With 600–1279 CSS pixels available, the top-bar Menu button opens a grouped dropdown. Below 600px it opens the phone drawer. Both menus scroll on short screens and close on Escape or outside click. The breakpoint follows available space, including browser zoom.
 
 Use the 150ms feedback and 220ms panel tokens for navigation. Motion is opt-in through the system's no-preference media query.
 

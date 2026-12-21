@@ -59,6 +59,8 @@ function Icon({ name, size = 19 }) {
     upload: <><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></>,
     reference: <><ellipse cx="12" cy="5" rx="8.5" ry="3" /><path d="M3.5 5v7c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3V5M3.5 12v7c0 1.7 3.8 3 8.5 3s8.5-1.3 8.5-3v-7" /></>,
     worksheets: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18M9 9v12M15 9v12M3 15h18" /></>,
+    'panel-open': <><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16m5-11 3 3-3 3" /></>,
+    'panel-close': <><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16m7-11-3 3 3 3" /></>,
     menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
     close: <path d="m6 6 12 12M18 6 6 18" />,
     user: <><circle cx="12" cy="8" r="3.5" /><path d="M5 21c.5-4 3-6 7-6s6.5 2 7 6" /></>,
@@ -77,11 +79,34 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
   )
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(initialPin)
+  const [hoverPreview, setHoverPreview] = useState(false)
+  const [keyboardPreview, setKeyboardPreview] = useState(false)
+  const [hintDismissed, setHintDismissed] = useState(false)
+  const pinButtonRef = useRef(null)
   const [theme, setTheme] = useState(initialTheme)
   const [accountOpen, setAccountOpen] = useState(false)
   const navigationDropdownRef = useRef(null)
   const accountDropdownRef = useRef(null)
   const navigationExpanded = !desktopNavigation || pinned
+  const preview = !navigationExpanded && (hoverPreview || keyboardPreview)
+
+  useEffect(() => {
+    if (navigationExpanded) {
+      setHoverPreview(false)
+      setKeyboardPreview(false)
+    }
+    if (!desktopNavigation) return
+    // A pointer preview and its hint can be open while focus is in the report.
+    const dismiss = event => {
+      if (event.key !== 'Escape') return
+      if (keyboardPreview) pinButtonRef.current?.focus()
+      setHoverPreview(false)
+      setHintDismissed(true)
+    }
+    window.addEventListener('keydown', dismiss)
+    return () => window.removeEventListener('keydown', dismiss)
+  }, [desktopNavigation, navigationExpanded, keyboardPreview])
+
   useEffect(() => { try { localStorage.setItem(NAV_PIN_KEY, String(pinned)) } catch {} }, [pinned])
 
   useEffect(() => {
@@ -159,28 +184,47 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
     <a className="eworks-skip-link" href="#eworks-main-content" onClick={event => { const target = document.getElementById('eworks-main-content'); if (target) { event.preventDefault(); target.focus(); target.scrollIntoView({ block: 'start' }) } }}>Skip to main content</a>
     <aside
       id="eworks-sidebar"
-      className={'eworks-sidebar eworks-sidebar-is-collapsed' + (desktopNavigation && pinned ? ' eworks-sidebar-is-peeked' : '') + (desktopNavigation && pinned ? ' eworks-sidebar-is-pinned' : '')}
-      data-expanded={navigationExpanded ? 'true' : 'false'}
+      className="eworks-sidebar"
+      data-expanded={navigationExpanded}
+      data-preview={preview}
+      onPointerLeave={() => setHoverPreview(false)}
       aria-label="E-WORKS navigation"
       inert={!desktopNavigation}
     >
       <div className="eworks-sidebar-brand">
+        <a className="sidebar-home" href="#/dashboard" aria-label="Greenlight Power home">
+          <img src="/brands/greenlight-power.png" alt="Greenlight Power" />
+        </a>
         <Button variant="plain"
+          ref={pinButtonRef}
           type="button"
           className="eworks-navigation-trigger eworks-navigation-desktop"
           onClick={toggleSidebar}
           aria-label={pinned ? 'Collapse navigation' : 'Expand navigation'}
-          title={pinned ? 'Collapse navigation' : 'Expand navigation'}
+          aria-describedby="sidebar-pin-hint"
+          onPointerEnter={() => setHintDismissed(false)}
+          onFocus={() => setHintDismissed(false)}
           aria-pressed={pinned}
-          aria-expanded={navigationExpanded}
+          aria-expanded={navigationExpanded || preview}
           aria-controls="eworks-sidebar"
         >
-          <Icon name="menu" size={20} />
-          <span className="sidebar-pin-label" aria-hidden="true">{pinned ? 'Unpin sidebar' : 'Pin sidebar'}</span>
+          <Icon name={pinned ? 'panel-close' : 'panel-open'} size={21} />
         </Button>
+        <span id="sidebar-pin-hint" role="tooltip" hidden={hintDismissed}>
+          {pinned ? 'Unpin sidebar' : 'Pin sidebar'}
+        </span>
       </div>
 
-      <nav id="eworks-main-navigation" className="eworks-sidebar-navigation" aria-label="Main navigation">
+      <nav
+        id="eworks-main-navigation"
+        className="eworks-sidebar-navigation"
+        aria-label="Main navigation"
+        onPointerEnter={event => {
+          if (!pinned && event.pointerType !== 'touch') setHoverPreview(true)
+        }}
+        onFocus={event => setKeyboardPreview(!pinned && event.target.matches(':focus-visible'))}
+        onBlur={() => setKeyboardPreview(false)}
+      >
         {NAV_GROUPS.map(group => {
           const items = group.items.filter(item => item.id !== 'users' || role === 'superuser')
           if (!items.length) return null
