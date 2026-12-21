@@ -1,6 +1,6 @@
+import { Badge, Button, Card, ChartCard, CompanyField, DataTable, EmptyState, ErrorState, FilterBar, Input, KpiCard, PageHeader, Pagination, Select, Skeleton } from './ui/components.jsx'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { money, number, normalizeSof, shortDate, supabase } from './lib.js'
-import { Badge, Button, ChartCard, CompanyField, EmptyState, ErrorState, KpiCard, PageHeader, Select, Skeleton } from './ui/components.jsx'
 import ProjectSofReport from './ProjectSofReport.jsx'
 
 const monthName = value => value ? new Date(`${value}-01T00:00:00`).toLocaleDateString('en-PH', { month: 'short', year: 'numeric' }) : '—'
@@ -17,10 +17,6 @@ const txCost = row => ['Materials', 'Labor', 'Overhead', 'Other'].includes(row.c
 
 function Shell({ children }) {
   return <div className="app-page"><main className="app-page-main workspace-content">{children}</main></div>
-}
-
-function Card({ title, note, children, className = '' }) {
-  return <section className={`min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${className}`}><div className="mb-4"><h2 className="font-semibold text-slate-900">{title}</h2>{note && <p className="mt-1 text-xs text-slate-500">{note}</p>}</div>{children}</section>
 }
 
 const monitorMoney = value => `₱${Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -148,7 +144,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
             rx="6"
             fill="var(--finance-border)"
             opacity=".28"
-          />}
+         />}
           {ticks.map((tick, index) => <g key={'tick-' + index}>
             <line
               x1={left}
@@ -158,7 +154,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               stroke="var(--finance-border)"
               strokeWidth="1"
               strokeDasharray={index === 0 ? undefined : '2 4'}
-            />
+           />
             <text className="finance-overview-axis-label" x={left - 8} y={y(tick) + 4} textAnchor="end">{compactChartMoney(tick)}</text>
           </g>)}
           <line x1={left} x2={width - right} y1={zeroY} y2={zeroY} stroke="var(--finance-muted)" strokeWidth="1" opacity=".6" />
@@ -192,7 +188,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
                 height={Math.max(1, revenueHeight)}
                 rx="3"
                 fill={revenue < 0 ? '#bd6670' : '#16876f'}
-              />}
+             />}
               {visibleSeries.expenses && expenseHeight > 0 && <rect
                 x={cx + 2}
                 y={expenseTop}
@@ -200,7 +196,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
                 height={Math.max(1, expenseHeight)}
                 rx="3"
                 fill={expenses < 0 ? '#bd6670' : '#477b9a'}
-              />}
+             />}
               <text className="finance-overview-month-label" x={cx} y={height - (showYear ? 19 : 10)} textAnchor="middle">{monthText}</text>
               {showYear && <text className="finance-overview-year-label" x={cx} y={height - 5} textAnchor="middle">{yearText}</text>}
             </g>
@@ -212,7 +208,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
             strokeWidth="2"
             strokeLinejoin="round"
             strokeLinecap="round"
-          />}
+         />}
           {visibleSeries.net && data.map((row, index) => {
             const cx = left + groupWidth * (index + 0.5)
             const net = Number(row.gross_profit || 0)
@@ -225,7 +221,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               stroke="var(--eworks-surface, #fff)"
               strokeWidth="1"
               pointerEvents="none"
-            />
+           />
           })}
         </svg>
         <div className="finance-overview-axis-footer">Reporting month</div>
@@ -372,7 +368,7 @@ function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel 
             opacity={!activeSlice || activeSlice === slice.key ? 1 : .35}
             onPointerEnter={() => setActiveSlice(slice.key)}
             onPointerLeave={() => setActiveSlice('')}
-          />)}
+         />)}
           <text className="finance-overview-donut-total" x="21" y="20.5" textAnchor="middle">{activeSlice ? compactChartMoney(positiveRows.find(row => row.key === activeSlice)?.value) : compactChartMoney(total)}</text>
           <text className="finance-overview-donut-caption" x="21" y="26" textAnchor="middle">{activeSlice ? (positiveRows.find(row => row.key === activeSlice)?.label || 'SELECTED').slice(0,11).toUpperCase() : mode === 'revenue' ? 'REVENUE' : 'COSTS'}</text>
         </svg>
@@ -754,7 +750,7 @@ function MainDashboard() {
           </Select>
         </label>
       </>}
-    />
+   />
 
     {problem && <ErrorState className="mb-4">{problem}</ErrorState>}
 
@@ -777,14 +773,14 @@ function MainDashboard() {
         loading={loading}
         yearLabel={year === 'all' ? 'All available years' : year || 'Selected year'}
         showYear={year === 'all'}
-      />
+     />
       <OverviewCategoryChart
         rows={overviewCategoryRows}
         mode={chartCategory}
         onModeChange={setChartCategory}
         loading={loading}
         periodLabel={selectedPeriodLabel}
-      />
+     />
     </div>
 
     <div className="dashboard-insight-grid">
@@ -907,10 +903,10 @@ function ProjectTransactions({ projectKey, startDate, endDate, transactionCount,
       <span className="text-xs font-medium text-slate-500">{number(transactionCount)} records · load on expand</span>
     </summary>
     <div className="border-t border-slate-100">
-      {error && <p role="alert" className="p-3 text-xs text-rose-700">{error}</p>}
-      {loading && !rows.length && <p className="p-4 text-xs text-slate-500">Loading first 50 transactions…</p>}
-      {rows.length > 0 && <div className="max-h-[420px] overflow-auto">
-        <table className="w-full min-w-[760px] text-left text-xs">
+      {error && <ErrorState>{error}</ErrorState>}
+      {loading && !rows.length && <Skeleton>Loading first 50 transactions…</Skeleton>}
+      {rows.length > 0 && <div className="project-ledger">
+        <DataTable label="Project transactions" numeric="5 6" className="w-full min-w-[760px] text-left text-xs">
           <thead className="sticky top-0 bg-slate-50 text-slate-500"><tr>{['Actual date','Description / payee','QB account','Type','Revenue','Cost'].map(label => <th key={label} className="whitespace-nowrap px-3 py-2 font-semibold">{label}</th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{rows.map((tx,index) => {
             const revenue = tx.category === 'Revenue' ? Number(tx.credit || 0) - Number(tx.debit || 0) : 0
@@ -924,12 +920,12 @@ function ProjectTransactions({ projectKey, startDate, endDate, transactionCount,
               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{cost ? money(cost) : '—'}</td>
             </tr>
           })}</tbody>
-        </table>
+        </DataTable>
       </div>}
-      {!loading && loaded && !rows.length && <p className="p-4 text-xs text-slate-500">No transaction details in this date range.</p>}
+      {!loading && loaded && !rows.length && <EmptyState>No transaction details in this date range.</EmptyState>}
       <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
         <span className="text-xs text-slate-500">Showing {number(rows.length)} of {number(transactionCount)}</span>
-        {rows.length < transactionCount && <button type="button" disabled={loading} onClick={() => loadPage(false)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{loading ? 'Loading…' : 'Load 50 more'}</button>}
+        {rows.length < transactionCount && <Button variant="secondary" size="sm" type="button" disabled={loading} onClick={() => loadPage(false)}>{loading ? 'Loading…' : 'Load 50 more'}</Button>}
       </div>
     </div>
   </details>
@@ -1110,36 +1106,35 @@ function ProjectAnalysis() {
   if (openSof) return <Shell page="projects"><ProjectSofReport key={`${company}-${openSof}`} company={company} base={openSof} onBack={() => setOpenSof('')} /></Shell>
 
   return <Shell page="projects"><div className="project-analysis-list">
-    <div className="ew-project-heading mb-5 flex flex-col gap-4">
-      <div className="min-w-0"><p className="ew-eyebrow">OVERVIEW</p><h1>Project analysis</h1><p className="ew-page-sub">Review QuickBooks revenue, actual costs, and gross profit. Click an SOF to view its complete actual financial report.</p></div>
-      <div className="ew-project-filters flex flex-wrap items-end gap-3">
-        <label className="block text-xs font-semibold text-slate-500">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-        <label className="block text-xs font-semibold text-slate-500">Report period<select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800"><option value="month">Monthly</option><option value="year">Yearly</option><option value="all">All Dates</option><option value="window">14-day window</option></select></label>
-        {(coverage === 'month' || coverage === 'year') && <label className="block text-xs font-semibold text-slate-500">Year<select value={selectedYear} onChange={event => setSelectedYear(event.target.value)} className="mt-1 block min-w-[120px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{availableYears.map(value => <option key={value} value={value}>{value}</option>)}</select></label>}
-        {coverage === 'month' && <label className="block text-xs font-semibold text-slate-500">Month<select value={selectedMonth} onChange={event => setSelectedMonth(event.target.value)} className="mt-1 block min-w-[160px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{monthsInYear.map(value => <option key={value} value={value}>{monthName(value)}</option>)}</select></label>}
-        {coverage === 'window' && <label className="block text-xs font-semibold text-slate-500">Selected date<input type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} className="mt-1 block min-w-[170px] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800" /></label>}
+    <PageHeader className="project-heading" eyebrow="OVERVIEW" title="Project analysis"
+      sub="Review QuickBooks revenue, actual costs, and gross profit. Click an SOF to view its complete actual financial report."
+      actions={<>
+        <CompanyField><Select value={company} onChange={event => setCompany(event.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</Select></CompanyField>
+        <label className="block text-xs font-semibold text-slate-500">Report period<Select value={coverage} onChange={event => setCoverage(event.target.value)} className="mt-1 block"><option value="month">Monthly</option><option value="year">Yearly</option><option value="all">All Dates</option><option value="window">14-day window</option></Select></label>
+        {(coverage === 'month' || coverage === 'year') && <label className="block text-xs font-semibold text-slate-500">Year<Select value={selectedYear} onChange={event => setSelectedYear(event.target.value)} className="mt-1 block">{availableYears.map(value => <option key={value} value={value}>{value}</option>)}</Select></label>}
+        {coverage === 'month' && <label className="block text-xs font-semibold text-slate-500">Month<Select value={selectedMonth} onChange={event => setSelectedMonth(event.target.value)} className="mt-1 block">{monthsInYear.map(value => <option key={value} value={value}>{monthName(value)}</option>)}</Select></label>}
+        {coverage === 'window' && <label className="block text-xs font-semibold text-slate-500">Selected date<Input type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} className="mt-1 block" /></label>}
         <span className="pb-2 text-xs text-slate-400">Coverage: {rangeLabel}</span>
-      </div>
-    </div>
-    {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
-    <div className="ew-project-kpis mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      </>} />
+    {error && <ErrorState className="mb-4">{error}</ErrorState>}
+    <div className="kpi-grid project-kpis">
       <KpiCard label="COGS" value={money(totals.cogs)} note="Materials and labor" tone="blue" />
       <KpiCard label="Actual project cost" value={money(totals.actual)} note="Materials, labor, overhead and other" tone="blue" />
       <KpiCard label="Income" value={money(totals.revenue)} note={rangeLabel} tone="green" />
       <KpiCard label="Gross profit / loss" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
     </div>
-    {loading && !projects.length ? <div className="rounded-xl border border-emerald-100 bg-white p-8 text-center text-sm text-slate-500">{loadingProgress || 'Loading project activity…'}</div> : <div className="space-y-4">
-      <header className="ew-project-search flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"><div><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{filteredProjects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, filteredProjects.length)} of ${number(filteredProjects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></div><label className="block min-w-0 text-xs font-semibold text-slate-600">Find SOF or project<input type="search" value={projectSearch} onChange={event => { setProjectSearch(event.target.value); setPage(0) }} placeholder="Search SOF or project…" className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" /></label></header>
-      {filteredProjects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, filteredProjects.length)} of {number(filteredProjects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
-      {categories.map(category => <section key={category.name} className="ew-project-group overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
+    {loading && !projects.length ? <Skeleton>{loadingProgress || 'Loading project activity…'}</Skeleton> : <div className="space-y-4">
+      <header className="ew-project-search flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"><div><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{filteredProjects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, filteredProjects.length)} of ${number(filteredProjects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></div><label className="block min-w-0 text-xs font-semibold text-slate-600">Find SOF or project<Input type="search" value={projectSearch} onChange={event => { setProjectSearch(event.target.value); setPage(0) }} placeholder="Search SOF or project…" className="mt-1 block w-full" /></label></header>
+      {filteredProjects.length > 50 && <Pagination className="panel"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, filteredProjects.length)} of {number(filteredProjects.length)}</span><div className="flex gap-2"><Button variant="secondary" type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))}>Previous 50</Button><Button variant="secondary" type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))}>Next 50</Button></div></Pagination>}
+      {categories.map(category => <Card as="section" key={category.name} className="ew-project-group overflow-hidden">
         <div className="ew-project-group-heading flex flex-wrap items-center justify-between gap-3 bg-emerald-50 px-4 py-4">
           <div><h2 className="font-semibold text-emerald-950">{category.name}</h2><p className="mt-1 text-xs text-slate-500">{number(category.projects.length)} projects on this page · {rangeLabel}</p></div>
           <div className="flex flex-wrap gap-4 text-right text-xs"><span><b className="block text-emerald-800">{money(category.revenue)}</b>Revenue</span><span><b className="block text-blue-800">{money(category.actual)}</b>Actual cost</span><span><b className="block text-slate-700">{money(category.cogs)}</b>COGS</span></div>
         </div>
-        {category.projects.length ? <div className="divide-y divide-slate-100">{[...category.projects].sort((a, b) => a.label.localeCompare(b.label)).map(project => project.sofBase ? <button key={project.key} type="button" onClick={() => setOpenSof(project.sofBase)} className="ew-project-row flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-4 text-left hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700">
+        {category.projects.length ? <div className="divide-y divide-slate-100">{[...category.projects].sort((a, b) => a.label.localeCompare(b.label)).map(project => project.sofBase ? <Button variant="plain" key={project.key} type="button" onClick={() => setOpenSof(project.sofBase)} className="ew-project-row flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-4 text-left hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-700">
           <div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700">›</span><div className="min-w-0"><b className="block break-words text-sm text-slate-800">{project.label}</b><span className="text-xs text-slate-500">{number(project.transactionCount)} transactions · Open SOF report</span></div></div>
           <div className="ew-project-row-numbers grid grid-cols-2 gap-x-5 gap-y-1 text-right text-xs sm:grid-cols-4"><span><b className="block text-slate-800">{money(project.revenue)}</b>Revenue</span><span><b className="block text-slate-800">{money(project.actual)}</b>Actual cost</span><span><b className="block text-slate-800">{money(project.cogs)}</b>COGS</span><span><b className={`block ${project.grossProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(project.grossProfit)}</b>Gross profit / loss</span></div>
-        </button> : <details key={project.key} className="group">
+        </Button> : <details key={project.key} className="group">
           <summary className="ew-project-row flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-4 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
             <div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700 transition-transform group-open:rotate-90">›</span><div className="min-w-0"><b className="block break-words text-sm text-slate-800">{project.label}</b><span className="text-xs text-slate-500">SOF {project.key} · {number(project.transactionCount)} transactions</span></div></div>
             <div className="ew-project-row-numbers grid grid-cols-2 gap-x-5 gap-y-1 text-right text-xs sm:grid-cols-4"><span><b className="block text-slate-800">{money(project.revenue)}</b>Revenue</span><span><b className="block text-slate-800">{money(project.actual)}</b>Actual cost</span><span><b className="block text-slate-800">{money(project.cogs)}</b>COGS</span><span><b className={`block ${project.grossProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(project.grossProfit)}</b>Gross profit / loss</span></div>
@@ -1150,15 +1145,15 @@ function ProjectAnalysis() {
                 {[['Materials', project.materials], ['Labor', project.labor], ['Overhead', project.overhead], ['Other / unmapped', project.other]].map(([label, value], index) => <div key={label} className="mb-3 last:mb-0"><div className="mb-1 flex justify-between gap-3 text-xs"><span className="text-slate-600">{label}</span><b className="text-slate-800">{money(value)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full" style={{ width: `${project.actual > 0 ? Math.max(0, Number(value) / project.actual * 100) : 0}%`, background: ['#16876f', '#397da3', '#d7973e', '#bd6670'][index] }} /></div></div>)}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-sm font-semibold text-slate-800">Cost by QuickBooks account</h3>{project.accounts.length ? <div className="space-y-3">{project.accounts.slice(0, 8).map(account => <div key={account.account}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="min-w-0 truncate text-slate-600">{account.account}</span><b className="shrink-0 text-slate-800">{money(account.value)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-indigo-500" style={{ width: `${project.actual > 0 ? Math.max(0, account.value / project.actual * 100) : 0}%` }} /></div></div>)}</div> : <p className="text-sm text-slate-500">No cost transactions in this date range.</p>}
+            <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-sm font-semibold text-slate-800">Cost by QuickBooks account</h3>{project.accounts.length ? <div className="space-y-3">{project.accounts.slice(0, 8).map(account => <div key={account.account}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="min-w-0 truncate text-slate-600">{account.account}</span><b className="shrink-0 text-slate-800">{money(account.value)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-indigo-500" style={{ width: `${project.actual > 0 ? Math.max(0, account.value / project.actual * 100) : 0}%` }} /></div></div>)}</div> : <EmptyState>No cost transactions in this date range.</EmptyState>}
               <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2"><div><p className="text-xs text-slate-500">Gross profit / (loss)</p><b className={`mt-1 block text-base ${project.grossProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(project.grossProfit)}</b></div><div><p className="text-xs text-slate-500">Gross margin</p><b className="mt-1 block text-base text-slate-900">{project.margin == null ? '—' : `${project.margin.toFixed(1)}%`}</b></div></div>
               <ProjectTransactions key={`${company}-${project.key}-${startDate || 'all'}-${endDate || 'all'}`} projectKey={project.key} startDate={startDate} endDate={endDate} transactionCount={project.transactionCount} company={company} />
             </div>
           </div>
-        </details>)}</div> : <div className="px-4 py-4 text-xs text-slate-500">No project transactions recorded for this coverage.</div>}
-      </section>)}
-      {!filteredProjects.length && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{projectSearch.trim() ? 'No matching SOF or project found.' : `No project transactions found from ${rangeLabel}.`}</div>}
-      {filteredProjects.length > 50 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, filteredProjects.length)} of {number(filteredProjects.length)}</span><div className="flex gap-2"><button type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Previous 50</button><button type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">Next 50</button></div></div>}
+        </details>)}</div> : <EmptyState>No project transactions recorded for this coverage.</EmptyState>}
+      </Card>)}
+      {!filteredProjects.length && <EmptyState>{projectSearch.trim() ? 'No matching SOF or project found.' : `No project transactions found from ${rangeLabel}.`}</EmptyState>}
+      {filteredProjects.length > 50 && <Pagination className="panel"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, filteredProjects.length)} of {number(filteredProjects.length)}</span><div className="flex gap-2"><Button variant="secondary" type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))}>Previous 50</Button><Button variant="secondary" type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))}>Next 50</Button></div></Pagination>}
     </div>}
   </div></Shell>
 }
@@ -1465,68 +1460,73 @@ function BudgetDashboard() {
   }
 
   return <Shell>
-    <header className="ew-page-header">
-      <div className="min-w-0"><p className="ew-eyebrow">OVERVIEW</p><h1>Budget dashboard</h1><p className="ew-page-sub">Monitor allocated project budgets against actual QuickBooks costs.</p><p className="mt-1 text-xs text-slate-400">Budget reference register · actual QuickBooks costs filtered by company.</p></div>
-      <div className="ew-page-actions"><label className="block min-w-[220px] text-xs font-semibold text-slate-600">Company<select value={company} onChange={event => setCompany(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800">{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label></div>
-    </header>
-    {error&&<div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
+    <PageHeader eyebrow="OVERVIEW" title="Budget dashboard"
+      sub="Monitor allocated project budgets against actual QuickBooks costs."
+      actions={<>
+        <CompanyField><Select value={company} onChange={event => setCompany(event.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</Select></CompanyField>
+      </>}><p className="mt-1 text-xs text-slate-400">Budget reference register · actual QuickBooks costs filtered by company.</p></PageHeader>
+    {error&&<ErrorState className="mb-4">{error}</ErrorState>}
     {exportSuccess&&<div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{exportSuccess}</div>}
     {manualSuccess&&<div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{manualSuccess}</div>}
-    <Card title="Manual project budget" note="Add or update a project allocation by SOF. Materials, Labor, and Overhead are summed automatically for budget monitoring and exports.">
+    <Card className="mb-5" title="Manual project budget" note="Add or update a project allocation by SOF. Materials, Labor, and Overhead are summed automatically for budget monitoring and exports.">
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setManualOpen(value => !value)} className="ew-btn ew-btn--secondary">{manualOpen ? 'Close manual entry' : 'Add budget manually'}</button>
-        <button type="button" onClick={exportBudgetRegister} disabled={exportingRegister || loading || !projects.length} className="ew-btn ew-btn--primary">{exportingRegister ? 'Preparing XLSX…' : 'Export Budget Sample XLSX'}</button>
+        <Button variant="secondary" type="button" onClick={() => setManualOpen(value => !value)}>{manualOpen ? 'Close manual entry' : 'Add budget manually'}</Button>
+        <Button type="button" onClick={exportBudgetRegister} disabled={exportingRegister || loading || !projects.length}>{exportingRegister ? 'Preparing XLSX…' : 'Export Budget Sample XLSX'}</Button>
       </div>
       {manualOpen && <form onSubmit={addManualBudget} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 xl:grid-cols-4">
-        <label className="text-xs font-semibold text-slate-600">S.O #<input required value={manualBudget.sof} onChange={event => setManualBudget(current => ({ ...current, sof: event.target.value }))} placeholder="252" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
-        <label className="text-xs font-semibold text-slate-600">Project name<input required value={manualBudget.project} onChange={event => setManualBudget(current => ({ ...current, project: event.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
-        <label className="text-xs font-semibold text-slate-600">Client<input value={manualBudget.client} onChange={event => setManualBudget(current => ({ ...current, client: event.target.value }))} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
-        <label className="text-xs font-semibold text-slate-600">Total amount<input inputMode="decimal" value={manualBudget.amount} onChange={event => setManualBudget(current => ({ ...current, amount: event.target.value }))} placeholder="Optional" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
-        <label className="text-xs font-semibold text-slate-600">Materials budget<input required type="number" min="0" step="0.01" value={manualBudget.materials} onChange={event => setManualBudget(current => ({ ...current, materials: event.target.value }))} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
-        <label className="text-xs font-semibold text-slate-600">Labor budget<input required type="number" min="0" step="0.01" value={manualBudget.labor} onChange={event => setManualBudget(current => ({ ...current, labor: event.target.value }))} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
-        <label className="text-xs font-semibold text-slate-600">Overhead budget<input required type="number" min="0" step="0.01" value={manualBudget.overhead} onChange={event => setManualBudget(current => ({ ...current, overhead: event.target.value }))} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></label>
+        <label className="text-xs font-semibold text-slate-600">S.O #<Input required value={manualBudget.sof} onChange={event => setManualBudget(current => ({ ...current, sof: event.target.value }))} placeholder="252" className="mt-1 block w-full" /></label>
+        <label className="text-xs font-semibold text-slate-600">Project name<Input required value={manualBudget.project} onChange={event => setManualBudget(current => ({ ...current, project: event.target.value }))} className="mt-1 block w-full" /></label>
+        <label className="text-xs font-semibold text-slate-600">Client<Input value={manualBudget.client} onChange={event => setManualBudget(current => ({ ...current, client: event.target.value }))} className="mt-1 block w-full" /></label>
+        <label className="text-xs font-semibold text-slate-600">Total amount<Input inputMode="decimal" value={manualBudget.amount} onChange={event => setManualBudget(current => ({ ...current, amount: event.target.value }))} placeholder="Optional" className="mt-1 block w-full" /></label>
+        <label className="text-xs font-semibold text-slate-600">Materials budget<Input required type="number" min="0" step="0.01" value={manualBudget.materials} onChange={event => setManualBudget(current => ({ ...current, materials: event.target.value }))} placeholder="0.00" className="mt-1 block w-full" /></label>
+        <label className="text-xs font-semibold text-slate-600">Labor budget<Input required type="number" min="0" step="0.01" value={manualBudget.labor} onChange={event => setManualBudget(current => ({ ...current, labor: event.target.value }))} placeholder="0.00" className="mt-1 block w-full" /></label>
+        <label className="text-xs font-semibold text-slate-600">Overhead budget<Input required type="number" min="0" step="0.01" value={manualBudget.overhead} onChange={event => setManualBudget(current => ({ ...current, overhead: event.target.value }))} placeholder="0.00" className="mt-1 block w-full" /></label>
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2.5">
           <span className="block text-[10px] font-bold uppercase tracking-wide text-emerald-800">Total project cost / budget</span>
           <strong className="mt-1 block text-base tabular-nums text-emerald-900">{money(manualBudgetTotal)}</strong>
           <span className="text-[10px] text-emerald-800">Materials + Labor + Overhead</span>
         </div>
-        <div className="flex items-end xl:col-span-4"><button type="submit" disabled={manualSaving} className="ew-btn ew-btn--primary">{manualSaving ? 'Saving budget…' : 'Save project budget'}</button></div>
+        <div className="flex items-end xl:col-span-4"><Button type="submit" disabled={manualSaving}>{manualSaving ? 'Saving budget…' : 'Save project budget'}</Button></div>
       </form>}
     </Card>
-    <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="kpi-grid budget-kpis">
       <KpiCard label="Total allocated budget" value={money(allocated)} note={`${number(projects.length)} projects with budget data`} tone="green"/>
       <KpiCard label="Total actual expenses" value={money(actual)} note="Matched to budgeted SOFs" tone="blue"/>
       <KpiCard label="Remaining budget" value={money(remaining)} note={remaining<0?'Over allocated budget':'Available budget'} tone={remaining<0?'red':'green'}/>
       <KpiCard label="Budget utilization" value={allocated? `${utilization.toFixed(1)}%`:'—'} note="Actual expenses ÷ allocated budget" tone={utilization>=100?'red':utilization>=80?'amber':'green'}/>
       <KpiCard label="Projects over budget" value={number(overBudget)} note="Actual cost exceeds allocation" tone={overBudget?'red':'green'}/>
     </div>
-    <Card title="Budget utilization" note="Green: within budget · Amber: 80% or more utilized · Red: over budget">
+    <Card className="mb-5" title="Budget utilization" note="Green: within budget · Amber: 80% or more utilized · Red: over budget">
       <div className="h-4 overflow-hidden rounded-full bg-slate-100"><div className={remaining<0?'h-full bg-rose-500':utilization>=80?'h-full bg-amber-500':'h-full bg-emerald-600'} style={{width:`${Math.min(100,Math.max(0,utilization))}%`}}/></div>
       <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>{utilization.toFixed(1)}% utilized</span><span>Variance: <b className={remaining<0?'text-rose-700':'text-emerald-700'}>{money(remaining)}</b></span></div>
     </Card>
-    <Card title="Budget monitoring transactions" note="Budget-linked QuickBooks expenses for the selected period.">
-      <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          <label className="text-xs font-semibold text-slate-600">Transaction coverage<select value={exportType} onChange={e=>setExportType(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="year">Per Year</option><option value="month">Per Month</option><option value="range">Customized Date Range</option></select></label>
-          {exportType==='year'&&<label className="text-xs font-semibold text-slate-600">Year<select value={exportYear} onChange={e=>setExportYear(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{years.map(y=><option key={y} value={y}>{y}</option>)}</select></label>}
-          {exportType==='month'&&<label className="text-xs font-semibold text-slate-600">Month<input type="month" value={exportMonth} onChange={e=>setExportMonth(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/></label>}
-          {exportType==='range'&&<><label className="text-xs font-semibold text-slate-600">Start date<input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/></label><label className="text-xs font-semibold text-slate-600">End date<input type="date" min={startDate||undefined} value={endDate} onChange={e=>setEndDate(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/></label></>}
-        </div>
+    <Card className="mb-5" title="Budget monitoring transactions" note="Budget-linked QuickBooks expenses for the selected period.">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <FilterBar className="budget-coverage">
+          <label className="text-xs font-semibold text-slate-600">Transaction coverage<Select value={exportType} onChange={e=>setExportType(e.target.value)} className="mt-1 block w-full"><option value="year">Per Year</option><option value="month">Per Month</option><option value="range">Customized Date Range</option></Select></label>
+          {exportType==='year'&&<label className="text-xs font-semibold text-slate-600">Year<Select value={exportYear} onChange={e=>setExportYear(e.target.value)} className="mt-1 block w-full">{years.map(y=><option key={y} value={y}>{y}</option>)}</Select></label>}
+          {exportType==='month'&&<label className="text-xs font-semibold text-slate-600">Month<Input type="month" value={exportMonth} onChange={e=>setExportMonth(e.target.value)} className="mt-1 block w-full"/></label>}
+          {exportType==='range'&&<><label className="text-xs font-semibold text-slate-600">Start date<Input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="mt-1 block w-full"/></label><label className="text-xs font-semibold text-slate-600">End date<Input type="date" min={startDate||undefined} value={endDate} onChange={e=>setEndDate(e.target.value)} className="mt-1 block w-full"/></label></>}
+        </FilterBar>
         <p className="text-xs text-slate-500 xl:max-w-[240px]">The selected period filters the transaction table below and is also used for the XLSX export.</p>
-        <button type="button" onClick={exportWorkbook} disabled={exporting||loading||!projects.length} className="ew-btn ew-btn--primary">{exporting?'Preparing XLSX…':'Export Budget XLSX'}</button>
+        <Button type="button" onClick={exportWorkbook} disabled={exporting||loading||!projects.length}>{exporting?'Preparing XLSX…':'Export Budget XLSX'}</Button>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1150px] border-collapse text-xs">
+      <div>
+        <DataTable label="Budget transactions" numeric="6 7" className="min-w-[920px]">
           <thead className="bg-[#242a32] text-white"><tr>{['Date','Type','Ref. No.','Entity','Particulars','Amount','Project Cost'].map(h=><th key={h} className="border border-slate-500 px-2.5 py-2.5 text-left font-bold">{h}</th>)}</tr></thead>
           <tbody>{rows.map(row=>{const p=projectMap.get(String(row.sof_key||''))||projectMap.get(String(row.sof_base||''));const amount=Number(row.debit||0)-Number(row.credit||0);return <tr key={row.id} className="odd:bg-white even:bg-slate-50"><td className="border border-slate-200 px-2 py-2 whitespace-nowrap">{shortDate(row.transaction_date)}</td><td className="border border-slate-200 px-2 py-2">{row.type||'—'}</td><td className="border border-slate-200 px-2 py-2">{row.num||row.sof_base||'—'}</td><td className="border border-slate-200 px-2 py-2">{row.name||'—'}</td><td className="border border-slate-200 px-2 py-2 max-w-[320px] whitespace-normal">{row.memo||row.account||'—'}</td><td className="border border-slate-200 px-2 py-2 text-right tabular-nums">{money(amount)}</td><td className="border border-slate-200 bg-emerald-50 px-2 py-2 text-right font-semibold tabular-nums">{p?money(p.actual_cost):'—'}</td></tr>})}</tbody>
-        </table>
-        {!rows.length&&!loading&&!loadingMore&&<p className="p-6 text-center text-sm text-slate-500">No budget-linked transactions found.</p>}
-        {loadingMore&&<p className="p-4 text-center text-xs text-slate-500">Loading budget transactions…</p>}
+        </DataTable>
+        {!rows.length&&!loading&&!loadingMore&&<EmptyState>No budget-linked transactions found.</EmptyState>}
+        {loading && !rows.length && <Skeleton>Loading budget transactions…</Skeleton>}
+        {loadingMore&&<Skeleton>Loading budget transactions…</Skeleton>}
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{number(rows.length)} loaded rows · {number(projects.length)} budgeted projects</span>{hasMore&&<button type="button" onClick={()=>loadRows(false)} disabled={loadingMore} className="rounded-lg border border-slate-300 px-3 py-2 font-semibold text-slate-700 disabled:opacity-50">Load more</button>}</div>
+      <Pagination className="mt-3"><span>{number(rows.length)} loaded rows · {number(projects.length)} budgeted projects</span>{hasMore&&<Button variant="secondary" type="button" onClick={()=>loadRows(false)} disabled={loadingMore}>Load more</Button>}</Pagination>
     </Card>
     <Card title="Project budget register" note="Budget components are shown separately. Actual cost is matched by SOF to QuickBooks transactions.">
-      <div className="overflow-x-auto"><table className="w-full min-w-[1180px] text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{['Project','SOF','Materials budget','Labor budget','Overhead budget','Total budget','Actual cost','Remaining','Utilization','Status'].map(h=><th key={h} className="px-3 py-3 text-left">{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{projects.map(p=>{const left=Number(p.allocated_budget||0)-Number(p.actual_cost||0);const pctValue=Number(p.allocated_budget||0)?Number(p.actual_cost||0)/Number(p.allocated_budget||0)*100:0;return <tr key={p.project_key}><td className="px-3 py-3 font-medium">{p.project_name||'Unnamed project'}</td><td className="px-3 py-3">{p.project_key}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.materials_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.labor_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.overhead_budget)}</td><td className="px-3 py-3 text-right font-semibold tabular-nums">{money(p.allocated_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.actual_cost)}</td><td className={`px-3 py-3 text-right tabular-nums ${left<0?'text-rose-700':'text-emerald-700'}`}>{money(left)}</td><td className="px-3 py-3 text-right tabular-nums">{pctValue.toFixed(1)}%</td><td className="px-3 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${left<0?'bg-rose-50 text-rose-700':pctValue>=80?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-700'}`}>{left<0?'Over budget':pctValue>=80?'Near limit':'Within budget'}</span></td></tr>})}</tbody></table></div>
+      <div><DataTable label="Project budget register" numeric="3 4 5 6 7 8 9" className="w-full min-w-[1180px] text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{['Project','SOF','Materials budget','Labor budget','Overhead budget','Total budget','Actual cost','Remaining','Utilization','Status'].map(h=><th key={h} className="px-3 py-3 text-left">{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{projects.map(p=>{const left=Number(p.allocated_budget||0)-Number(p.actual_cost||0);const pctValue=Number(p.allocated_budget||0)?Number(p.actual_cost||0)/Number(p.allocated_budget||0)*100:0;return <tr key={p.project_key}><td className="px-3 py-3 font-medium">{p.project_name||'Unnamed project'}</td><td className="px-3 py-3">{p.project_key}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.materials_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.labor_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.overhead_budget)}</td><td className="px-3 py-3 text-right font-semibold tabular-nums">{money(p.allocated_budget)}</td><td className="px-3 py-3 text-right tabular-nums">{money(p.actual_cost)}</td><td className={`px-3 py-3 text-right tabular-nums ${left<0?'text-rose-700':'text-emerald-700'}`}>{money(left)}</td><td className="px-3 py-3 text-right tabular-nums">{pctValue.toFixed(1)}%</td><td className="px-3 py-3"><Badge className={`rounded-full px-2 py-1 text-xs font-semibold ${left<0?'bg-rose-50 text-rose-700':pctValue>=80?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-700'}`}>{left<0?'Over budget':pctValue>=80?'Near limit':'Within budget'}</Badge></td></tr>})}</tbody></DataTable>
+        {loading && !projects.length && <Skeleton>Loading project budgets…</Skeleton>}
+        {!loading && !error && !projects.length && <EmptyState>No project budgets for this selection.</EmptyState>}
+      </div>
     </Card>
   </Shell>
 }
@@ -1696,69 +1696,70 @@ function TransactionDetails() {
   }
 
   return <Shell page="transactions">
-    <div className="mb-6 flex flex-col gap-4">
-      <header className="ew-page-header">
-        <div className="min-w-0"><p className="ew-eyebrow">OVERVIEW</p><h1>All transactions</h1><p className="ew-page-sub">Company-separated QuickBooks ledger. Filters are applied in the database before rows are returned.</p></div>
-        <div className="ew-page-actions"><a href="#/dashboard" className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">← Back to Financial Monitor</a></div>
-      </header>
-      <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-sm font-semibold text-slate-800">Transaction filters</h2><p className="text-xs text-slate-500">Use one set of filters to narrow the ledger and its search results.</p></div><button type="button" onClick={() => { resetTransactionFilters(); setCompany('Greenlight Power Inc.') }} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Reset filters</button></div>
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <label className="text-xs font-semibold text-slate-600">Company<select value={company} onChange={e => {setCompany(e.target.value);setCursorStack([])}} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-800"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select></label>
-          <label className="text-xs font-semibold text-slate-600">Division<select value={division} onChange={e => {setDivision(e.target.value);setCursorStack([])}} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-800"><option value="all">All divisions</option><option value="CIVILWORKS">Civilworks</option><option value="EWORKS">Eworks</option><option value="SUPPLY">Supply</option><option value="All Transactions">All Transactions</option></select></label>
-          <label className="text-xs font-semibold text-slate-600">From date<input type="date" value={startDate} onChange={e => {setStartDate(e.target.value);setCursorStack([])}} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-800" /></label>
-          <label className="text-xs font-semibold text-slate-600">To date<input type="date" value={endDate} min={startDate || undefined} onChange={e => {setEndDate(e.target.value);setCursorStack([])}} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-800" /></label>
-          <label className="text-xs font-semibold text-slate-600">Category<select value={category} onChange={e => {setCategory(e.target.value);setCursorStack([])}} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-800"><option value="all">All categories</option><option value="Revenue">Revenue</option><option value="Materials">Materials</option><option value="Overhead">Overhead</option><option value="Labor">Labor</option><option value="Other">Other</option></select></label>
-          <label className="min-w-0 text-xs font-semibold text-slate-600 xl:col-span-1">Search transactions<input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { setAppliedSearch(searchTerm.trim()); setCursorStack([]) } }} placeholder="Client, SOF, memo, account or type" className="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" /></label>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-500">Company, division, date and category filters update the ledger automatically. Search by keyword and press Search.</p><button type="button" onClick={() => {setAppliedSearch(searchTerm.trim());setCursorStack([])}} className="ew-btn ew-btn--primary">Search</button></div>
-      </div>
+    <div className="transactions-tools">
+      <PageHeader eyebrow="OVERVIEW" title="All transactions"
+      sub="Company-separated QuickBooks ledger. Filters are applied in the database before rows are returned."
+      actions={<>
+        <a href="#/dashboard" className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">← Back to Financial Monitor</a>
+      </>} />
+      <Card className="mb-4 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-sm font-semibold text-slate-800">Transaction filters</h2><p className="text-xs text-slate-500">Use one set of filters to narrow the ledger and its search results.</p></div><Button variant="secondary" size="sm" type="button" onClick={() => { resetTransactionFilters(); setCompany('Greenlight Power Inc.') }}>Reset filters</Button></div>
+        <FilterBar className="ledger-filters">
+          <CompanyField><Select value={company} onChange={e => {setCompany(e.target.value);setCursorStack([])}}><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></Select></CompanyField>
+          <label className="text-xs font-semibold text-slate-600">Division<Select value={division} onChange={e => {setDivision(e.target.value);setCursorStack([])}} className="mt-1 block w-full"><option value="all">All divisions</option><option value="CIVILWORKS">Civilworks</option><option value="EWORKS">Eworks</option><option value="SUPPLY">Supply</option><option value="All Transactions">All Transactions</option></Select></label>
+          <label className="text-xs font-semibold text-slate-600">From date<Input type="date" value={startDate} onChange={e => {setStartDate(e.target.value);setCursorStack([])}} className="mt-1 block w-full" /></label>
+          <label className="text-xs font-semibold text-slate-600">To date<Input type="date" value={endDate} min={startDate || undefined} onChange={e => {setEndDate(e.target.value);setCursorStack([])}} className="mt-1 block w-full" /></label>
+          <label className="text-xs font-semibold text-slate-600">Category<Select value={category} onChange={e => {setCategory(e.target.value);setCursorStack([])}} className="mt-1 block w-full"><option value="all">All categories</option><option value="Revenue">Revenue</option><option value="Materials">Materials</option><option value="Overhead">Overhead</option><option value="Labor">Labor</option><option value="Other">Other</option></Select></label>
+          <label className="ledger-search">Search transactions<Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { setAppliedSearch(searchTerm.trim()); setCursorStack([]) } }} placeholder="Client, SOF, memo, account or type" className="mt-1 block w-full" /></label>
+        </FilterBar>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-500">Company, division, date and category filters update the ledger automatically. Search by keyword and press Search.</p><Button type="button" onClick={() => {setAppliedSearch(searchTerm.trim());setCursorStack([])}}>Search</Button></div>
+        <FilterBar className="saved-views mt-3 border-t border-slate-100 pt-3">
+        <label className="min-w-0 flex-1 text-xs font-semibold text-slate-600">Save current filters<Input value={viewName} onChange={event => setViewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') saveCurrentView() }} placeholder="e.g. Eworks monthly expenses" maxLength={50} className="mt-1 block w-full" /></label>
+        <Button variant="secondary" type="button" onClick={saveCurrentView} disabled={!viewName.trim()}>Save view</Button>
+        {savedViews.length > 0 && <label className="min-w-0 flex-1 text-xs font-semibold text-slate-600">Saved views<Select defaultValue="" onChange={event => { const view = savedViews.find(item => String(item.id) === event.target.value); if (view) applySavedView(view); event.target.value = '' }} className="mt-1 block w-full"><option value="">Choose a saved view…</option>{savedViews.map(view => <option key={view.id} value={view.id}>{view.name}</option>)}</Select></label>}
+        </FilterBar>
+      {appliedSearch && <p className="mt-2 text-xs text-slate-500">Search results for <b className="text-slate-700">{appliedSearch}</b> · company-scoped records only.</p>}
+    </Card>
     </div>
-    <div className="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+    <Card className="mb-4 p-4">
+      <FilterBar className="export-filters">
       <label className="text-xs font-semibold text-slate-600">Export coverage
-        <select value={exportType} onChange={e => setExportType(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <Select value={exportType} onChange={e => setExportType(e.target.value)} className="mt-1 block w-full">
           <option value="year">Per Year</option><option value="month">Per Month</option><option value="range">Customized Date Range</option>
-        </select>
+        </Select>
       </label>
       {exportType === 'year' ? (
         <label className="text-xs font-semibold text-slate-600">Year
-          <select value={exportYear} onChange={e => setExportYear(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <Select value={exportYear} onChange={e => setExportYear(e.target.value)} className="mt-1 block w-full">
             {exportYears.map(year => <option key={year} value={year}>{year}</option>)}
-          </select>
+          </Select>
         </label>
       ) : null}
       {exportType === 'month' ? (
         <label className="text-xs font-semibold text-slate-600">Month
-          <input type="month" value={exportMonth} onChange={e => setExportMonth(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <Input type="month" value={exportMonth} onChange={e => setExportMonth(e.target.value)} className="mt-1 block w-full" />
         </label>
       ) : null}
       {exportType === 'range' ? (
         <>
           <label className="text-xs font-semibold text-slate-600">Start date
-            <input type="date" value={exportStartDate} onChange={e => setExportStartDate(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <Input type="date" value={exportStartDate} onChange={e => setExportStartDate(e.target.value)} className="mt-1 block w-full" />
           </label>
           <label className="text-xs font-semibold text-slate-600">End date
-            <input type="date" min={exportStartDate || undefined} value={exportEndDate} onChange={e => setExportEndDate(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <Input type="date" min={exportStartDate || undefined} value={exportEndDate} onChange={e => setExportEndDate(e.target.value)} className="mt-1 block w-full" />
           </label>
         </>
       ) : null}
-    </div>
-    <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-
-      <div className="mt-3 flex min-w-0 flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-end">
-        <label className="min-w-0 flex-1 text-xs font-semibold text-slate-600">Save current filters<input value={viewName} onChange={event => setViewName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') saveCurrentView() }} placeholder="e.g. Eworks monthly expenses" maxLength={50} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" /></label>
-        <button type="button" onClick={saveCurrentView} disabled={!viewName.trim()} className="ew-btn ew-btn--secondary">Save view</button>
-        {savedViews.length > 0 && <label className="min-w-0 flex-1 text-xs font-semibold text-slate-600">Saved views<select defaultValue="" onChange={event => { const view = savedViews.find(item => String(item.id) === event.target.value); if (view) applySavedView(view); event.target.value = '' }} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">Choose a saved view…</option>{savedViews.map(view => <option key={view.id} value={view.id}>{view.name}</option>)}</select></label>}
-      </div>
-      {appliedSearch && <p className="mt-2 text-xs text-slate-500">Search results for <b className="text-slate-700">{appliedSearch}</b> · company-scoped records only.</p>}
-    </div>
-    {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
+      <Button type="button" onClick={exportCsv} disabled={exporting || loading}>{exporting ? 'Preparing CSV…' : 'Export CSV'}</Button>
+      </FilterBar>
+    </Card>
+    {error && <ErrorState className="mb-4">{error}</ErrorState>}
     {exportSuccess && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{exportSuccess}</div>}
-    <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-slate-900">QuickBooks transaction ledger · {company}</h2><p className="mt-1 text-xs text-slate-500">Actual transaction dates · newest first · 50-row keyset pagination · category retained</p></div><div className="flex items-center gap-2"><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{rows.length} records on this page</span><button type="button" onClick={exportCsv} disabled={exporting || loading} className="ew-btn ew-btn--primary ew-btn--sm">{exporting ? 'Preparing CSV…' : 'Export CSV'}</button></div></div>
-      <div className="overflow-x-auto"><table className="all-transactions-table w-full text-left text-sm"><colgroup><col style={{ width: '6%' }} /><col style={{ width: '10%' }} /><col style={{ width: '9%' }} /><col style={{ width: '14%' }} /><col style={{ width: '7%' }} /><col style={{ width: '21%' }} /><col style={{ width: '12%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /><col style={{ width: '7%' }} /></colgroup><thead className="bg-slate-800 text-xs uppercase text-white"><tr><th className="px-3 py-3">Details</th>{['TYPE','DATE','PROJECT CLIENT','SOF #','MEMO DESC.','ACCOUNT','DEBIT','CREDIT','RUNNING BALANCE'].map(x => <th key={x} className="whitespace-normal px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => <React.Fragment key={row.id}><tr className={expandedTransactionId === row.id ? 'bg-emerald-50/60' : ''}><td className="px-3 py-3"><button type="button" aria-expanded={expandedTransactionId === row.id} onClick={() => setExpandedTransactionId(current => current === row.id ? null : row.id)} className="rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-800">{expandedTransactionId === row.id ? 'Hide' : 'View'}</button></td><td className="px-3 py-3">{row.type || '—'}</td><td className="px-3 py-3">{shortDate(row.transaction_date)}</td><td className="truncate px-3 py-3" title={row.project_group}>{row.project_group || '—'}</td><td className="px-3 py-3">{row.sof_base || row.sof_label || '—'}</td><td className="whitespace-normal break-words px-3 py-3"><div className="text-slate-700" title={row.memo}>{row.memo || '—'}</div></td><td className="truncate px-3 py-3" title={row.account}>{row.account || '—'}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.debit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.credit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.balance)}</td></tr>{expandedTransactionId === row.id && <tr className="bg-emerald-50/40"><td colSpan={10} className="px-4 py-4"><div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"><div><span className="ew-field-label">Company</span><b className="break-words text-sm text-slate-800">{row.company || company}</b></div><div><span className="ew-field-label">Division</span><b className="break-words text-sm text-slate-800">{row.division || '—'}</b></div><div><span className="ew-field-label">Category</span><b className="break-words text-sm text-slate-800">{row.category || '—'}</b></div><div><span className="ew-field-label">Name / Payee</span><b className="break-words text-sm text-slate-800">{row.name || '—'}</b></div><div><span className="ew-field-label">Transaction ID</span><b className="break-all text-sm text-slate-800">{row.id}</b></div><div className="sm:col-span-2 lg:col-span-4"><span className="ew-field-label">Memo description</span><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{row.memo || 'No memo recorded.'}</p></div></div></td></tr>}</React.Fragment>)}</tbody></table>{!rows.length && !loading && !error && <div className="p-8 text-center text-sm text-slate-500">No transactions found for these filters. Check whether a QuickBooks upload exists for the selected company.</div>}{loading && <div className="p-5 text-center text-sm text-slate-500">Loading transactions…</div>}</div>
-      <div className="flex items-center justify-between gap-3 border-t border-slate-100 p-3 text-sm text-slate-500"><span>Page {cursorStack.length + 1} · {rows.length} records shown</span><div className="flex items-center gap-2"><button disabled={!cursorStack.length || loading} onClick={previousPage} className="ew-btn ew-btn--secondary ew-btn--sm">Previous</button><button disabled={!hasMore || loading} onClick={nextPage} className="ew-btn ew-btn--secondary ew-btn--sm">Next 50</button></div></div>
-    </div>
+    <Card className="overflow-hidden">
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-sm font-semibold text-slate-900">QuickBooks transaction ledger · {company}</h2><p className="mt-1 text-xs text-slate-500">Actual transaction dates · newest first · 50-row keyset pagination · category retained</p></div><div className="flex flex-wrap items-center gap-2"><Badge className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{rows.length} records on this page</Badge></div></div>
+      <div><DataTable label="QuickBooks transaction ledger" numeric="8 9 10" className="all-transactions-table"><thead className="bg-slate-800 text-xs uppercase text-white"><tr><th className="px-3 py-3">Details</th>{['TYPE','DATE','PROJECT CLIENT','SOF #','MEMO DESC.','ACCOUNT','DEBIT','CREDIT','RUNNING BALANCE'].map(x => <th key={x} className="whitespace-normal px-3 py-3">{x}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => <React.Fragment key={row.id}><tr className={expandedTransactionId === row.id ? 'bg-emerald-50/60' : ''}><td className="px-3 py-3"><Button variant="secondary" size="sm" type="button" aria-expanded={expandedTransactionId === row.id} onClick={() => setExpandedTransactionId(current => current === row.id ? null : row.id)}>{expandedTransactionId === row.id ? 'Hide' : 'View'}</Button></td><td className="px-3 py-3">{row.type || '—'}</td><td className="px-3 py-3">{shortDate(row.transaction_date)}</td><td className="truncate px-3 py-3" title={row.project_group}>{row.project_group || '—'}</td><td className="px-3 py-3">{row.sof_base || row.sof_label || '—'}</td><td className="whitespace-normal break-words px-3 py-3"><div className="text-slate-700" title={row.memo}>{row.memo || '—'}</div></td><td className="truncate px-3 py-3" title={row.account}>{row.account || '—'}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.debit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.credit)}</td><td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{money(row.balance)}</td></tr>{expandedTransactionId === row.id && <tr className="bg-emerald-50/40"><td colSpan={10} className="px-4 py-4"><div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"><div><span className="ew-field-label">Company</span><b className="break-words text-sm text-slate-800">{row.company || company}</b></div><div><span className="ew-field-label">Division</span><b className="break-words text-sm text-slate-800">{row.division || '—'}</b></div><div><span className="ew-field-label">Category</span><b className="break-words text-sm text-slate-800">{row.category || '—'}</b></div><div><span className="ew-field-label">Name / Payee</span><b className="break-words text-sm text-slate-800">{row.name || '—'}</b></div><div><span className="ew-field-label">Transaction ID</span><b className="break-all text-sm text-slate-800">{row.id}</b></div><div className="sm:col-span-2 lg:col-span-4"><span className="ew-field-label">Memo description</span><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{row.memo || 'No memo recorded.'}</p></div></div></td></tr>}</React.Fragment>)}</tbody></DataTable>{!rows.length && !loading && !error && <EmptyState>No transactions found for these filters. Check whether a QuickBooks upload exists for the selected company.</EmptyState>}{loading && <Skeleton>Loading transactions…</Skeleton>}</div>
+      <Pagination><span>Page {cursorStack.length + 1} · {rows.length} records shown</span><div className="flex items-center gap-2"><Button variant="secondary" size="sm" disabled={!cursorStack.length || loading} onClick={previousPage}>Previous</Button><Button variant="secondary" size="sm" disabled={!hasMore || loading} onClick={nextPage}>Next 50</Button></div></Pagination>
+    </Card>
   </Shell>
 }
 
@@ -2076,7 +2077,7 @@ function SofBudgetWorkspace() {
   }
 
   const formatAmount = value => value == null || !Number.isFinite(Number(value)) ? 'N/A' : Number(value).toLocaleString('en-PH', { minimumFractionDigits:2, maximumFractionDigits:2 })
-  const moneyInput = (row, field, label) => <input
+  const moneyInput = (row, field, label) => <Input
     aria-label={label}
     type="number" min="0" step="0.01"
     value={drafts[row.key]?.[field] ?? ''}
@@ -2086,7 +2087,7 @@ function SofBudgetWorkspace() {
   />
   const progressInput = row => row.unassigned
     ? <span className="sof-sheet-na">N/A</span>
-    : <div className="sof-sheet-progress"><input aria-label={'Project progress for SOF '+row.base}
+    : <div className="sof-sheet-progress"><Input aria-label={'Project progress for SOF '+row.base}
         type="number" min="0" max="100" step="1"
         value={drafts[row.key]?.progress ?? ''}
         disabled={saving}
@@ -2100,22 +2101,17 @@ function SofBudgetWorkspace() {
 
   return <Shell>
     <div className="sof-sheet-page">
-      <div className="sof-sheet-toolbar ew-page-header">
-        <div className="min-w-0">
-          <p className="ew-eyebrow">OVERVIEW</p>
-          <h1>Per-SOF budget tracker</h1>
-          <p className="ew-page-sub">Estimated costs and progress compared with QuickBooks income and actual expenses.</p>
-        </div>
-        <div className="sof-sheet-controls ew-page-actions">
-          <label>Company<select value={company} disabled={saving} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</select></label>
-          <label>Year<select value={year} disabled={saving} onChange={e => setYear(e.target.value)}><option value="">All years</option>{years.map(value => <option key={value}>{value}</option>)}</select></label>
-          <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF, client, or memo…" aria-label="Search SOF" />
-          <button type="button" className="sof-sheet-save" onClick={save} disabled={!isDirty || saving}>{saving ? 'Saving…' : 'Save estimates'}</button>
-        </div>
-      </div>
-      {message && <div className="sof-sheet-message">{message}</div>}
-      {(error || monthsError) && <div className="sof-sheet-error" role="alert">{error || monthsError}</div>}
-      <section className="sof-sheet-panel">
+      <PageHeader className="sheet-heading" eyebrow="OVERVIEW" title="Per-SOF budget tracker"
+      sub="Estimated costs and progress compared with QuickBooks income and actual expenses."
+      actions={<>
+        <CompanyField><Select value={company} disabled={saving} onChange={e => setCompany(e.target.value)}>{COMPANY_OPTIONS.map(value => <option key={value}>{value}</option>)}</Select></CompanyField>
+          <label>Year<Select value={year} disabled={saving} onChange={e => setYear(e.target.value)}><option value="">All years</option>{years.map(value => <option key={value}>{value}</option>)}</Select></label>
+          <label>Search SOF<Input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search SOF, client, or memo…" aria-label="Search SOF" /></label>
+          <Button type="button" onClick={save} disabled={!isDirty || saving}>{saving ? 'Saving…' : 'Save estimates'}</Button>
+      </>} />
+      {message && <div role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-700">{message}</div>}
+      {(error || monthsError) && <ErrorState>{error || monthsError}</ErrorState>}
+      <Card as="section" className="sof-sheet-panel">
         <div className="sof-sheet-panel-heading">
           <div><h2>SOF Cost Monitoring</h2><p>{year || 'All years'} · {number(visibleRows.length)} rows</p></div>
           <div className="sof-sheet-totals">
@@ -2125,8 +2121,8 @@ function SofBudgetWorkspace() {
             <span>Variance <b>{formatAmount(totalVariance)}</b></span>
           </div>
         </div>
-        {loading || monthsLoading ? <p className="sof-sheet-loading">Loading SOF actuals…</p> : <div className="sof-sheet-scroll">
-          <table className="sof-budget-table sof-budget-sheet">
+        {loading || monthsLoading ? <Skeleton>Loading SOF actuals…</Skeleton> : <div className="sof-sheet-data">
+          <DataTable label="SOF estimates and actual costs" numeric="2 3 4 5 6 7 8 9 10 11 12 13" className="sof-budget-table sof-budget-sheet">
             <colgroup>
               <col className="sof-col-number"/><col className="sof-col-progress"/><col className="sof-col-income"/>
               <col className="sof-col-estimate"/><col className="sof-col-estimate"/><col className="sof-col-estimate"/>
@@ -2160,20 +2156,20 @@ function SofBudgetWorkspace() {
               <td colSpan="3"></td><td>{formatAmount(totalEstimated)}</td>
               <td colSpan="4"></td><td>{formatAmount(totalActual)}</td><td>{formatAmount(totalVariance)}</td><td></td><td></td>
             </tr></tfoot>
-          </table>
-          {!visibleRows.length && <p className="sof-sheet-empty">No SOF records found for this selection.</p>}
-          {visibleRows.length > 0 && <div className="sof-sheet-pagination">
+          </DataTable>
+          {!visibleRows.length && <EmptyState>No SOF records found for this selection.</EmptyState>}
+          {visibleRows.length > 0 && <Pagination>
             <span>Showing {firstRow.toLocaleString('en-PH')}–{lastRow.toLocaleString('en-PH')} of {visibleRows.length.toLocaleString('en-PH')} SOFs · 20 per page</span>
             <div className="sof-sheet-page-actions">
-              <button type="button" onClick={() => setPage(0)} disabled={page === 0}>First</button>
-              <button type="button" onClick={() => setPage(value => Math.max(0,value - 1))} disabled={page === 0}>Previous</button>
+              <Button variant="secondary" type="button" onClick={() => setPage(0)} disabled={page === 0}>First</Button>
+              <Button variant="secondary" type="button" onClick={() => setPage(value => Math.max(0,value - 1))} disabled={page === 0}>Previous</Button>
               <span>Page {page + 1} of {pageCount}</span>
-              <button type="button" onClick={() => setPage(value => Math.min(pageCount - 1,value + 1))} disabled={page + 1 >= pageCount}>Next</button>
-              <button type="button" onClick={() => setPage(pageCount - 1)} disabled={page + 1 >= pageCount}>Last</button>
+              <Button variant="secondary" type="button" onClick={() => setPage(value => Math.min(pageCount - 1,value + 1))} disabled={page + 1 >= pageCount}>Next</Button>
+              <Button variant="secondary" type="button" onClick={() => setPage(pageCount - 1)} disabled={page + 1 >= pageCount}>Last</Button>
             </div>
-          </div>}
+          </Pagination>}
         </div>}
-      </section>
+      </Card>
     </div>
   </Shell>
 }

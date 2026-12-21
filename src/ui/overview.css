@@ -1,0 +1,74 @@
+@media screen {
+  .project-heading .page-actions, .sheet-heading .page-actions { gap: 12px; }
+  .project-heading .page-actions > span { max-width: 260px; text-wrap: balance; }
+  .sheet-heading label:has([type=search]) { flex-basis: 16rem; }
+  .project-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .budget-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .project-ledger .table-viewport { max-height: 420px; }
+  .ew-project-search { border-radius: var(--radius-card); }
+  .ew-project-row { font-size: var(--text-detail); }
+  .ew-project-row:hover { background-color: var(--color-hover); }
+  .ew-project-row-numbers { max-width: 100%; }
+  .ew-project-row-numbers span { min-width: 0; }
+  .ew-project-row-numbers b { font-size: var(--text-detail); }
+  .ew-project-group :is(summary,button):focus-visible { outline-offset: -3px; }
+  .budget-coverage > label, .export-filters > label { flex: 1 1 10rem; }
+  .ledger-filters { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)) minmax(0,1.6fr); }
+  .saved-views > label { flex: 1 1 12rem; }
+  .project-analysis-list > .skeleton, .project-analysis-list .space-y-4 > .empty-state {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+  }
+  .all-transactions-table { min-width: 1200px; }
+  .all-transactions-table td:is(:nth-child(3),:nth-child(n+8)) { white-space: nowrap; }
+  .all-transactions-table td:nth-child(6) { min-width: 190px; max-width: 22rem; overflow-wrap: anywhere; }
+  .all-transactions-table td:is(:nth-child(4),:nth-child(7)) { min-width: 145px; max-width: 14rem; }
+  .all-transactions-table td[colspan] > div { width: min(100%, 100vw - 84px); position: sticky; left: 16px; }
+  .all-transactions-table th:nth-child(10) { min-width: 108px; }
+  .data-table td:has(.badge) { min-width: 124px; }
+  .sof-sheet-panel { overflow: hidden; }
+  .sof-sheet-panel-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-panel);
+    gap: 16px;
+  }
+  .sof-sheet-panel-heading p, .sof-sheet-totals, .sof-sheet-na { color: var(--color-muted); font-size: var(--text-detail); }
+  .sof-sheet-totals { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px 24px; max-width: 100%; }
+  .sof-sheet-totals span { text-align: right; }
+  .sof-sheet-totals b { display: block; color: var(--color-ink); margin-top: 4px; font-size: var(--text-body); }
+  .sof-budget-sheet { min-width: 2080px; }
+  .sof-budget-sheet tr > :first-child { position: sticky; left: 0; z-index: 1; border-right: 1px solid var(--color-line); }
+  .sof-budget-sheet tbody tr > :first-child { background: var(--color-surface); font-weight: 650; }
+  .sof-budget-sheet tfoot td { background: var(--color-subtle); text-align: right; }
+  .sof-budget-sheet tfoot :first-child { text-align: left; }
+  .sof-budget-sheet tbody td { white-space: nowrap; }
+  .sof-budget-sheet td:is(.sof-sheet-client,.sof-sheet-memo) { min-width: 200px; max-width: 280px; white-space: normal; overflow-wrap: anywhere; }
+  .sof-sheet-progress { display: flex; align-items: center; gap: 6px; }
+  .sof-budget-sheet .ui-control[type=number] { min-width: 148px; font-size: var(--text-detail); padding-inline: 6px; }
+  .sof-sheet-progress .ui-control[type=number] { min-width: 78px; }
+  .sof-sheet-total { font-weight: 650; }
+  .sof-sheet-variance.is-negative { color: var(--color-negative); }
+  .sof-sheet-variance.is-positive { color: var(--color-positive); }
+
+  @media (width < 1050px) {
+    .ledger-filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .ledger-search { grid-column: span 2; }
+    .budget-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .ew-project-row-numbers { width: 100%; }
+  }
+  @media (width < 760px) {
+    .ledger-filters, .project-kpis, .budget-kpis, .sof-sheet-totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .sof-sheet-totals { width: 100%; }
+    .eworks-route-enter .ledger-filters label:has(select) { min-width: 0; }
+    .budget-kpis > :last-child { grid-column: span 2; }
+    .sheet-heading .page-actions > *, .project-heading .page-actions > span, .saved-views > label { flex: 1 1 100%; }
+    .ew-project-search label, .export-filters button { width: 100%; }
+    .ledger-filters .ui-control[type=date] { padding-inline: 4px; font-size: var(--text-detail); }
+    .sof-sheet-page-actions { justify-content: center; }
+    .sof-sheet-page-actions span { width: 100%; order: -1; text-align: center; }
+  }
+}

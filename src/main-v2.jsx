@@ -19,6 +19,7 @@ import './costcompare-layout.css'
 import './ew-ui.css'
 import './ui/reports.css'
 import './ui/monitor.css'
+import './ui/overview.css'
 import './ui/components.css'
 import './ui/shell.css'
 
