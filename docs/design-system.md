@@ -48,3 +48,9 @@ The static theme keeps SVG, inline chart and print paints available in optimized
 Use the shared Card for a titled region, Pagination for its existing cursor controls, and CompanyField for a selector that belongs to the current report. Keep the toolbar outside the scrollable table. DataTable takes a label for its focusable region and a space-separated list of one-based numeric columns. Native row groups, detail rows, totals and the original event handlers stay in the report. Nested tables with row-spanning headers use explicit numeric cells.
 
 The drawer and duplicate review share a native dialog. Check focus entry, Escape and focus return. For the upload control, the file input remains in the keyboard order and focus outlines the whole chooser.
+
+## Navigation at different zoom levels
+
+The sidebar stays at 72px on desktops with at least 1280 CSS pixels available. Hover or keyboard focus reveals the 248px panel without shifting the report. Pinning reserves the full width and keeps the existing browser preference. With 600–1279 CSS pixels available, the top-bar Menu button opens a grouped dropdown. Below 600px it opens the phone drawer. Both menus scroll on short screens and close on Escape or outside click. The breakpoint follows available space, including browser zoom.
+
+Use the 150ms feedback and 220ms panel tokens for navigation. Motion is opt-in through the system's no-preference media query.

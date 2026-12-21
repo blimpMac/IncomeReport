@@ -68,6 +68,7 @@
     box-shadow: var(--shadow-popover);
   }
   .eworks-sidebar {
+    --nav-visible: 0;
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 40;
@@ -78,7 +79,7 @@
     background: var(--color-surface);
     border-right: 1px solid var(--color-line);
   }
-  .eworks-sidebar-brand { display: flex; align-items: center; padding-left: 15px; min-height: var(--bar); border-bottom: 1px solid var(--color-line); }
+  .eworks-sidebar-brand { display: flex; align-items: center; padding-inline: 15px; min-height: var(--bar); border-bottom: 1px solid var(--color-line); }
   .eworks-navigation-trigger, .eworks-dropdown-trigger, .drawer-heading button {
     display: grid;
     place-items: center;
@@ -87,7 +88,30 @@
     border-radius: var(--radius-control);
     border: 1px solid var(--color-line);
   }
-  .eworks-sidebar-navigation { overflow-y: auto; padding: 12px; scrollbar-width: thin; }
+  .eworks-sidebar-navigation {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px;
+    scrollbar-width: thin;
+  }
+  .eworks-navigation-trigger {
+    display: flex;
+    justify-content: start;
+    align-items: center;
+    padding-left: 9px;
+    width: 100%;
+    color: var(--color-ink);
+  }
+  .eworks-navigation-trigger svg { flex-shrink: 0; }
+  .sidebar-pin-label {
+    text-indent: 15px;
+    overflow: hidden;
+    font-size: var(--text-detail);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .dropdown-caption { display: none; }
   .eworks-nav-group + .eworks-nav-group, .eworks-dropdown-group + .eworks-dropdown-group {
     border-top: 1px solid var(--color-line);
     padding-top: 12px;
@@ -100,7 +124,9 @@
     font-weight: 650;
     letter-spacing: .08em;
   }
-  .eworks-nav-items { display: grid; gap: 3px; }
+  .eworks-nav-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .eworks-nav-link { white-space: nowrap; }
+  .eworks-nav-icon { flex: 0 0 22px; }
   .eworks-nav-link, .eworks-dropdown-link, .eworks-account-dropdown button {
     display: flex;
     align-items: center;
@@ -125,9 +151,26 @@
   }
   .is-active :is(.eworks-nav-icon,.eworks-dropdown-icon) { color: inherit; }
   .eworks-nav-active-mark { margin-left: auto; width: 3px; height: 18px; border-radius: 2px; background: currentColor; }
-  .eworks-sidebar:not([data-expanded=true],:has(.eworks-nav-link:focus-visible)) :is(.eworks-nav-group-label,.eworks-nav-copy,.eworks-nav-active-mark) { display: none; }
-  .eworks-sidebar:has(.eworks-nav-link:focus-visible) { width: var(--sidebar); box-shadow: var(--shadow-popover); }
-  .eworks-sidebar[data-expanded=true] { width: var(--sidebar); box-shadow: none; }
+  /* Keep every icon under the pointer while the rail reveals its labels. */
+  .eworks-sidebar :is(.eworks-nav-copy,.eworks-nav-active-mark,.eworks-nav-group-label,.sidebar-pin-label) {
+    opacity: var(--nav-visible);
+    white-space: nowrap;
+  }
+  .eworks-sidebar:is([data-expanded=true],:has(:focus-visible)) {
+    --nav-visible: 1;
+    width: var(--sidebar);
+    box-shadow: var(--shadow-popover);
+  }
+  @media (any-hover: hover) {
+    .eworks-sidebar:hover {
+      --nav-visible: 1;
+      width: var(--sidebar);
+      box-shadow: var(--shadow-popover);
+    }
+    .eworks-nav-link:hover .eworks-nav-icon { color: var(--color-primary); }
+  }
+  .eworks-sidebar[data-expanded=true] { box-shadow: none; }
+  /* Only an explicit pin reserves space in the report. */
   .eworks-sidebar ~ :is(.eworks-route-enter,.eworks-topbar) { margin-left: var(--rail); }
   .eworks-sidebar[data-expanded=true] ~ :is(.eworks-route-enter,.eworks-topbar) { margin-left: var(--sidebar); }
   @media (width < 1280px) {
@@ -142,9 +185,72 @@
       max-height: 100dvh;
       border-radius: 0 var(--radius-card) var(--radius-card) 0;
     }
-    .drawer-heading { justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--color-line); }
+    .drawer-heading {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--color-line);
+      background: var(--color-surface);
+    }
+    .navigation-drawer { overscroll-behavior: contain; scroll-padding-top: var(--bar); }
     .eworks-dropdown-panel { padding: 12px 12px 28px; }
     .eworks-dropdown-link { min-height: 44px; font-size: var(--text-body); }
+  }
+  @media (600px <= width < 1280px) {
+    .eworks-dropdown-trigger {
+      display: flex;
+      align-items: center;
+      width: auto;
+      gap: 8px;
+      padding-inline: 10px;
+    }
+    .dropdown-caption { display: flex; align-items: center; gap: 6px; font-size: var(--text-detail); font-weight: 600; }
+    .eworks-dropdown-trigger[aria-expanded=true] { color: var(--color-primary); background: var(--color-accent-soft); }
+    .eworks-dropdown-trigger[aria-expanded=true] .dropdown-caption svg { transform: rotate(180deg); }
+    .modal.navigation-drawer {
+      --menu-top: calc((var(--bar) + var(--spacing-control)) / 2 + 6px);
+      margin: var(--menu-top) 0 0 var(--spacing-gutter);
+      width: min(45rem, 100% - 2 * var(--spacing-gutter));
+      height: fit-content;
+      max-height: calc(100dvh - var(--menu-top) - 12px);
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-card);
+    }
+    .modal.navigation-drawer::backdrop { opacity: .12; }
+    .drawer-heading { padding: 8px 16px; }
+    .drawer-heading button { width: 34px; height: 34px; }
+    .eworks-dropdown-panel {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 12px;
+    }
+    .eworks-dropdown-panel .eworks-dropdown-group { margin: 0; border: 0; padding: 0; }
+    .eworks-dropdown-link { padding: 8px; gap: 6px; font-size: var(--text-detail); min-height: 40px; }
+    .eworks-dropdown-icon { flex: 0 0 20px; }
+    .eworks-dropdown-panel .eworks-dropdown-account {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      border-top: 1px solid var(--color-line);
+      padding-top: 10px;
+    }
+    .eworks-dropdown-account .eworks-dropdown-heading { margin-right: auto; }
+    .eworks-dropdown-account button { width: auto; padding-inline: 16px; }
+  }
+  @media (760px <= width < 900px) {
+    .eworks-topbar { gap: 12px; }
+    .eworks-topbar-brand img { width: 86px; }
+    .dropdown-caption { display: none; }
+    .eworks-dropdown-trigger { padding-inline: 9px; }
+  }
+  @media (600px <= width < 760px) {
+    .modal.navigation-drawer { --menu-top: 56px; }
+    .eworks-dropdown-panel { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .eworks-dropdown-panel .eworks-dropdown-account { display: block; grid-column: auto; border: 0; padding: 0; }
+    .eworks-dropdown-account button { width: 100%; padding-inline: 8px; }
   }
   @media (width < 760px) {
     .eworks-topbar { gap: 9px; flex-wrap: wrap; padding-block: 10px; }
@@ -160,6 +266,38 @@
   @media (width < 360px) {
     .eworks-topbar-brand small { display: none; }
     .eworks-topbar-heading { gap: 7px; }
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes menu-drop {
+    from { opacity: 0; transform: translateY(-6px) scale(.985); }
+  }
+  @keyframes drawer-in {
+    from { transform: translateX(-100%); }
+  }
+  @keyframes backdrop-in {
+    from { opacity: 0; }
+  }
+  .eworks-sidebar {
+    transition: width var(--motion-panel) var(--ease-workspace), box-shadow var(--motion-fast) ease;
+  }
+  .eworks-sidebar :is(.eworks-nav-copy,.eworks-nav-group-label,.eworks-nav-active-mark,.sidebar-pin-label) {
+    transition: opacity var(--motion-fast) ease;
+  }
+  :is(.eworks-nav-link,.eworks-dropdown-link,.eworks-account-dropdown button,.eworks-navigation-trigger,.eworks-dropdown-trigger) {
+    transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+  }
+  .eworks-nav-icon { transition: color var(--motion-fast) ease; }
+  .eworks-account-dropdown, .navigation-drawer[open] {
+    animation: menu-drop var(--motion-panel) var(--ease-workspace);
+    transform-origin: top left;
+  }
+  .eworks-account-dropdown { transform-origin: top right; }
+  .dropdown-caption svg, .eworks-profile-button > svg { transition: transform var(--motion-panel) var(--ease-workspace); }
+  .eworks-profile-button[aria-expanded=true] > svg { transform: rotate(180deg); }
+  .navigation-drawer::backdrop { animation: backdrop-in var(--motion-fast) ease-out; }
+  @media (width < 600px) {
+    .navigation-drawer[open] { animation-name: drawer-in; }
   }
 }
 @media print {

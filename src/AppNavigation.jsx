@@ -176,6 +176,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
           aria-controls="eworks-sidebar"
         >
           <Icon name="menu" size={20} />
+          <span className="sidebar-pin-label" aria-hidden="true">{pinned ? 'Unpin sidebar' : 'Pin sidebar'}</span>
         </Button>
       </div>
 
@@ -222,48 +223,49 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
             aria-controls="eworks-navigation-dropdown-panel"
           >
             <Icon name="menu" size={20} />
+            <span className="dropdown-caption" aria-hidden="true">Menu<Icon name="chevron-down" size={15} /></span>
           </Button>
           {open && !desktopNavigation && <Modal className="navigation-drawer" aria-label="Navigation" onDismiss={() => setOpen(false)}>
             <div>
-            <div className="drawer-heading">
-              <strong>E-WORKS</strong>
-              <Button variant="plain" type="button" aria-label="Close navigation" onClick={() => setOpen(false)}><Icon name="close" /></Button>
-            </div>
-            <nav
-            id="eworks-navigation-dropdown-panel"
-            className="eworks-dropdown-panel"
-            aria-label="E-WORKS navigation menu"
-          >
-            {NAV_GROUPS.map(group => {
-              const items = group.items.filter(item => item.id !== 'users' || role === 'superuser')
-              if (!items.length) return null
-              return <section className="eworks-dropdown-group" key={group.label}>
-                <p className="eworks-dropdown-heading">{group.label}</p>
-                {items.map(item => <a
-                  key={item.id}
-                  href={'#/' + item.id}
-                  className={'eworks-dropdown-link' + (active === item.id ? ' is-active' : '')}
-                  aria-current={active === item.id ? 'page' : undefined}
-                  onClick={() => setOpen(false)}
-                >
-                  <span className="eworks-dropdown-icon"><Icon name={item.icon} size={17} /></span>
-                  <span>{item.label}</span>
-                </a>)}
-              </section>
-            })}
-            <section className="eworks-dropdown-group eworks-dropdown-account">
-              <p className="eworks-dropdown-heading">ACCOUNT</p>
-              <Button variant="plain" type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onProfile?.() }}>
-                <span className="eworks-dropdown-icon"><Icon name="user" size={17} /></span><span>Edit profile</span>
-              </Button>
-              <Button variant="plain" type="button" className="eworks-dropdown-link" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}>
-                <span className="eworks-dropdown-icon"><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} /></span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-              </Button>
-              <Button variant="plain" type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onSignOut?.() }}>
-                <span className="eworks-dropdown-icon"><Icon name="logout" size={17} /></span><span>Sign out</span>
-              </Button>
-            </section>
-          </nav>
+              <div className="drawer-heading">
+                <strong>E-WORKS</strong>
+                <Button variant="plain" type="button" aria-label="Close navigation" onClick={() => setOpen(false)}><Icon name="close" /></Button>
+              </div>
+              <nav
+                id="eworks-navigation-dropdown-panel"
+                className="eworks-dropdown-panel"
+                aria-label="E-WORKS navigation menu"
+              >
+                {NAV_GROUPS.map(group => {
+                  const items = group.items.filter(item => item.id !== 'users' || role === 'superuser')
+                  if (!items.length) return null
+                  return <section className="eworks-dropdown-group" key={group.label}>
+                    <p className="eworks-dropdown-heading">{group.label}</p>
+                    {items.map(item => <a
+                      key={item.id}
+                      href={'#/' + item.id}
+                      className={'eworks-dropdown-link' + (active === item.id ? ' is-active' : '')}
+                      aria-current={active === item.id ? 'page' : undefined}
+                      onClick={() => setOpen(false)}
+                    >
+                      <span className="eworks-dropdown-icon"><Icon name={item.icon} size={17} /></span>
+                      <span>{item.label}</span>
+                    </a>)}
+                  </section>
+                })}
+                <section className="eworks-dropdown-group eworks-dropdown-account">
+                  <p className="eworks-dropdown-heading">ACCOUNT</p>
+                  <Button variant="plain" type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onProfile?.() }}>
+                    <span className="eworks-dropdown-icon"><Icon name="user" size={17} /></span><span>Edit profile</span>
+                  </Button>
+                  <Button variant="plain" type="button" className="eworks-dropdown-link" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}>
+                    <span className="eworks-dropdown-icon"><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} /></span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+                  </Button>
+                  <Button variant="plain" type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onSignOut?.() }}>
+                    <span className="eworks-dropdown-icon"><Icon name="logout" size={17} /></span><span>Sign out</span>
+                  </Button>
+                </section>
+              </nav>
             </div>
           </Modal>}
         </div>

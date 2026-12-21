@@ -9,6 +9,10 @@
   --text-title: clamp(1.5rem, 2vw, 1.875rem);
 
   --spacing: 0.25rem;
+  --ease-workspace: cubic-bezier(.2, .75, .25, 1);
+  --motion-fast: 150ms;
+  --motion-panel: 220ms;
+
   --rail: 72px;
   --sidebar: 248px;
   --bar: 68px;
