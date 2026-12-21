@@ -117,7 +117,7 @@ function Shell({ children }) {
 function InfoRow({ label, value, strong = false }) {
   return <div className="grid min-w-0 grid-cols-[132px_minmax(0,1fr)] items-center gap-2 text-xs sm:grid-cols-[150px_minmax(0,1fr)]">
     <span className="font-medium uppercase tracking-wide text-slate-500">{label}</span>
-    <span className={`min-w-0 break-words rounded-sm bg-[#dbe9f6] px-2.5 py-1.5 text-slate-900 ${strong ? 'font-bold' : 'font-semibold'}`}>{value || '—'}</span>
+    <span className={`min-w-0 break-words rounded-sm bg-report-field px-2.5 py-1.5 text-slate-900 ${strong ? 'font-bold' : 'font-semibold'}`}>{value || '—'}</span>
   </div>
 }
 
@@ -131,10 +131,10 @@ function MetricRow({ label, amount, ratio, amountClass = '' }) {
 
 function SummaryBlock({ title, subtitle, tone, rows }) {
   const tones = {
-    blue: ['#2164a8', '#edf5fb'],
-    green: ['#19a64b', '#effaf2'],
-    cyan: ['#2197c5', '#eef8fc'],
-    teal: ['#0fa5a5', '#eefafa'],
+    blue: ['var(--color-report-contract)', 'var(--color-report-contract-bg)'],
+    green: ['var(--color-report-estimate)', 'var(--color-report-estimate-bg)'],
+    cyan: ['var(--color-report-progress)', 'var(--color-report-progress-bg)'],
+    teal: ['var(--color-report-actual)', 'var(--color-report-actual-bg)'],
   }
   const [header, body] = tones[tone] || tones.blue
   return <Card as="section" className="min-w-0 overflow-hidden">
@@ -334,8 +334,8 @@ function SofReportBody() {
 
     <Card as="section" className="overflow-hidden">
       <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-        <div><div className="text-xs font-extrabold uppercase tracking-[0.14em] text-emerald-600">E-WORKS</div><h2 className="mt-1 text-xl font-extrabold uppercase tracking-wide text-[#173c68]">Electrical Works</h2><p className="text-xs uppercase tracking-wide text-slate-400">Project progress & cost monitoring report</p></div>
-        <div className="rounded-lg bg-[#173c68] px-4 py-2 text-center text-white"><div className="text-[10px] uppercase tracking-widest opacity-70">SOF #</div><div className="text-xl font-extrabold">{row.base}</div></div>
+        <div><div className="text-xs font-extrabold uppercase tracking-[0.14em] text-emerald-600">E-WORKS</div><h2 className="mt-1 text-xl font-extrabold uppercase tracking-wide text-report-navy">Electrical Works</h2><p className="text-xs uppercase tracking-wide text-slate-400">Project progress & cost monitoring report</p></div>
+        <div className="rounded-lg bg-report-navy px-4 py-2 text-center text-white"><div className="text-[10px] uppercase tracking-widest opacity-70">SOF #</div><div className="text-xl font-extrabold">{row.base}</div></div>
       </div>
 
       <div className="grid gap-3 p-5 lg:grid-cols-2 lg:gap-x-8">
@@ -344,7 +344,7 @@ function SofReportBody() {
       </div>
     </Card>
 
-    <div className="mt-6 mb-3 text-lg font-extrabold uppercase tracking-wide text-[#17578d]">Project <span className="text-emerald-600">Financial & Progress Summary</span></div>
+    <div className="mt-6 mb-3 text-lg font-extrabold uppercase tracking-wide text-report-blue">Project <span className="text-emerald-600">Financial & Progress Summary</span></div>
     <div className="grid gap-3 xl:grid-cols-4 sof-summary-grid">
       <SummaryBlock title="SOF Based" subtitle={row.variation_count ? "Estimates incl. VOs / extensions" : "Estimates"} tone="blue" rows={estimateRows} />
       <SummaryBlock title="Based on actual progress of work" subtitle="PM progress record" tone="green" rows={progressRows} />
@@ -360,6 +360,6 @@ function SofReportBody() {
 }
 
 export default function SofReport() {
-  if (!supabase) return <div className="p-8">Supabase connection is unavailable.</div>
+  if (!supabase) return <ErrorState>Supabase connection is unavailable.</ErrorState>
   return <Shell><SofReportBody /></Shell>
 }

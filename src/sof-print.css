@@ -12,23 +12,23 @@
 }
 
 .sof-print-actions .sof-print-button {
-  border: 1px solid #d8dee8;
-  background: #fff;
-  color: #475569;
+  border: 1px solid var(--color-source-d8dee8);
+  background: var(--color-white);
+  color: var(--color-source-475569);
 }
 
 .sof-print-actions .sof-pdf-button {
-  border: 1px solid #4f46e5;
-  background: #5b6cf9;
-  color: #fff;
-  box-shadow: 0 3px 8px rgba(91, 108, 249, 0.22);
+  border: 1px solid var(--color-source-4f46e5);
+  background: var(--color-chart-materials);
+  color: var(--color-white);
+  box-shadow: 0 3px 8px var(--color-source-rgba-91-108-249-0-22);
 }
 
 .sof-print-actions .sof-xlsx-button {
-  border: 1px solid #059669;
-  background: #10b981;
-  color: #fff;
-  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.22);
+  border: 1px solid var(--color-source-059669);
+  background: var(--color-source-10b981);
+  color: var(--color-white);
+  box-shadow: 0 3px 8px var(--color-source-rgba-16-185-129-0-22);
 }
 
 @page {
@@ -39,7 +39,7 @@
 @media print {
   body.printing-sof {
     margin: 0 !important;
-    background: #fff !important;
+    background: var(--color-white) !important;
   }
 
   body.printing-sof *,
@@ -61,7 +61,7 @@
     max-width: none !important;
     min-height: 0 !important;
     overflow: visible !important;
-    background: #fff !important;
+    background: var(--color-white) !important;
   }
 
   body.printing-sof main {
@@ -72,7 +72,7 @@
     margin: 0 auto !important;
     padding: 0 !important;
     overflow: visible !important;
-    background: #fff !important;
+    background: var(--color-white) !important;
   }
 
   /* Hide the screen-only title, SOF selector, and controls. */

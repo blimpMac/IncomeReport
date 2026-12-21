@@ -149,10 +149,10 @@ function expandedRemarks(report, sofRows = []) {
 
 function CostMixChart({ report, periodLabel = 'Selected month' }) {
   const parts = [
-    { label: 'Materials', value: Number(report?.materials || 0), color: '#5b6cf9' },
-    { label: 'Labor', value: Number(report?.labor || 0), color: '#23b7a4' },
-    { label: 'Overhead', value: Number(report?.overhead || 0), color: '#f3a24f' },
-    { label: 'Other / unmapped', value: Number(report?.other_cost || 0), color: '#ef6b73' },
+    { label: 'Materials', value: Number(report?.materials || 0), color: 'var(--color-chart-materials)' },
+    { label: 'Labor', value: Number(report?.labor || 0), color: 'var(--color-chart-labor)' },
+    { label: 'Overhead', value: Number(report?.overhead || 0), color: 'var(--color-chart-overhead)' },
+    { label: 'Other / unmapped', value: Number(report?.other_cost || 0), color: 'var(--color-chart-other)' },
   ]
   const total = parts.reduce((t, x) => t + x.value, 0)
   let cursor = 0
@@ -164,7 +164,7 @@ function CostMixChart({ report, periodLabel = 'Selected month' }) {
   return <Card className="p-5">
     <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">Cost composition</h2><p className="mt-1 text-xs text-slate-500">{periodLabel} · classified project costs</p></div><Badge className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500">{money(total)}</Badge></div>
     <div className="mt-5 grid items-center gap-5 sm:grid-cols-[180px_1fr]">
-      <div className="relative mx-auto h-40 w-40 rounded-full" style={{ background: total ? `conic-gradient(${stops})` : '#eef1f5' }}>
+      <div className="relative mx-auto h-40 w-40 rounded-full" style={{ background: total ? `conic-gradient(${stops})` : 'var(--color-source-eef1f5)' }}>
         <div className="absolute inset-[22px] grid place-items-center rounded-full bg-white text-center"><div><div className="text-[11px] uppercase tracking-wide text-slate-400">Total cost</div><div className="mt-1 text-lg font-semibold text-slate-800">₱{compactMoney(total)}</div></div></div>
       </div>
       <div className="space-y-3">{parts.map(x => <div key={x.label}>

@@ -31,7 +31,7 @@ const projectNameForSof = (row, references) => {
 }
 
 
-const OVERVIEW_CHART_COLORS = ['#16876f', '#477b9a', '#5b6cf9', '#23b7a4', '#f3a24f', '#ef6b73']
+const OVERVIEW_CHART_COLORS = ['var(--color-chart-revenue)', 'var(--color-chart-cost)', 'var(--color-chart-materials)', 'var(--color-chart-labor)', 'var(--color-chart-overhead)', 'var(--color-chart-other)']
 
 function compactChartMoney(value) {
   const amount = Number(value || 0)
@@ -187,7 +187,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
                 width={barWidth}
                 height={Math.max(1, revenueHeight)}
                 rx="3"
-                fill={revenue < 0 ? '#bd6670' : '#16876f'}
+                fill={revenue < 0 ? 'var(--color-chart-credit)' : 'var(--color-chart-revenue)'}
              />}
               {visibleSeries.expenses && expenseHeight > 0 && <rect
                 x={cx + 2}
@@ -195,7 +195,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
                 width={barWidth}
                 height={Math.max(1, expenseHeight)}
                 rx="3"
-                fill={expenses < 0 ? '#bd6670' : '#477b9a'}
+                fill={expenses < 0 ? 'var(--color-chart-credit)' : 'var(--color-chart-cost)'}
              />}
               <text className="finance-overview-month-label" x={cx} y={height - (showYear ? 19 : 10)} textAnchor="middle">{monthText}</text>
               {showYear && <text className="finance-overview-year-label" x={cx} y={height - 5} textAnchor="middle">{yearText}</text>}
@@ -218,7 +218,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
               cy={y(net)}
               r={hoveredIndex === index ? 4 : 2.8}
               fill="var(--finance-ink)"
-              stroke="var(--eworks-surface, #fff)"
+              stroke="var(--color-surface)"
               strokeWidth="1"
               pointerEvents="none"
            />
@@ -238,10 +238,10 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
 
 
 const DIVISION_SERIES = [
-  { key:'Supply', label:'Supply', color:'#16876f' },
-  { key:'Eworks', label:'E-WORKS', color:'#477b9a' },
-  { key:'Civilworks', label:'Civil Works', color:'#5b6cf9' },
-  { key:'Service', label:'Service', color:'#f3a24f' },
+  { key:'Supply', label:'Supply', color:'var(--color-chart-revenue)' },
+  { key:'Eworks', label:'E-WORKS', color:'var(--color-chart-cost)' },
+  { key:'Civilworks', label:'Civil Works', color:'var(--color-chart-materials)' },
+  { key:'Service', label:'Service', color:'var(--color-chart-overhead)' },
 ]
 
 function MonthlyDivisionSofChart({ rows, months, loading, error, periodLabel, showYear }) {
@@ -377,7 +377,7 @@ function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel 
         {(rows || []).length ? rows.map((row, index) => {
           const value = Number(row.value || 0)
           const percentage = value > 0 && total ? (value / total * 100).toFixed(0) + '%' : value < 0 ? 'Credit' : '0%'
-          const color = value < 0 ? '#bd6670' : OVERVIEW_CHART_COLORS[index % OVERVIEW_CHART_COLORS.length]
+          const color = value < 0 ? 'var(--color-chart-credit)' : OVERVIEW_CHART_COLORS[index % OVERVIEW_CHART_COLORS.length]
           return <Button variant="plain" type="button" className={'finance-overview-category-item' + (activeSlice === row.key ? ' is-active' : '')}
             key={row.key || row.label} aria-pressed={activeSlice === row.key}
             onPointerEnter={() => setActiveSlice(row.key)} onPointerLeave={() => setActiveSlice('')}
@@ -852,7 +852,7 @@ const projectCost = row => Number(row.materials || 0) + Number(row.labor || 0) +
 function ProjectBars({ budget, actual }) {
   const max = Math.max(1, Number(budget || 0), Number(actual || 0))
   return <div className="space-y-3">
-    {[{ label: 'Budget', value: Number(budget || 0), color: '#94a3b8' }, { label: 'Actual cost', value: Number(actual || 0), color: '#16876f' }].map(item => <div key={item.label}>
+    {[{ label: 'Budget', value: Number(budget || 0), color: 'var(--color-chart-budget)' }, { label: 'Actual cost', value: Number(actual || 0), color: 'var(--color-chart-revenue)' }].map(item => <div key={item.label}>
       <div className="mb-1 flex items-center justify-between gap-3 text-xs"><span className="font-medium text-slate-600">{item.label}</span><b className="tabular-nums text-slate-800">{money(item.value)}</b></div>
       <div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${Math.max(item.value > 0 ? 1 : 0, item.value / max * 100)}%`, background: item.color }} /></div>
     </div>)}
@@ -1124,7 +1124,7 @@ function ProjectAnalysis() {
       <KpiCard label="Gross profit / loss" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
     </div>
     {loading && !projects.length ? <Skeleton>{loadingProgress || 'Loading project activity…'}</Skeleton> : <div className="space-y-4">
-      <header className="ew-project-search flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"><div><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{filteredProjects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, filteredProjects.length)} of ${number(filteredProjects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></div><label className="block min-w-0 text-xs font-semibold text-slate-600">Find SOF or project<Input type="search" value={projectSearch} onChange={event => { setProjectSearch(event.target.value); setPage(0) }} placeholder="Search SOF or project…" className="mt-1 block w-full" /></label></header>
+      <Card as="header" className="ew-project-search flex flex-wrap items-center justify-between gap-3 px-4 py-3"><div><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{filteredProjects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, filteredProjects.length)} of ${number(filteredProjects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></div><label className="block min-w-0 text-xs font-semibold text-slate-600">Find SOF or project<Input type="search" value={projectSearch} onChange={event => { setProjectSearch(event.target.value); setPage(0) }} placeholder="Search SOF or project…" className="mt-1 block w-full" /></label></Card>
       {filteredProjects.length > 50 && <Pagination className="panel"><span>Projects {page * 50 + 1}–{Math.min((page + 1) * 50, filteredProjects.length)} of {number(filteredProjects.length)}</span><div className="flex gap-2"><Button variant="secondary" type="button" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))}>Previous 50</Button><Button variant="secondary" type="button" disabled={page + 1 >= pageCount} onClick={() => setPage(value => Math.min(pageCount - 1, value + 1))}>Next 50</Button></div></Pagination>}
       {categories.map(category => <Card as="section" key={category.name} className="ew-project-group overflow-hidden">
         <div className="ew-project-group-heading flex flex-wrap items-center justify-between gap-3 bg-emerald-50 px-4 py-4">
@@ -1141,14 +1141,14 @@ function ProjectAnalysis() {
           </summary>
           <div className="grid gap-4 border-t border-slate-100 bg-slate-50/60 p-4 lg:grid-cols-2">
             <div className="space-y-4">
-              <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-sm font-semibold text-slate-800">Cost breakdown</h3>
-                {[['Materials', project.materials], ['Labor', project.labor], ['Overhead', project.overhead], ['Other / unmapped', project.other]].map(([label, value], index) => <div key={label} className="mb-3 last:mb-0"><div className="mb-1 flex justify-between gap-3 text-xs"><span className="text-slate-600">{label}</span><b className="text-slate-800">{money(value)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full" style={{ width: `${project.actual > 0 ? Math.max(0, Number(value) / project.actual * 100) : 0}%`, background: ['#16876f', '#397da3', '#d7973e', '#bd6670'][index] }} /></div></div>)}
-              </div>
+              <ChartCard><h3 className="mb-3 text-sm font-semibold text-slate-800">Cost breakdown</h3>
+                {[['Materials', project.materials], ['Labor', project.labor], ['Overhead', project.overhead], ['Other / unmapped', project.other]].map(([label, value], index) => <div key={label} className="mb-3 last:mb-0"><div className="mb-1 flex justify-between gap-3 text-xs"><span className="text-slate-600">{label}</span><b className="text-slate-800">{money(value)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full" style={{ width: `${project.actual > 0 ? Math.max(0, Number(value) / project.actual * 100) : 0}%`, background: ['var(--color-chart-revenue)', 'var(--color-chart-project-labor)', 'var(--color-chart-project-overhead)', 'var(--color-chart-credit)'][index] }} /></div></div>)}
+              </ChartCard>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-sm font-semibold text-slate-800">Cost by QuickBooks account</h3>{project.accounts.length ? <div className="space-y-3">{project.accounts.slice(0, 8).map(account => <div key={account.account}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="min-w-0 truncate text-slate-600">{account.account}</span><b className="shrink-0 text-slate-800">{money(account.value)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-indigo-500" style={{ width: `${project.actual > 0 ? Math.max(0, account.value / project.actual * 100) : 0}%` }} /></div></div>)}</div> : <EmptyState>No cost transactions in this date range.</EmptyState>}
+            <Card className="panel-padded"><h3 className="mb-3 text-sm font-semibold text-slate-800">Cost by QuickBooks account</h3>{project.accounts.length ? <div className="space-y-3">{project.accounts.slice(0, 8).map(account => <div key={account.account}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="min-w-0 truncate text-slate-600">{account.account}</span><b className="shrink-0 text-slate-800">{money(account.value)}</b></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-indigo-500" style={{ width: `${project.actual > 0 ? Math.max(0, account.value / project.actual * 100) : 0}%` }} /></div></div>)}</div> : <EmptyState>No cost transactions in this date range.</EmptyState>}
               <div className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2"><div><p className="text-xs text-slate-500">Gross profit / (loss)</p><b className={`mt-1 block text-base ${project.grossProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{money(project.grossProfit)}</b></div><div><p className="text-xs text-slate-500">Gross margin</p><b className="mt-1 block text-base text-slate-900">{project.margin == null ? '—' : `${project.margin.toFixed(1)}%`}</b></div></div>
               <ProjectTransactions key={`${company}-${project.key}-${startDate || 'all'}-${endDate || 'all'}`} projectKey={project.key} startDate={startDate} endDate={endDate} transactionCount={project.transactionCount} company={company} />
-            </div>
+            </Card>
           </div>
         </details>)}</div> : <EmptyState>No project transactions recorded for this coverage.</EmptyState>}
       </Card>)}
@@ -1513,7 +1513,7 @@ function BudgetDashboard() {
       </div>
       <div>
         <DataTable label="Budget transactions" numeric="6 7" className="min-w-[920px]">
-          <thead className="bg-[#242a32] text-white"><tr>{['Date','Type','Ref. No.','Entity','Particulars','Amount','Project Cost'].map(h=><th key={h} className="border border-slate-500 px-2.5 py-2.5 text-left font-bold">{h}</th>)}</tr></thead>
+          <thead className="bg-source-242a32 text-white"><tr>{['Date','Type','Ref. No.','Entity','Particulars','Amount','Project Cost'].map(h=><th key={h} className="border border-slate-500 px-2.5 py-2.5 text-left font-bold">{h}</th>)}</tr></thead>
           <tbody>{rows.map(row=>{const p=projectMap.get(String(row.sof_key||''))||projectMap.get(String(row.sof_base||''));const amount=Number(row.debit||0)-Number(row.credit||0);return <tr key={row.id} className="odd:bg-white even:bg-slate-50"><td className="border border-slate-200 px-2 py-2 whitespace-nowrap">{shortDate(row.transaction_date)}</td><td className="border border-slate-200 px-2 py-2">{row.type||'—'}</td><td className="border border-slate-200 px-2 py-2">{row.num||row.sof_base||'—'}</td><td className="border border-slate-200 px-2 py-2">{row.name||'—'}</td><td className="border border-slate-200 px-2 py-2 max-w-[320px] whitespace-normal">{row.memo||row.account||'—'}</td><td className="border border-slate-200 px-2 py-2 text-right tabular-nums">{money(amount)}</td><td className="border border-slate-200 bg-emerald-50 px-2 py-2 text-right font-semibold tabular-nums">{p?money(p.actual_cost):'—'}</td></tr>})}</tbody>
         </DataTable>
         {!rows.length&&!loading&&!loadingMore&&<EmptyState>No budget-linked transactions found.</EmptyState>}

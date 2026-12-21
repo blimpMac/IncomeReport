@@ -22,12 +22,12 @@
   align-items: center;
   justify-content: center;
   gap: .55rem;
-  border: 1px solid #dce2eb;
+  border: 1px solid var(--color-source-dce2eb);
   border-radius: .75rem;
   padding: .65rem .9rem;
-  background: rgba(255,255,255,.97);
-  color: #334155;
-  box-shadow: 0 10px 28px rgba(15,23,42,.14);
+  background: var(--color-source-rgba-255-255-255-97);
+  color: var(--color-source-334155);
+  box-shadow: 0 10px 28px var(--color-source-rgba-15-23-42-14);
   font-size: .78rem;
   font-weight: 750;
   backdrop-filter: blur(12px);
@@ -35,8 +35,8 @@
 }
 .sof-actions-trigger:hover,
 .sof-print-actions.is-open .sof-actions-trigger {
-  border-color: #bcc6d4;
-  box-shadow: 0 12px 32px rgba(15,23,42,.18);
+  border-color: var(--color-source-bcc6d4);
+  box-shadow: 0 12px 32px var(--color-source-rgba-15-23-42-18);
 }
 .sof-actions-chevron {
   display: inline-block;
@@ -65,7 +65,7 @@
   opacity: 0;
   transform: translateY(12px) scale(.98);
   pointer-events: none;
-  box-shadow: 0 8px 20px rgba(15,23,42,.11);
+  box-shadow: 0 8px 20px var(--color-source-rgba-15-23-42-11);
   transition: opacity .18s ease, transform .2s cubic-bezier(.2,.75,.25,1), box-shadow .16s ease;
 }
 .sof-action-items .sof-print-button { transition-delay: .08s; }
@@ -81,12 +81,12 @@
   pointer-events: auto;
 }
 html.dark .sof-actions-trigger {
-  border-color: #344e5a;
-  background: #132a38;
-  color: #e0edf1;
+  border-color: var(--color-source-344e5a);
+  background: var(--color-source-132a38);
+  color: var(--color-source-e0edf1);
 }
 html.dark .sof-action-items button {
-  border-color: #344e5a;
+  border-color: var(--color-source-344e5a);
 }
 
 @media screen {
@@ -98,7 +98,7 @@ html.dark .sof-action-items button {
   .sof-summary-row > div { overflow-wrap: anywhere; padding-inline: 8px; }
   .sof-summary-row > :first-child { text-align: left; }
   .sof-summary-row > :not(:first-child) { text-align: right; }
-  .app-page[data-active-page=sof] main { padding-bottom: 80px; }
+  .eworks-route-enter:has(.sof-print-actions) main { padding-bottom: 80px; }
   @media (width < 1000px) {
     .report-kpis { grid-template-columns: repeat(3,minmax(0,1fr)); }
   }
@@ -114,6 +114,5 @@ html.dark .sof-action-items button {
   .monthly-header .report-search { flex: 1 1 12rem; }
   @media (width < 680px) {
     .monthly-header .report-search, .monthly-header .page-actions > button { flex-basis: 100%; }
-    .monthly-header .report-search button { width: auto; }
   }
 }

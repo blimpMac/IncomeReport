@@ -73,7 +73,7 @@ function compareData(row) {
 }
 
 function Stat({ label, note, value, tone }) {
-  const tones = { green:['#effcf4','#16a34a'], blue:['#eff6ff','#2563eb'], red:['#fff1f2','#e11d48'] }
+  const tones = { green:['var(--color-source-effcf4)','var(--color-source-16a34a)'], blue:['var(--color-source-eff6ff)','var(--color-source-2563eb)'], red:['var(--color-source-fff1f2)','var(--color-source-e11d48)'] }
   const [bg,border] = tones[tone] || tones.blue
   return <KpiCard label={label} value={money(value)} note={<>({note})</>} tone={tone} style={{ background:bg, borderColor:border }} />
 }

@@ -1,20 +1,20 @@
 /* Scoped report styles: avoid legacy global sticky-header and hardcoded color overrides. */
 .sof-progress-report {
-  --report-ink: #173243; --report-muted: #526776; --report-surface: #fff;
-  --report-line: #d5e2e8; --report-info: #e6f0f7; --report-stripe: #f5f8fa;
-  --report-hover: #edf5f8; --report-total: #e1edf5; --report-header: #155b91;
-  --report-header-ink: #fff; --report-link: #17578d; --report-badge: #155b91;
-  --report-positive: #067348; --report-negative: #b4233c;
-  --report-stat: #f0f8f4; --report-stat-alt: #edf5fa;
+  --report-ink: var(--color-heading); --report-muted: var(--color-source-526776); --report-surface: var(--color-white);
+  --report-line: var(--color-source-d5e2e8); --report-info: var(--color-source-e6f0f7); --report-stripe: var(--color-source-f5f8fa);
+  --report-hover: var(--color-source-edf5f8); --report-total: var(--color-source-e1edf5); --report-header: var(--color-source-155b91);
+  --report-header-ink: var(--color-white); --report-link: var(--color-report-blue); --report-badge: var(--color-source-155b91);
+  --report-positive: var(--color-source-067348); --report-negative: var(--color-negative);
+  --report-stat: var(--color-source-f0f8f4); --report-stat-alt: var(--color-source-edf5fa);
   min-width: 0; width: 100%; color: var(--report-ink);
 }
 html.dark .sof-progress-report {
-  --report-ink: #e7f0f4; --report-muted: #b1c4cd; --report-surface: #122330;
-  --report-line: #36515e; --report-info: #203c4e; --report-stripe: #172c39;
-  --report-hover: #1b3744; --report-total: #234556; --report-header: #234e68;
-  --report-header-ink: #f4f9fc; --report-link: #9bd7f4; --report-badge: #23577b;
-  --report-positive: #8be6ba; --report-negative: #ffadb8;
-  --report-stat: #17372f; --report-stat-alt: #193747;
+  --report-ink: var(--color-source-e7f0f4); --report-muted: var(--color-source-b1c4cd); --report-surface: var(--color-source-122330);
+  --report-line: var(--color-source-36515e); --report-info: var(--color-source-203c4e); --report-stripe: var(--color-source-172c39);
+  --report-hover: var(--color-source-1b3744); --report-total: var(--color-source-234556); --report-header: var(--color-source-234e68);
+  --report-header-ink: var(--color-source-f4f9fc); --report-link: var(--color-source-9bd7f4); --report-badge: var(--color-source-23577b);
+  --report-positive: var(--color-source-8be6ba); --report-negative: var(--color-source-ffadb8);
+  --report-stat: var(--color-source-17372f); --report-stat-alt: var(--color-source-193747);
 }
 .sof-progress-report :is(.sof-progress-note,.sof-progress-report-heading p) { font-size: .82rem; line-height: 1.55; color: var(--report-muted); overflow-wrap: anywhere; }
 .sof-progress-report .sof-progress-section h3 { color: var(--report-ink); font-size: 1rem; font-weight: 800; margin: 0 0 .75rem; }
@@ -23,7 +23,7 @@ html.dark .sof-progress-report {
 .sof-progress-report-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding-bottom: .9rem; border-bottom: 1px solid var(--report-line); }
 .sof-progress-report-heading span { color: var(--report-positive); font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
 .sof-progress-report .sof-progress-report-heading h2 { color: var(--report-ink); font-size: 1.35rem; font-weight: 800; }
-.sof-progress-id { background: var(--report-badge); color: #fff; padding: .65rem 1rem; border-radius: .4rem; font-weight: 800; }
+.sof-progress-id { background: var(--report-badge); color: var(--color-white); padding: .65rem 1rem; border-radius: .4rem; font-weight: 800; }
 .sof-progress-info-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem 1.5rem; margin-top: 1rem; }
 .sof-progress-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; gap: .5rem; min-width: 0; }
 .sof-progress-info dt { font-size: .74rem; font-weight: 700; color: var(--report-muted); overflow-wrap: anywhere; }
@@ -47,17 +47,17 @@ html.dark .sof-progress-report {
 @media (max-width: 850px) { .sof-progress-info-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 420px) { .sof-progress-section { padding: .7rem; } .sof-progress-info { grid-template-columns: minmax(0,1fr); gap: .25rem; } }
 /* Project Analysis list: semantic colors must remain readable on dark surfaces. */
-html.dark .project-analysis-list :is(.text-emerald-950,.text-emerald-800,.text-emerald-700) { color: #a8e5cd; }
-html.dark .project-analysis-list :is(.text-blue-800,.text-blue-700) { color: #b0d9fa; }
-html.dark .project-analysis-list :is(.text-rose-700,.text-rose-600) { color: #ffadb8; }
-html.dark .project-analysis-list :is(.text-slate-400,.text-slate-500,.text-slate-600) { color: #b1c4cd; }
-html.dark .project-analysis-list :is(button,summary):hover { background-color: #1b3744; }
-html.dark .project-analysis-list .bg-slate-50\/60 { background: #172c39; }
-html.dark .project-analysis-list .border-emerald-100 { border-color: #36515e; }
+html.dark .project-analysis-list :is(.text-emerald-950,.text-emerald-800,.text-emerald-700) { color: var(--color-source-a8e5cd); }
+html.dark .project-analysis-list :is(.text-blue-800,.text-blue-700) { color: var(--color-source-b0d9fa); }
+html.dark .project-analysis-list :is(.text-rose-700,.text-rose-600) { color: var(--color-source-ffadb8); }
+html.dark .project-analysis-list :is(.text-slate-400,.text-slate-500,.text-slate-600) { color: var(--color-source-b1c4cd); }
+html.dark .project-analysis-list :is(button,summary):hover { background-color: var(--color-source-1b3744); }
+html.dark .project-analysis-list .bg-slate-50\/60 { background: var(--color-source-172c39); }
+html.dark .project-analysis-list .border-emerald-100 { border-color: var(--color-source-36515e); }
 
 /* Workbook-style grouped headers; keep their colors scoped to this report. */
-.sof-progress-report { --report-analysis-header: #087f83; }
-html.dark .sof-progress-report { --report-analysis-header: #205e60; }
+.sof-progress-report { --report-analysis-header: var(--color-source-087f83); }
+html.dark .sof-progress-report { --report-analysis-header: var(--color-source-205e60); }
 .sof-progress-report .sof-progress-table .sof-progress-group-header th[scope=colgroup] { text-align: center; font-size: .78rem; }
 .sof-progress-report .sof-progress-table thead th.sof-progress-analysis-header { background: var(--report-analysis-header); color: var(--report-header-ink); }
 .sof-progress-report .sof-progress-table th[rowspan] { vertical-align: middle; }

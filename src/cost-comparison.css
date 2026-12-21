@@ -5,16 +5,16 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1rem 1.25rem;
-  background: linear-gradient(135deg,#1f5fa9,#174f91);
-  color: #fff;
+  background: linear-gradient(135deg,var(--color-report-start),var(--color-report-end));
+  color: var(--color-white);
 }
 .cost-comparison-title h3 { margin: 0; font-size: var(--text-section); font-weight: 700; }
-.cost-comparison-title p { margin: .15rem 0 0; font-size: var(--text-detail); color: #dbeafe; }
+.cost-comparison-title p { margin: .15rem 0 0; font-size: var(--text-detail); color: var(--color-report-caption); }
 .cost-comparison-brand { display: flex; align-items: center; gap: 1rem; }
 .cost-comparison-brand > div { text-align: right; }
-.cost-comparison-brand span { display: block; font-size: .62rem; text-transform: uppercase; letter-spacing: .12em; color: #dbeafe; }
+.cost-comparison-brand span { display: block; font-size: .62rem; text-transform: uppercase; letter-spacing: .12em; color: var(--color-report-caption); }
 .cost-comparison-brand b { display: block; margin-top: .1rem; font-size: 1.15rem; }
-.cost-comparison-brand strong { border-radius: .45rem; background: #fff; padding: .55rem .75rem; color: #16a34a; font-size: .85rem; letter-spacing: .02em; }
+.cost-comparison-brand strong { border-radius: .45rem; background: var(--color-white); padding: .55rem .75rem; color: var(--color-source-16a34a); font-size: .85rem; letter-spacing: .02em; }
 .cost-stat-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .75rem; padding: 1rem; }
 .costcompare-page .costcompare-progress-ring {
   display: grid;
@@ -23,7 +23,7 @@
   margin: .55rem auto .35rem;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(#16834f var(--progress), #d8e4ec 0);
+  background: conic-gradient(var(--color-chart-progress) var(--progress), var(--color-chart-track) 0);
 }
 
 .costcompare-page .costcompare-progress-ring span {
@@ -32,15 +32,15 @@
   height: 3.35rem;
   place-items: center;
   border-radius: 50%;
-  background: #ecfdf5;
-  color: #123b2a;
+  background: var(--color-source-ecfdf5);
+  color: var(--color-source-123b2a);
   font-size: .9rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .costcompare-page .cost-comparison-brand strong {
-  color: #16834f;
+  color: var(--color-chart-progress);
   letter-spacing: .08em;
 }
 
@@ -55,7 +55,7 @@
 .cost-table td:first-child { min-width: 130px; font-weight: 650; }
 .cost-table td:last-child { min-width: 180px; max-width: 340px; }
 .cost-table td:not(:first-child,:last-child) { white-space: nowrap; }
-.cost-table .cost-total-row td { background: #eff6ff; font-weight: 700; }
+.cost-table .cost-total-row td { background: var(--color-source-eff6ff); font-weight: 700; }
 html.dark .cost-table .cost-total-row td { background: var(--color-info-bg); }
 .cost-table td.cost-negative { color: var(--color-negative); }
 .cost-table td.cost-positive { color: var(--color-positive); }

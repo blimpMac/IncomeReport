@@ -1,5 +1,4 @@
 @media screen {
-  :root { --rail: 72px; --sidebar: 248px; --bar: 68px; }
   body { margin: 0; background: var(--color-canvas); color: var(--color-ink); }
   #root { font-family: var(--font-sans); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
   .eworks-skip-link {

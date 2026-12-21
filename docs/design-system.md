@@ -39,4 +39,12 @@ Use the 4px spacing unit. Allow 8px between closely related actions, 12px betwee
 - DataTable preserves native table sections, row spans and column spans. Its scroll region keeps sticky grouped headings together. Use a full-width detail row for expansion and keep pagination outside the scroll region. Pages retain their cursor or offset calculations.
 - Button, Input and Select forward native form props. Use a visible label or an accessible name. Keyboard focus uses the primary outline. Modal uses a native dialog and returns focus on close.
 - Use Skeleton only while a load is pending. EmptyState describes the current selection. ErrorState announces the existing failure message. A dash for an unavailable metric retains the distinction from an actual zero.
-- Keep the dedicated SOF print styles and hide navigation, controls and menus in print. Check both 1440px and 390px as well as a pinned sidebar. Verify real authenticated flows with approved nonproduction data before pushing.
+- Keep the dedicated SOF print styles and hide navigation, controls and menus in print. Check both 1440px and 390px as well as a pinned sidebar. Use offline route checks for layout and record authenticated checks separately.
+
+## Implementation notes
+
+The static theme keeps SVG, inline chart and print paints available in optimized bundles. Active specialty values have exact source tokens from the audit. The original PNG and HTML theme metadata stay in place. Tailwind utility colors continue to use their existing definitions. The account preference changes semantic tokens on screen only.
+
+Use the shared Card for a titled region, Pagination for its existing cursor controls, and CompanyField for a selector that belongs to the current report. Keep the toolbar outside the scrollable table. DataTable takes a label for its focusable region and a space-separated list of one-based numeric columns. Native row groups, detail rows, totals and the original event handlers stay in the report. Nested tables with row-spanning headers use explicit numeric cells.
+
+The drawer and duplicate review share a native dialog. Check focus entry, Escape and focus return. For the upload control, the file input remains in the keyboard order and focus outlines the whole chooser.

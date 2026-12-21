@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
+import React, { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 const CompanySlot = createContext(null)
@@ -88,7 +88,7 @@ export function Pagination({ className = '', ...props }) {
 
 export function Modal({ onDismiss, className = '', children, ...props }) {
   const dialog = useRef(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current
     node.showModal()
     return () => node.close()

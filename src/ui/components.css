@@ -1,14 +1,18 @@
+/* Apply column alignment on screen and in exported print views. */
+.data-table[data-numeric~="2"] tr > :nth-child(2):not([colspan]),
+.data-table[data-numeric~="3"] tr > :nth-child(3):not([colspan]),
+.data-table[data-numeric~="4"] tr > :nth-child(4):not([colspan]),
+.data-table[data-numeric~="5"] tr > :nth-child(5):not([colspan]),
+.data-table[data-numeric~="6"] tr > :nth-child(6):not([colspan]),
+.data-table[data-numeric~="7"] tr > :nth-child(7):not([colspan]),
+.data-table[data-numeric~="8"] tr > :nth-child(8):not([colspan]),
+.data-table[data-numeric~="9"] tr > :nth-child(9):not([colspan]),
+.data-table[data-numeric~="10"] tr > :nth-child(10):not([colspan]),
+.data-table[data-numeric~="11"] tr > :nth-child(11):not([colspan]),
+.data-table[data-numeric~="12"] tr > :nth-child(12):not([colspan]),
+.data-table[data-numeric~="13"] tr > :nth-child(13):not([colspan]) { text-align: right; }
+
 @media screen {
-  :root {
-    --color-on-primary: var(--color-surface);
-    --color-on-danger: var(--color-surface);
-    --color-error-bg: var(--color-rose-50);
-    --color-raised: var(--color-surface);
-    --finance-ink: var(--color-ink);
-    --finance-muted: var(--color-muted);
-    --finance-border: var(--color-line);
-    --eworks-surface: var(--color-surface);
-  }
   .page-header {
     display: flex;
     align-items: flex-end;
@@ -171,18 +175,6 @@
   .data-table .truncate { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
   .data-table td:not([colspan]) { overflow-wrap: break-word; }
   .data-table td[colspan] { white-space: normal; }
-  .data-table[data-numeric~="2"] tr > :nth-child(2):not([colspan]),
-  .data-table[data-numeric~="3"] tr > :nth-child(3):not([colspan]),
-  .data-table[data-numeric~="4"] tr > :nth-child(4):not([colspan]),
-  .data-table[data-numeric~="5"] tr > :nth-child(5):not([colspan]),
-  .data-table[data-numeric~="6"] tr > :nth-child(6):not([colspan]),
-  .data-table[data-numeric~="7"] tr > :nth-child(7):not([colspan]),
-  .data-table[data-numeric~="8"] tr > :nth-child(8):not([colspan]),
-  .data-table[data-numeric~="9"] tr > :nth-child(9):not([colspan]),
-  .data-table[data-numeric~="10"] tr > :nth-child(10):not([colspan]),
-  .data-table[data-numeric~="11"] tr > :nth-child(11):not([colspan]),
-  .data-table[data-numeric~="12"] tr > :nth-child(12):not([colspan]),
-  .data-table[data-numeric~="13"] tr > :nth-child(13):not([colspan]) { text-align: right; }
   .pagination {
     display: flex;
     flex-wrap: wrap;

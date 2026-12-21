@@ -1,9 +1,9 @@
 /* E-WORKS login and profile surfaces. */
-.auth-page{position:relative;display:grid;min-height:100dvh;overflow:hidden;place-items:center;padding:2rem 1rem;background:radial-gradient(circle at 12% 8%,rgba(17,153,124,.12),transparent 27rem),linear-gradient(135deg,#eff5f6,#f8fbfa 52%,#e8f3f0);color:#173243}
+.auth-page{position:relative;display:grid;min-height:100dvh;overflow:hidden;place-items:center;padding:2rem 1rem;background:radial-gradient(circle at 12% 8%,var(--color-source-rgba-17-153-124-12),transparent 27rem),linear-gradient(135deg,var(--color-source-eff5f6),var(--color-source-f8fbfa) 52%,var(--color-source-e8f3f0));color:var(--color-heading)}
 .auth-backdrop-orb{position:absolute;width:24rem;height:24rem;border-radius:50%;filter:blur(2px);pointer-events:none}
-.auth-backdrop-orb-one{top:-12rem;right:-7rem;background:rgba(9,135,113,.10)}
-.auth-backdrop-orb-two{bottom:-15rem;left:-8rem;background:rgba(11,49,70,.08)}
-html.dark .auth-page{background:radial-gradient(circle at 12% 8%,rgba(17,153,124,.12),transparent 27rem),linear-gradient(135deg,#091b27,#0b1722 55%,#102b34);color:#e6eff2}
+.auth-backdrop-orb-one{top:-12rem;right:-7rem;background:var(--color-source-rgba-9-135-113-10)}
+.auth-backdrop-orb-two{bottom:-15rem;left:-8rem;background:var(--color-source-rgba-11-49-70-08)}
+html.dark .auth-page{background:radial-gradient(circle at 12% 8%,var(--color-source-rgba-17-153-124-12),transparent 27rem),linear-gradient(135deg,var(--color-source-091b27),var(--color-source-0b1722) 55%,var(--color-source-102b34));color:var(--color-source-e6eff2)}
 .auth-page .auth-card {
   position: relative;
   width: min(100%, 27rem);
@@ -17,10 +17,10 @@ html.dark .auth-page{background:radial-gradient(circle at 12% 8%,rgba(17,153,124
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  border: 1px solid rgba(17,153,124,.25);
+  border: 1px solid var(--color-source-rgba-17-153-124-25);
   border-radius: var(--radius-card);
-  background: linear-gradient(145deg,#e5f6f0,#d2eee5);
-  color: #08795f;
+  background: linear-gradient(145deg,var(--color-source-e5f6f0),var(--color-source-d2eee5));
+  color: var(--color-source-08795f);
   font-size: var(--text-metric);
   font-weight: 800;
 }
@@ -43,8 +43,8 @@ html.dark .auth-page{background:radial-gradient(circle at 12% 8%,rgba(17,153,124
 .auth-link-button + .auth-link-button { margin-top: 2px; }
 .auth-link-button:hover { color: var(--color-primary-hover); text-decoration: underline; }
 .auth-message { padding: 12px; border: 1px solid; border-radius: var(--radius-control); font-size: var(--text-detail); }
-.auth-message.is-notice { border-color: #bfe7d6; background: #effaf4; color: #126c50; }
-html.dark .auth-message.is-notice { border-color: #285b4c; background: #12332d; color: #a8e5cd; }
+.auth-message.is-notice { border-color: var(--color-source-bfe7d6); background: var(--color-source-effaf4); color: var(--color-source-126c50); }
+html.dark .auth-message.is-notice { border-color: var(--color-source-285b4c); background: var(--color-night-success-bg); color: var(--color-source-a8e5cd); }
 .auth-loading { min-height: 100dvh; align-content: center; }
 .auth-card > .error-state { margin-top: 16px; }
 .profile-page { max-width: 48rem; }
