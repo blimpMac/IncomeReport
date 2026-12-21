@@ -1,5 +1,6 @@
 import React, { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { AppShell, Button, ErrorState, Skeleton } from './ui/components.jsx'
 import AppNavigation from './AppNavigation.jsx'
 import AuthGate from './AuthGate.jsx'
 
@@ -12,22 +13,14 @@ const ReferenceDataPage = lazy(() => import('./ReferenceDataPage.jsx'))
 const ProfilePage = lazy(() => import('./ProfilePage.jsx'))
 const UserAdministration = lazy(() => import('./UserAdministration.jsx'))
 import './index.css'
-import './hide-source-status.css'
 import './sof-print.css'
-import './sof-badge.css'
 import './cost-comparison.css'
-import './responsive-fixes.css'
 import './costcompare-layout.css'
-import './hover-action-fix.css'
-import './reference-layout.css'
-import './typography-responsive.css'
-import './no-scroll-tables.css'
-import './workspace-theme.css'
-import './eworks-shell.css'
-import './eworks-theme-overrides.css'
-import './brand-refresh.css'
-import './workspace-refinement.css'
 import './ew-ui.css'
+import './ui/reports.css'
+import './ui/monitor.css'
+import './ui/components.css'
+import './ui/shell.css'
 
 function openSofPrintDialog() {
   const selectedSof = document.querySelector('main select')?.value || 'Report'
@@ -69,14 +62,14 @@ function SofActions() {
 
   return <div ref={containerRef} className={`sof-print-actions${open ? ' is-open' : ''}`} aria-label="SOF report export actions">
     <div id="sof-report-action-items" className="sof-action-items" aria-hidden={!open}>
-      <button type="button" className="sof-print-button" tabIndex={open ? 0 : -1} onClick={print}>Print</button>
-      <button type="button" className="sof-pdf-button" tabIndex={open ? 0 : -1} onClick={print}>Save as PDF</button>
-      <button type="button" className="sof-xlsx-button" tabIndex={open ? 0 : -1} onClick={exportXlsx}>Export as XLSX</button>
+      <Button variant="plain" type="button" className="sof-print-button" tabIndex={open ? 0 : -1} onClick={print}>Print</Button>
+      <Button variant="plain" type="button" className="sof-pdf-button" tabIndex={open ? 0 : -1} onClick={print}>Save as PDF</Button>
+      <Button variant="plain" type="button" className="sof-xlsx-button" tabIndex={open ? 0 : -1} onClick={exportXlsx}>Export as XLSX</Button>
     </div>
-    <button type="button" className="sof-actions-trigger" aria-label="Show report actions"
+    <Button variant="plain" type="button" className="sof-actions-trigger" aria-label="Show report actions"
       aria-expanded={open} aria-controls="sof-report-action-items" onClick={() => setOpen(value => !value)}>
       <span>Report Actions</span><span className="sof-actions-chevron" aria-hidden="true">⌃</span>
-    </button>
+    </Button>
   </div>
 }
 
@@ -160,7 +153,7 @@ function ResponsiveTableLabels() {
 }
 
 function RouteLoading() {
-  return <RouteShell active="loading"><div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm" role="status" aria-live="polite">Loading workspace…</div></RouteShell>
+  return <RouteShell active="loading"><Skeleton>Loading workspace…</Skeleton></RouteShell>
 }
 
 const LEGACY_APP_PAGES = ['monthly', 'worksheets', 'cost-monitoring']
@@ -185,7 +178,15 @@ function WorkspaceRouter({ user, signOut, updateUser, role }) {
   else if (LEGACY_APP_PAGES.includes(page)) content = <App />
   else content = <FinanceWorkspace />
 
-  return <><AppNavigation active={page} user={user} role={role} onProfile={() => { location.hash = '#/profile' }} onSignOut={signOut} /><ResponsiveTableLabels /><div id="eworks-main-content" className="eworks-route-enter" key={page} tabIndex={-1}><Suspense fallback={<RouteLoading />}>{content}</Suspense></div></>
+  return <AppShell navigation={companySlot =>
+    <AppNavigation active={page} user={user} role={role} companySlot={companySlot}
+      onProfile={() => { location.hash = '#/profile' }} onSignOut={signOut} />
+  }>
+    <ResponsiveTableLabels />
+    <div id="eworks-main-content" className="eworks-route-enter" key={page} tabIndex={-1}>
+      <Suspense fallback={<RouteLoading />}>{content}</Suspense>
+    </div>
+  </AppShell>
 }
 
 function AuthenticatedWorkspace({ user, signOut, role }) {
@@ -211,12 +212,12 @@ class WorkspaceErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return <main className="app-page-main" role="alert" aria-live="assertive">
-        <section className="mx-auto mt-10 max-w-xl rounded-2xl border border-rose-200 bg-white p-6 shadow-sm">
+        <ErrorState className="mx-auto mt-10 max-w-xl">
           <p className="text-xs font-bold uppercase tracking-wider text-rose-700">Workspace temporarily unavailable</p>
           <h1 className="mt-2 text-xl font-semibold text-slate-900">We couldn't display this page.</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">Your saved records have not been changed by this display error. Reload E-WORKS to try again. If the problem continues, contact your system administrator.</p>
-          <button type="button" onClick={() => window.location.reload()} className="mt-5 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">Reload workspace</button>
-        </section>
+          <Button type="button" onClick={() => window.location.reload()} className="mt-5">Reload workspace</Button>
+        </ErrorState>
       </main>
     }
     return this.props.children

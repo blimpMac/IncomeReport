@@ -1,47 +1,60 @@
 @import "tailwindcss";
 @import "./ui/theme.css";
-@import "./usability-enhancements.css";
 
-:root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  line-height: 1.5;
+
+@layer base {
+  html { font-family: var(--font-sans); font-synthesis: none; text-rendering: optimizeLegibility; }
+  button, summary, select { cursor: pointer; }
+  button:disabled, select:disabled { cursor: not-allowed; }
+  h2 { font-size: var(--text-section); font-weight: 670; letter-spacing: -.018em; }
+  h3 { font-size: var(--text-body); font-weight: 650; }
 }
 
-* { box-sizing: border-box; }
-html, body, #root { width: 100%; max-width: 100%; min-width: 0; min-height: 100%; }
-body { margin: 0; min-width: 320px; min-height: 100vh; }
-button, input, select, textarea { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid rgba(13, 152, 123, .28);
-  outline-offset: 2px;
-}
-img, svg { max-width: 100%; }
+@media screen {
+  :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  :is(button, a, input, select, textarea, summary, [tabindex]) { scroll-margin-block: 8rem 1rem; }
+  :is(.table-viewport, .finance-overview-chart-scroll):focus-visible { outline-offset: -2px; }
+  .eworks-route-enter :is(h2,h3) { line-height: 1.35; }
+  .eworks-route-enter :is(label, .ew-field-label) {
+    font-size: var(--text-label);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-muted);
+  }
+  .ew-field-label { display: block; margin-bottom: 5px; }
+  .eworks-route-enter :is(.text-slate-400,.text-slate-500,.text-slate-600) { color: var(--color-muted); }
+  .eworks-route-enter :is(.text-slate-700,.text-slate-800,.text-slate-900,.text-slate-950) { color: var(--color-ink); }
+  .eworks-route-enter :is(.bg-slate-50,.bg-slate-100) { background-color: var(--color-subtle); }
+  .eworks-route-enter .bg-white { background-color: var(--color-surface); }
+  .eworks-route-enter :is(.border-slate-100,.border-slate-200,.border-slate-300) { border-color: var(--color-line); }
+  .eworks-route-enter :is(.text-emerald-700,.text-emerald-800) { color: var(--color-positive); }
+  .eworks-route-enter :is(.text-rose-700,.text-rose-600) { color: var(--color-negative); }
+  .eworks-route-enter :is(.text-amber-700,.text-amber-800) { color: var(--color-warning); }
+  .eworks-route-enter :is(.grid,.flex,.filter-bar) > :where(div,label,section,span,button) { min-width: 0; }
+  .eworks-route-enter :where(p, strong, h1, h2, h3, b) { overflow-wrap: anywhere; }
+  .eworks-route-enter .filter-bar label:not(.relative) > .ui-control { display: block; margin-top: 6px; }
+  .eworks-route-enter .filter-bar .ew-field-label { margin: 0; }
+  .eworks-route-enter .filter-bar label:has(select) { min-width: min(100%, 9rem); }
+  .eworks-route-enter :is(.text-\[10px\],.text-\[11px\]) { font-size: var(--text-label); }
+  .eworks-route-enter .ui-control { max-width: 100%; }
+  .eworks-route-enter .ui-control:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
-.finance-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  table-layout: fixed;
+  html.dark .eworks-route-enter :is(.bg-rose-50,.bg-red-50) { background: var(--color-error-bg); }
+  html.dark .eworks-route-enter :is(.bg-emerald-50,.bg-green-50) { background: var(--color-success-bg); }
+  html.dark .eworks-route-enter :is(.bg-amber-50,.bg-yellow-50) { background: var(--color-warning-bg); }
+  html.dark .eworks-route-enter :is(.bg-blue-50,.bg-indigo-50) { background: var(--color-info-bg); }
+  html.dark .eworks-route-enter :is(.text-emerald-600,.text-emerald-900,.text-emerald-950) { color: var(--color-positive); }
+  html.dark .eworks-route-enter :is(.text-blue-600,.text-blue-800,.text-indigo-700,.text-indigo-800) { color: var(--color-info); }
+  html.dark .eworks-route-enter .text-amber-900 { color: var(--color-warning); }
+  html.dark .eworks-route-enter :is(.border,.border-t,.border-b,.divide-y > *) { border-color: var(--color-line); }
 }
-.finance-table th, .finance-table td {
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-.finance-table th {
-  border-bottom: 1px solid #e2e8f0;
-  font-size: .7rem;
-  font-weight: 700;
-  letter-spacing: .045em;
-}
-.finance-table tbody tr { transition: background-color .12s ease; }
-.finance-table tbody tr:hover { background: #f7faff; }
-.scrollbar-thin { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 
 @media print {
-  body { background: #fff !important; }
+  body { background: var(--color-surface); }
   .no-print { display: none !important; }
+  .panel { break-inside: avoid; }
+  .data-table { width: 100%; font-variant-numeric: tabular-nums; }
 }

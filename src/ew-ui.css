@@ -21,7 +21,7 @@
   /* Buttons */
   #root .eworks-route-enter button.ew-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: var(--eworks-control-height, 40px);
+    min-height: var(--color-control-height, 40px);
     padding: 0 14px;
     border: 1px solid transparent;
     border-radius: 8px;
@@ -33,8 +33,8 @@
   #root .eworks-route-enter button.ew-btn--sm { min-height: 34px; padding: 0 11px; font-size: 12px; }
   #root .eworks-route-enter button.ew-btn--primary { color: var(--ew-primary-ink); background: var(--ew-primary); border-color: var(--ew-primary); }
   #root .eworks-route-enter button.ew-btn--primary:hover:not(:disabled) { background: var(--ew-primary-hover); border-color: var(--ew-primary-hover); }
-  #root .eworks-route-enter button.ew-btn--secondary { color: var(--eworks-ink); background: var(--eworks-surface); border-color: var(--eworks-line); }
-  #root .eworks-route-enter button.ew-btn--secondary:hover:not(:disabled) { background: var(--eworks-hover); }
+  #root .eworks-route-enter button.ew-btn--secondary { color: var(--color-ink); background: var(--color-surface); border-color: var(--color-line); }
+  #root .eworks-route-enter button.ew-btn--secondary:hover:not(:disabled) { background: var(--color-hover); }
   #root .eworks-route-enter button.ew-btn--danger { color: var(--ew-danger-ink); background: var(--ew-danger); border-color: var(--ew-danger); }
   #root .eworks-route-enter button.ew-btn--danger:hover:not(:disabled) { background: var(--ew-danger-hover); border-color: var(--ew-danger-hover); }
   #root .eworks-route-enter button.ew-btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -46,10 +46,30 @@
     border: 0; border-radius: 0; background: transparent; box-shadow: none;
   }
   #root .eworks-route-enter .ew-page-header h1 { margin: 0 0 5px; }
-  #root .eworks-route-enter .ew-eyebrow { margin: 0 0 6px; color: var(--eworks-teal); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
-  #root .eworks-route-enter .ew-page-sub { margin: 0; max-width: 60rem; color: var(--eworks-muted); font-size: 12px; }
+  #root .eworks-route-enter .ew-eyebrow { margin: 0 0 6px; color: var(--color-primary); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+  #root .eworks-route-enter .ew-page-sub { margin: 0; max-width: 60rem; color: var(--color-muted); font-size: 12px; }
   #root .eworks-route-enter .ew-page-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; min-width: 0; }
 
   /* Field label above inputs and selects */
-  #root .eworks-route-enter .ew-field-label { display: block; margin: 0 0 4px; color: var(--eworks-muted); font-size: 11px; font-weight: 650; letter-spacing: 0; text-transform: none; }
+  #root .eworks-route-enter .ew-field-label { display: block; margin: 0 0 4px; color: var(--color-muted); font-size: 11px; font-weight: 650; letter-spacing: 0; text-transform: none; }
+}
+
+@media screen {
+  .ew-page-header h1, .ew-project-heading h1 { font-size: var(--text-title); font-weight: 700; color: var(--color-heading); }
+  .eworks-route-enter :is(input,select):not([type=file],[type=checkbox],.ui-control) { max-width: 100%; min-width: 0; min-height: 40px; background-color: var(--color-surface); color: var(--color-ink); }
+  .eworks-route-enter .ew-page-actions { max-width: 100%; }
+  .eworks-route-enter .ew-page-actions > * { max-width: 100%; }
+  .eworks-route-enter table:not(.data-table) { table-layout: auto; }
+  .eworks-route-enter table:not(.data-table) th { background: var(--color-subtle); color: var(--color-muted); }
+  .workspace-content > .shadow-sm { margin-bottom: 20px; }
+  .eworks-route-enter .ew-project-filters { padding: 16px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+  .eworks-route-enter .ew-btn { white-space: normal; }
+  .eworks-route-enter :is(.ew-page-actions,.ew-project-filters) > label { min-width: 0; }
+}
+@media screen {
+  .ew-page-actions select { width: 100%; }
+  .ew-page-actions label:has(select) { flex: 1 1 9rem; }
+  .eworks-route-enter .ew-page-actions .grid { max-width: 100%; }
+  .eworks-route-enter .ew-project-filters label { flex: 1 1 9rem; }
+  .ew-project-filters select { width: 100%; }
 }

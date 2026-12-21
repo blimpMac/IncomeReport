@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 
+import { Button, Modal } from './ui/components.jsx'
+
 const NAV_GROUPS = [
   {
     label: 'OVERVIEW',
@@ -69,7 +71,7 @@ function Icon({ name, size = 19 }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" {...common}>{shapes[name] || shapes.dashboard}</svg>
 }
 
-export default function AppNavigation({ active, user, role, onProfile, onSignOut }) {
+export default function AppNavigation({ active, user, role, onProfile, onSignOut, companySlot }) {
   const [desktopNavigation, setDesktopNavigation] = useState(
     () => window.matchMedia('(min-width: 1280px)').matches,
   )
@@ -163,7 +165,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
       inert={!desktopNavigation}
     >
       <div className="eworks-sidebar-brand">
-        <button
+        <Button variant="plain"
           type="button"
           className="eworks-navigation-trigger eworks-navigation-desktop"
           onClick={toggleSidebar}
@@ -174,7 +176,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
           aria-controls="eworks-sidebar"
         >
           <Icon name="menu" size={20} />
-        </button>
+        </Button>
       </div>
 
       <nav id="eworks-main-navigation" className="eworks-sidebar-navigation" aria-label="Main navigation">
@@ -210,7 +212,7 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
     <header className="eworks-topbar">
       <div className="eworks-topbar-heading">
         <div className="eworks-navigation-dropdown" ref={navigationDropdownRef}>
-          <button
+          <Button variant="plain"
             type="button"
             className="eworks-dropdown-trigger"
             onClick={() => setOpen(current => !current)}
@@ -220,8 +222,14 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
             aria-controls="eworks-navigation-dropdown-panel"
           >
             <Icon name="menu" size={20} />
-          </button>
-          {open && !desktopNavigation && <nav
+          </Button>
+          {open && !desktopNavigation && <Modal className="navigation-drawer" aria-label="Navigation" onDismiss={() => setOpen(false)}>
+            <div>
+            <div className="drawer-heading">
+              <strong>E-WORKS</strong>
+              <Button variant="plain" type="button" aria-label="Close navigation" onClick={() => setOpen(false)}><Icon name="close" /></Button>
+            </div>
+            <nav
             id="eworks-navigation-dropdown-panel"
             className="eworks-dropdown-panel"
             aria-label="E-WORKS navigation menu"
@@ -245,26 +253,29 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
             })}
             <section className="eworks-dropdown-group eworks-dropdown-account">
               <p className="eworks-dropdown-heading">ACCOUNT</p>
-              <button type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onProfile?.() }}>
+              <Button variant="plain" type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onProfile?.() }}>
                 <span className="eworks-dropdown-icon"><Icon name="user" size={17} /></span><span>Edit profile</span>
-              </button>
-              <button type="button" className="eworks-dropdown-link" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}>
+              </Button>
+              <Button variant="plain" type="button" className="eworks-dropdown-link" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}>
                 <span className="eworks-dropdown-icon"><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} /></span><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-              </button>
-              <button type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onSignOut?.() }}>
+              </Button>
+              <Button variant="plain" type="button" className="eworks-dropdown-link" onClick={() => { setOpen(false); onSignOut?.() }}>
                 <span className="eworks-dropdown-icon"><Icon name="logout" size={17} /></span><span>Sign out</span>
-              </button>
+              </Button>
             </section>
-          </nav>}
+          </nav>
+            </div>
+          </Modal>}
         </div>
         <a href="#/dashboard" className="eworks-topbar-brand" aria-label="E-WORKS financial workspace">
           <img src="/brands/greenlight-power.png" alt="Greenlight Power" />
           <span><strong>E-WORKS</strong><small>Financial Workspace</small></span>
         </a>
       </div>
+      {companySlot}
       <div className="eworks-topbar-actions">
         <div className="eworks-account-menu" ref={accountDropdownRef}>
-          <button
+          <Button variant="plain"
             type="button"
             className="eworks-profile-button"
             onClick={() => setAccountOpen(current => !current)}
@@ -274,17 +285,18 @@ export default function AppNavigation({ active, user, role, onProfile, onSignOut
             title="Account"
           >
             <span className="eworks-profile-avatar">{String(user?.user_metadata?.full_name || user?.user_metadata?.username || user?.email || 'F').trim().charAt(0).toUpperCase()}</span>
-          </button>
+            <Icon name="chevron-down" size={15} />
+          </Button>
           {accountOpen && <div id="eworks-account-dropdown" className="eworks-account-dropdown">
-            <button type="button" onClick={() => { setAccountOpen(false); onProfile?.() }}>
+            <Button variant="plain" type="button" onClick={() => { setAccountOpen(false); onProfile?.() }}>
               <Icon name="user" size={17} /><span>Edit profile</span>
-            </button>
-            <button type="button" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}>
+            </Button>
+            <Button variant="plain" type="button" onClick={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} /><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-            </button>
-            <button type="button" onClick={() => { setAccountOpen(false); onSignOut?.() }}>
+            </Button>
+            <Button variant="plain" type="button" onClick={() => { setAccountOpen(false); onSignOut?.() }}>
               <Icon name="logout" size={17} /><span>Sign out</span>
-            </button>
+            </Button>
           </div>}
         </div>
       </div>

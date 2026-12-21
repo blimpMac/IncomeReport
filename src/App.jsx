@@ -1,3 +1,4 @@
+import { KpiCard } from './ui/components.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { supabase, money, number, pct, shortDate, parseQuickBooksFile, uploadQuickBooks, buildRemarks, monthInput } from './lib.js'
 
@@ -63,14 +64,6 @@ function Header({ title, sub, actions, eyebrow }) {
     </div>
     {actions && <div className="ew-page-actions no-print">{actions}</div>}
   </header>
-}
-function Stat({ label, value, note, tone = 'slate' }) {
-  const toneClass = tone === 'rose' ? 'red' : (tone === 'indigo' || tone === 'cyan') ? 'blue' : ''
-  return <div className={`monitor-metric ${toneClass}`.trim()}>
-    <div className="monitor-metric-label">{label}</div>
-    <div className="monitor-metric-value">{value}</div>
-    {note && <div className="monitor-metric-note">{note}</div>}
-  </div>
 }
 function ErrorBox({ v }) { return v ? <div className="mb-4 break-words rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{v}</div> : null }
 function Pager({ page, total, setPage }) {
@@ -262,7 +255,7 @@ function Dashboard() {
   return <>
     <Header title="Financial monitor" eyebrow="OVERVIEW" sub={`${period} financial position with visual cost exposure, SOF concentration, and management review remarks.`} actions={<><MonthPicker value={month} onChange={setMonth} /><Button onClick={() => go('upload')}>Upload QB file</Button></>} />
     <ErrorBox v={err} />
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Revenue" value={money(r?.revenue)} tone="emerald" /><Stat label="Total Cost" value={money(r?.total_cost)} tone="amber" /><Stat label="Gross Profit" value={money(r?.gross_profit)} note={`Margin ${pct(r?.margin_pct)}`} tone={grossTone} /><Stat label="Active SOFs" value={number(r?.unique_sof)} note={`${number(r?.unassigned_count)} unassigned`} tone="indigo" /></div>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><KpiCard label="Revenue" value={money(r?.revenue)} tone="emerald" /><KpiCard label="Total Cost" value={money(r?.total_cost)} tone="amber" /><KpiCard label="Gross Profit" value={money(r?.gross_profit)} note={`Margin ${pct(r?.margin_pct)}`} tone={grossTone} /><KpiCard label="Active SOFs" value={number(r?.unique_sof)} note={`${number(r?.unassigned_count)} unassigned`} tone="indigo" /></div>
     <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-2"><CostMixChart report={r} periodLabel={period} /><TopSofChart rows={sofRows} periodLabel={period} /></div>
     <div className="mt-5 grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1fr)_440px]">
       <Card><div className="border-b border-slate-100 px-4 py-3"><h2 className="text-sm font-semibold">{period} transactions</h2><p className="mt-1 text-xs text-slate-500">Most recent QuickBooks activity within the selected month</p></div><Table minWidth={750} heads={['Date','SOF','Type','Account','Debit','Credit']} rows={tx} row={x => <tr key={x.id}><td className="px-3 py-3 whitespace-nowrap">{shortDate(x.transaction_date)}</td><td className="px-3 py-3 font-medium">{displaySof(x)}</td><td className="px-3 py-3 break-words">{x.type}</td><td className="px-3 py-3 break-words">{x.account || '—'}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.debit)}</td><td className="px-3 py-3 whitespace-nowrap text-right tabular-nums">{money(x.credit)}</td></tr>} /></Card>
@@ -344,7 +337,7 @@ function Monthly() {
     <Header title="Monthly report" eyebrow="REPORTS" sub="End-of-month financial report. Search an SOF or review the month in numeric SOF order." actions={<><label className="block"><span className="ew-field-label">Company</span><select value={company} onChange={e => setCompany(e.target.value)} className="min-w-[180px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="Greenlight Power Inc.">Greenlight Power Inc.</option><option value="Gemcor (Greenmetal Electric)">Gemcor (Greenmetal Electric)</option></select></label><SearchInput value={search} onChange={setSearch} placeholder="Search SOF…" /><label className="block"><span className="ew-field-label">Report year</span><select value={selectedYear} onChange={e => setMonth(availableMonths.find(value => value.startsWith(`${e.target.value}-`)) || '')} disabled={!availableYears.length} className="min-w-[110px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{availableYears.map(year => <option key={year} value={year}>{year}</option>)}</select></label><label className="block"><span className="ew-field-label">Report month</span><select value={month} onChange={e => setMonth(e.target.value)} disabled={!yearMonths.length} className="min-w-[154px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{yearMonths.map(value => <option key={value} value={value}>{monthLabel(value)}</option>)}</select></label><Button secondary onClick={() => window.print()}>Print / PDF</Button></>} />
     {!availableMonths.length && !err && <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-500">No reports found in the stacked transaction data.</div>}
     <ErrorBox v={err} />
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><Stat label="Revenue" value={money(r?.revenue)} tone="emerald" /><Stat label="Materials" value={money(r?.materials)} tone="indigo" /><Stat label="Labor" value={money(r?.labor)} tone="cyan" /><Stat label="Overhead" value={money(r?.overhead)} tone="amber" /><Stat label="Gross Profit" value={money(r?.gross_profit)} note={`Margin ${pct(r?.margin_pct)}`} tone={grossTone} /></div>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><KpiCard label="Revenue" value={money(r?.revenue)} tone="emerald" /><KpiCard label="Materials" value={money(r?.materials)} tone="indigo" /><KpiCard label="Labor" value={money(r?.labor)} tone="cyan" /><KpiCard label="Overhead" value={money(r?.overhead)} tone="amber" /><KpiCard label="Gross Profit" value={money(r?.gross_profit)} note={`Margin ${pct(r?.margin_pct)}`} tone={grossTone} /></div>
     <div className="mt-5 grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1fr)_440px]">
       <Card><Table minWidth={680} heads={['SOF','Tx','Revenue','Total Cost','Gross Profit','Margin']} rows={data} row={x => <tr key={x.sof_key}><td className="px-3 py-3 font-medium">{displaySof(x)}</td><td className="px-3 py-3">{number(x.transaction_count)}</td><td className="px-3 py-3 whitespace-nowrap">{money(x.revenue)}</td><td className="px-3 py-3"><CostCell row={x} /></td><td className="px-3 py-3 whitespace-nowrap">{money(x.gross_profit)}</td><td className="px-3 py-3 whitespace-nowrap">{pct(x.margin_pct)}</td></tr>} /><Pager page={page} total={filtered.length} setPage={setPage} /></Card>
       <RemarksPanel report={r} sofRows={rows} title={`${monthLabel(month)} review remarks`} />
@@ -707,10 +700,10 @@ function SofCostMonitoring() {
     <ErrorBox v={err} />
     {message && <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{message}</div>}
     <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Stat label="QB Income" value={money(totals.income)} tone="emerald" />
-      <Stat label="Total Estimated Cost" value={money(totals.estimated)} tone="indigo" />
-      <Stat label="Total Actual Cost" value={money(totals.actual)} tone="amber" />
-      <Stat label="Cost Variance" value={money(totals.variance)} tone={totals.variance < 0 ? 'rose' : 'emerald'} />
+      <KpiCard label="QB Income" value={money(totals.income)} tone="emerald" />
+      <KpiCard label="Total Estimated Cost" value={money(totals.estimated)} tone="indigo" />
+      <KpiCard label="Total Actual Cost" value={money(totals.actual)} tone="amber" />
+      <KpiCard label="Cost Variance" value={money(totals.variance)} tone={totals.variance < 0 ? 'rose' : 'emerald'} />
     </div>
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3"><div><h2 className="font-semibold text-slate-800">SOF estimated vs actual expenses</h2><p className="mt-1 text-xs text-slate-500">Estimated columns are editable. QB actuals and income refresh from imported transactions. Variance = estimated cost less actual cost.</p></div><span className="text-xs text-slate-500">{number(filtered.length)} SOFs</span></div>

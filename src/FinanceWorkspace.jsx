@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { money, number, normalizeSof, shortDate, supabase } from './lib.js'
+import { Badge, Button, ChartCard, CompanyField, EmptyState, ErrorState, KpiCard, PageHeader, Select, Skeleton } from './ui/components.jsx'
 import ProjectSofReport from './ProjectSofReport.jsx'
 
 const monthName = value => value ? new Date(`${value}-01T00:00:00`).toLocaleDateString('en-PH', { month: 'short', year: 'numeric' }) : '—'
@@ -108,7 +109,7 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
     setTooltipLeft(shellWidth / 2)
   }
 
-  return <section className="finance-overview-card">
+  return <ChartCard>
     <div className="finance-overview-heading">
       <div>
         <h2>Revenue vs total cost</h2>
@@ -117,16 +118,16 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
       <div className="finance-overview-legend" role="group" aria-label="Toggle chart series">
         {[
           ['income','Revenue'],['expenses','Total cost'],['net','Gross profit'],
-        ].map(([key,label]) => <button type="button" key={key}
+        ].map(([key,label]) => <Button variant="plain" type="button" key={key}
           className={!visibleSeries[key] ? 'is-muted' : ''}
           aria-pressed={visibleSeries[key]}
           onClick={() => setVisibleSeries(current => ({...current,[key]:!current[key]}))}>
           <i className={key} />{label}
-        </button>)}
+        </Button>)}
       </div>
     </div>
-    {loading ? <p className="monitor-empty">Loading monthly totals…</p> : data.length ? <div className="finance-overview-chart-shell" ref={shellRef}>
-      <div className="finance-overview-chart-scroll">
+    {loading ? <Skeleton>Loading monthly totals…</Skeleton> : data.length ? <div className="finance-overview-chart-shell" ref={shellRef}>
+      <div className="finance-overview-chart-scroll" tabIndex={0} role="region" aria-label="Monthly trend">
         <div className="finance-overview-axis-title">Amount (PHP)</div>
         <svg
           className="finance-overview-trend-svg"
@@ -235,8 +236,8 @@ function OverviewTrendChart({ rows, loading, yearLabel, showYear }) {
         <div><span>Total cost</span><strong>{monitorMoney(data[hoveredIndex].total_cost)}</strong></div>
         <div><span>Gross profit</span><strong>{monitorMoney(data[hoveredIndex].gross_profit)}</strong></div>
       </div>}
-    </div> : <p className="monitor-empty">No monthly data for this selection.</p>}
-  </section>
+    </div> : <EmptyState>No monthly data for this selection.</EmptyState>}
+  </ChartCard>
 }
 
 
@@ -276,16 +277,16 @@ function MonthlyDivisionSofChart({ rows, months, loading, error, periodLabel, sh
   const gap = 3
   const barWidth = Math.max(3, (clusterWidth - gap * (DIVISION_SERIES.length - 1)) / DIVISION_SERIES.length)
 
-  return <section className="finance-overview-card">
+  return <ChartCard>
     <div className="finance-overview-heading">
       <div><h2>Monthly SOFs by division</h2><p>Distinct SOFs / projects per month · {periodLabel}</p></div>
       <div className="finance-division-legend" aria-label="Division chart legend">
         {DIVISION_SERIES.map(series => <span key={series.key}><i style={{ background:series.color }} />{series.label}</span>)}
       </div>
     </div>
-    {loading ? <p className="monitor-empty">Loading monthly division counts…</p>
-      : error ? <p className="monitor-empty" role="alert">Unable to load monthly division counts: {error}</p>
-      : data.length ? <div className="finance-overview-chart-scroll">
+    {loading ? <Skeleton>Loading monthly division counts…</Skeleton>
+      : error ? <ErrorState>Unable to load monthly division counts: {error}</ErrorState>
+      : data.length ? <div className="finance-overview-chart-scroll" tabIndex={0} role="region" aria-label="Monthly division counts">
         <div className="finance-overview-axis-title">Number of SOFs / projects</div>
         <svg className="finance-division-bar-svg" width={width} height={height}
           viewBox={'0 0 ' + width + ' ' + height} role="img"
@@ -320,8 +321,8 @@ function MonthlyDivisionSofChart({ rows, months, loading, error, periodLabel, sh
           })}
         </svg>
         <div className="finance-overview-axis-footer">Reporting month</div>
-      </div> : <p className="monitor-empty">No monthly SOF counts are available for this selection.</p>}
-  </section>
+      </div> : <EmptyState>No monthly SOF counts are available for this selection.</EmptyState>}
+  </ChartCard>
 }
 
 function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel }) {
@@ -342,18 +343,18 @@ function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel 
     return slice
   })
 
-  return <section className="finance-overview-card">
+  return <ChartCard>
     <div className="finance-overview-heading finance-overview-category-heading">
       <div>
         <h2>By category</h2>
         <p>{periodLabel} · {mode === 'revenue' ? 'Revenue by SOF / project' : 'Expenses by cost type'}</p>
       </div>
       <div className="finance-overview-segmented" role="group" aria-label="Category type">
-        <button type="button" aria-pressed={mode === 'revenue'} onClick={() => onModeChange('revenue')}>Revenue</button>
-        <button type="button" aria-pressed={mode === 'cost'} onClick={() => onModeChange('cost')}>Expenses</button>
+        <Button variant="plain" type="button" aria-pressed={mode === 'revenue'} onClick={() => onModeChange('revenue')}>Revenue</Button>
+        <Button variant="plain" type="button" aria-pressed={mode === 'cost'} onClick={() => onModeChange('cost')}>Expenses</Button>
       </div>
     </div>
-    {loading ? <p className="monitor-empty">Loading category totals…</p> : <div className="finance-overview-donut-row">
+    {loading ? <Skeleton>Loading category totals…</Skeleton> : <div className="finance-overview-donut-row">
       <div className="finance-overview-donut-wrap">
         <svg className="finance-overview-donut" viewBox="0 0 42 42" role="img" aria-label={mode === 'revenue' ? 'Revenue share by SOF or project' : 'Expense share by cost type'}>
           <circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--finance-border)" strokeWidth="6" />
@@ -381,7 +382,7 @@ function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel 
           const value = Number(row.value || 0)
           const percentage = value > 0 && total ? (value / total * 100).toFixed(0) + '%' : value < 0 ? 'Credit' : '0%'
           const color = value < 0 ? '#bd6670' : OVERVIEW_CHART_COLORS[index % OVERVIEW_CHART_COLORS.length]
-          return <button type="button" className={'finance-overview-category-item' + (activeSlice === row.key ? ' is-active' : '')}
+          return <Button variant="plain" type="button" className={'finance-overview-category-item' + (activeSlice === row.key ? ' is-active' : '')}
             key={row.key || row.label} aria-pressed={activeSlice === row.key}
             onPointerEnter={() => setActiveSlice(row.key)} onPointerLeave={() => setActiveSlice('')}
             onFocus={() => setActiveSlice(row.key)} onBlur={() => setActiveSlice('')}>
@@ -394,12 +395,12 @@ function OverviewCategoryChart({ rows, mode, onModeChange, loading, periodLabel 
               <b>{percentage}</b>
               <small>{monitorMoney(value)}</small>
             </span>
-          </button>
-        }) : <p className="monitor-empty">No {mode === 'revenue' ? 'income' : 'expense'} categories for this period.</p>}
+          </Button>
+        }) : <EmptyState>No {mode === 'revenue' ? 'income' : 'expense'} categories for this period.</EmptyState>}
       </div>
     </div>}
     {!loading && (rows || []).some(row => Number(row.value || 0) < 0) && <p className="finance-overview-credit-note">Negative balances are shown as credits and are not included in the positive-share ring.</p>}
-  </section>
+  </ChartCard>
 }
 
 function useMonths(company = 'Greenlight Power Inc.') {
@@ -723,55 +724,51 @@ function MainDashboard() {
   const projectProgressRows = [...progressRows].sort((a,b) => b.progress-a.progress).slice(0,5)
 
   return <Shell>
-    <div className="monitor-heading dashboard-heading">
-      <div>
-        <p className="monitor-eyebrow">OVERVIEW</p>
-        <h1>Financial monitor</h1>
-        <p>Company-wide financial performance, project delivery, and cost trends.</p>
-      </div>
-      <div className="monitor-period dashboard-filters">
-        <label>Company
-          <select value={company} onChange={event => { setCompany(event.target.value); setYear(''); setMonth('__year_total__') }}>
+    <PageHeader className="monitor-header" eyebrow="OVERVIEW" title="Financial monitor"
+      sub="Company-wide financial performance, project delivery, and cost trends."
+      actions={<>
+        <CompanyField>
+          <Select value={company} onChange={event => { setCompany(event.target.value); setYear(''); setMonth('__year_total__') }}>
             {COMPANY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}
-          </select>
-        </label>
+          </Select>
+        </CompanyField>
         <label>Year
-          <select value={year} onChange={event => setYear(event.target.value)}>
+          <Select value={year} onChange={event => setYear(event.target.value)}>
             <option value="all">All years</option>
             {years.map(value => <option key={value} value={value}>{value}</option>)}
-          </select>
+          </Select>
         </label>
         <label>Period
-          <select value={month} onChange={event => setMonth(event.target.value)}>
-            <option value="__year_total__">{year === 'all' ? 'All years total' : year + ' total'}</option>
+          <Select value={month} onChange={event => setMonth(event.target.value)}>
+            <option value="__year_total__">{year === 'all' ? 'All years total' : year ? year + ' total' : 'Year total'}</option>
             {yearMonths.map(value => <option key={value} value={value}>{monthName(value)}</option>)}
-          </select>
+          </Select>
         </label>
         <label>Category
-          <select value={monitorCategory} onChange={event => setMonitorCategory(event.target.value)}>
+          <Select value={monitorCategory} onChange={event => setMonitorCategory(event.target.value)}>
             <option value="all">All categories</option>
             <option value="Eworks">Eworks</option>
             <option value="Supply">Supply</option>
             <option value="Service">Service</option>
             <option value="Civil">Civil</option>
-          </select>
+          </Select>
         </label>
-      </div>
-    </div>
+      </>}
+    />
 
-    {problem && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{problem}</div>}
+    {problem && <ErrorState className="mb-4">{problem}</ErrorState>}
 
     <div className="dashboard-section-heading">
       <div><h2>Financial snapshot</h2><p>{selectedPeriodLabel} · {company}</p></div>
       <a href="#/sofbudget" className="dashboard-action-link">Open per-SOF budget tracker <span aria-hidden="true">↗</span></a>
     </div>
-    <div className="monitor-metrics dashboard-kpis">
-      <Metric label="Revenue" value={selected ? monitorMoney(selected.revenue) : '—'} note="QuickBooks income" tone="green" />
-      <Metric label="Total cost" value={selected ? monitorMoney(selected.total_cost) : '—'} note="Materials, labor, overhead & other" tone="blue" />
-      <Metric label="Gross profit" value={selected ? monitorMoney(selected.gross_profit) : '—'} note="Revenue less total cost" tone={Number(selected?.gross_profit || 0) < 0 ? 'red' : 'green'} />
-      <Metric label="Gross margin" value={selected ? Number(selected.margin_pct || 0).toFixed(1) + '%' : '—'} note="Gross profit as % of revenue" tone={Number(selected?.margin_pct || 0) < 0 ? 'red' : 'green'} />
-      <Metric label="Active SOFs" value={number(activeSofRows.length)} note="SOFs with transactions" tone="blue" />
-      <Metric label="QuickBooks transactions" value={number(transactionCount)} note="Transactions in selected period" tone="green" />
+    <div className="kpi-grid dashboard-kpis">
+      <KpiCard label="Revenue" value={selected ? monitorMoney(selected.revenue) : '—'} note="QuickBooks income" tone="green" />
+      <KpiCard label="Total cost" value={selected ? monitorMoney(selected.total_cost) : '—'} note="Materials, labor, overhead & other" tone="blue" />
+      <KpiCard label="Gross profit" value={selected ? monitorMoney(selected.gross_profit) : '—'} note="Revenue less total cost" tone={Number(selected?.gross_profit || 0) < 0 ? 'red' : 'green'} />
+      <KpiCard label="Gross margin" value={selected ? Number(selected.margin_pct || 0).toFixed(1) + '%' : '—'} note="Gross profit as % of revenue" tone={Number(selected?.margin_pct || 0) < 0 ? 'red' : 'green'} />
+      <KpiCard label="Active SOFs" value={number(activeSofRows.length)} note="SOFs with transactions" tone="blue" />
+      <KpiCard label="QuickBooks transactions" value={number(transactionCount)} note="Transactions in selected period" tone="green" />
     </div>
 
     <div className="finance-overview-grid dashboard-charts">
@@ -791,31 +788,31 @@ function MainDashboard() {
     </div>
 
     <div className="dashboard-insight-grid">
-      <section className="dashboard-insight-card">
+      <ChartCard>
         <div className="dashboard-card-heading">
           <div><h2>Project delivery progress</h2><p>Latest recorded completion for SOFs with project references.</p></div>
-          <span className="dashboard-card-count">{number(progressRows.length)} tracked</span>
+          <Badge className="dashboard-card-count">{number(progressRows.length)} tracked</Badge>
         </div>
         {progressRows.length > 0 && <div className="dashboard-progress-summary">
           <div><strong>{averageProgress == null ? '—' : averageProgress.toFixed(1) + '%'}</strong><span>Average progress</span></div>
           <div><strong>{number(completedProjects)}</strong><span>Completed projects</span></div>
           <div><strong>{number(progressRows.length - completedProjects)}</strong><span>Not yet completed</span></div>
         </div>}
-        {loading ? <p className="monitor-empty">Loading project progress…</p> : projectProgressRows.length ? <div className="dashboard-progress-list">
+        {loading ? <Skeleton>Loading project progress…</Skeleton> : projectProgressRows.length ? <div className="dashboard-progress-list">
           {projectProgressRows.map(row => <div className="dashboard-progress-row" key={row.key}>
             <div className="dashboard-progress-copy"><span title={row.label}>{row.label}</span><b>{row.progress.toFixed(1)}%</b></div>
             <div className="dashboard-progress-track"><i style={{width:row.progress+'%'}} /></div>
             <small>{row.sof}{row.status ? ' · '+row.status : ''}</small>
           </div>)}
-        </div> : <p className="monitor-empty">Project progress data is not available for this period.</p>}
-      </section>
+        </div> : <EmptyState>Project progress data is not available for this period.</EmptyState>}
+      </ChartCard>
 
-      <section className="dashboard-insight-card">
+      <ChartCard>
         <div className="dashboard-card-heading">
           <div><h2>Highest total costs</h2><p>SOFs ranked by actual QuickBooks total cost.</p></div>
-          <span className="dashboard-card-count">Top {number(topCostSofs.length)}</span>
+          <Badge className="dashboard-card-count">Top {number(topCostSofs.length)}</Badge>
         </div>
-        {loading ? <p className="monitor-empty">Loading SOF costs…</p> : topCostSofs.length ? <div className="dashboard-cost-list">
+        {loading ? <Skeleton>Loading SOF costs…</Skeleton> : topCostSofs.length ? <div className="dashboard-cost-list">
           {topCostSofs.map((row,index) => {
             const label = projectNameForSof(row,projectReferences) || row.sof_label || (row.sof_base ? 'SOF '+row.sof_base : 'Unassigned')
             const max = Math.max(1,...topCostSofs.map(item => Number(item.total_cost || 0)))
@@ -824,8 +821,8 @@ function MainDashboard() {
               <div className="dashboard-cost-track"><i style={{width:(Number(row.total_cost || 0)/max*100)+'%'}} /></div>
             </div>
           })}
-        </div> : <p className="monitor-empty">No total costs for this period.</p>}
-      </section>
+        </div> : <EmptyState>No total costs for this period.</EmptyState>}
+      </ChartCard>
     </div>
 
     <MonthlyDivisionSofChart rows={divisionCountRows} months={divisionMonths}
@@ -833,10 +830,6 @@ function MainDashboard() {
       periodLabel={selectedPeriodLabel} showYear={year === 'all'} />
   </Shell>
 }
-function Metric({ label, value, note, tone }) {
-  return <div className={`monitor-metric ${tone}`}><div className="monitor-metric-label">{label}</div><div className="monitor-metric-value">{value}</div><div className="monitor-metric-note">{note}</div></div>
-}
-
 function dateInputValue(date = new Date()) {
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')
@@ -1130,10 +1123,10 @@ function ProjectAnalysis() {
     </div>
     {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
     <div className="ew-project-kpis mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric label="COGS" value={money(totals.cogs)} note="Materials and labor" tone="blue" />
-      <Metric label="Actual project cost" value={money(totals.actual)} note="Materials, labor, overhead and other" tone="blue" />
-      <Metric label="Income" value={money(totals.revenue)} note={rangeLabel} tone="green" />
-      <Metric label="Gross profit / loss" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
+      <KpiCard label="COGS" value={money(totals.cogs)} note="Materials and labor" tone="blue" />
+      <KpiCard label="Actual project cost" value={money(totals.actual)} note="Materials, labor, overhead and other" tone="blue" />
+      <KpiCard label="Income" value={money(totals.revenue)} note={rangeLabel} tone="green" />
+      <KpiCard label="Gross profit / loss" value={money(totals.revenue - totals.actual)} note="Income less actual project cost" tone={totals.revenue - totals.actual < 0 ? 'red' : 'green'} />
     </div>
     {loading && !projects.length ? <div className="rounded-xl border border-emerald-100 bg-white p-8 text-center text-sm text-slate-500">{loadingProgress || 'Loading project activity…'}</div> : <div className="space-y-4">
       <header className="ew-project-search flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"><div><h2 className="text-base font-semibold text-slate-900">{projectPageHeading}</h2><p className="mt-1 text-xs text-slate-500">{filteredProjects.length ? `Showing projects ${page * 50 + 1}–${Math.min((page + 1) * 50, filteredProjects.length)} of ${number(filteredProjects.length)} for ${rangeLabel}.` : `Project results for ${rangeLabel}.`}</p></div><label className="block min-w-0 text-xs font-semibold text-slate-600">Find SOF or project<input type="search" value={projectSearch} onChange={event => { setProjectSearch(event.target.value); setPage(0) }} placeholder="Search SOF or project…" className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" /></label></header>
@@ -1501,11 +1494,11 @@ function BudgetDashboard() {
       </form>}
     </Card>
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      <Metric label="Total allocated budget" value={money(allocated)} note={`${number(projects.length)} projects with budget data`} tone="green"/>
-      <Metric label="Total actual expenses" value={money(actual)} note="Matched to budgeted SOFs" tone="blue"/>
-      <Metric label="Remaining budget" value={money(remaining)} note={remaining<0?'Over allocated budget':'Available budget'} tone={remaining<0?'red':'green'}/>
-      <Metric label="Budget utilization" value={allocated? `${utilization.toFixed(1)}%`:'—'} note="Actual expenses ÷ allocated budget" tone={utilization>=100?'red':utilization>=80?'amber':'green'}/>
-      <Metric label="Projects over budget" value={number(overBudget)} note="Actual cost exceeds allocation" tone={overBudget?'red':'green'}/>
+      <KpiCard label="Total allocated budget" value={money(allocated)} note={`${number(projects.length)} projects with budget data`} tone="green"/>
+      <KpiCard label="Total actual expenses" value={money(actual)} note="Matched to budgeted SOFs" tone="blue"/>
+      <KpiCard label="Remaining budget" value={money(remaining)} note={remaining<0?'Over allocated budget':'Available budget'} tone={remaining<0?'red':'green'}/>
+      <KpiCard label="Budget utilization" value={allocated? `${utilization.toFixed(1)}%`:'—'} note="Actual expenses ÷ allocated budget" tone={utilization>=100?'red':utilization>=80?'amber':'green'}/>
+      <KpiCard label="Projects over budget" value={number(overBudget)} note="Actual cost exceeds allocation" tone={overBudget?'red':'green'}/>
     </div>
     <Card title="Budget utilization" note="Green: within budget · Amber: 80% or more utilized · Red: over budget">
       <div className="h-4 overflow-hidden rounded-full bg-slate-100"><div className={remaining<0?'h-full bg-rose-500':utilization>=80?'h-full bg-amber-500':'h-full bg-emerald-600'} style={{width:`${Math.min(100,Math.max(0,utilization))}%`}}/></div>
